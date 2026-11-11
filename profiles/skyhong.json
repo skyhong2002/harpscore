@@ -46,6 +46,8 @@
       "jianpu": "below-chord-close-to-rhythm"
     },
     "dynamics_lane": "below-chord",
+    "jianpu_below_rhythm_order": ["chord-symbol", "hairpin"],
+    "symbol_horizontal_alignment": "complete rendered glyph centre aligned to own x/X centre",
     "key_signature": false,
     "stem_direction": "down",
     "playback_model": {
@@ -139,6 +141,13 @@
     ],
     "preserve_native_endpoints_and_playback": true,
     "scope": "founding user preference; supersedes earlier upper/lower split"
+  },
+  "hairpins": {
+    "placement": "below own rhythm, underlines, low octave dots and selected chord-symbol lane",
+    "attachment": "visibly closer to own staff than to next staff or system",
+    "clearance": "measure actual ink and full opening per rendered segment; no universal offset",
+    "preserve": ["musical endpoints", "direction", "dynamics", "playback", "approved page geometry"],
+    "verification": "J32; V27; D118"
   },
   "page_system_consistency": {
     "ordinary_full_pages": "same system count within an edition",
