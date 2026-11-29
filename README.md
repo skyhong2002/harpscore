@@ -27,12 +27,13 @@ Keep source corrections, musical adaptations and layout-only edits separate.
 - 配器與簡譜：樂句交接、初學難度、Bass 延音、Chord 節奏，以及數字、減時線、點、升降與版面。
 - [口琴音色與奏法](docs/rules/harmonica-performance.md)：半音階起音與振音、Bass 八度簧、Chord 斯洽與重音；附 DMing Studio 字幕來源及[取樣與播放流程](docs/guide/sound-sampling.md)。實驗取樣音訊與音色庫不隨公開套件散布。
 - 完整偏好與 **對話決策紀錄**：保留修正過程與優先順序，不把被推翻的做法當成預設。
+- [簡譜轉換插件](docs/engraving/jianpu-plugin.md)：MuseScore 4.7 插件把口琴五線譜轉成固定 C 簡譜覆層，改音後一鍵重建，並設定口琴重奏的樂器；可在正常視窗或無視窗批次執行，附播放資料比對工具。
 - [自適應部距](docs/engraving/adaptive-spacing.md)：依實際字形計算局部最小部距，附幾何讀取插件與可攜式工具。
 - MuseScore 實作經驗：覆層風險、已用過的起始參數、單曲例外與環境限制分開。
 - 依編制與記譜方式選擇版式，對照參考實檔並核對新曲渲染。
 - 同一來源產生網站、完整 agent 文件包、可安裝 skill 與原始碼下載。
 
-**不是自動聽歌轉譜服務，也尚未包含通用 MuseScore 簡譜渲染引擎。** Skill 的作用是讓 agent 能依可靠規則使用它可用的工具，且對實際成果負責。
+**不是自動聽歌轉譜服務。** 簡譜轉換插件只轉換已寫好的原生音符，版面仍要在 MuseScore 實際檢查。 Skill 的作用是讓 agent 能依可靠規則使用它可用的工具，且對實際成果負責。
 
 ## MuseScore 起始檔
 
@@ -57,7 +58,7 @@ profiles/             顯示方案與選用偏好
 layouts/              共用版式、聲部設定、字形樣板與來源紀錄
 pieces/<id>/          每首展示作品：piece.json、來源、生成腳本、MSCZ、事件、預覽與驗證紀錄
 tools/                可攜式通用工具（幾何、碰撞、部距）
-plugins/              MuseScore 幾何讀取插件
+plugins/              MuseScore 插件：簡譜轉換、口琴重奏樂器、幾何讀取
 scripts/package.py    產生 llms 文件與下載包
 site/                 Astro 網站，直接讀取 docs/ 與 pieces/
 ```

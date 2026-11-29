@@ -12,7 +12,7 @@ summary: 記錄 MuseScore 原生音符、覆層與版式的實作方法。
 
 原生音符保留音高、時值、力度供播放，文字顯示固定 C 數字，TextLine 顯示減時線。原生音頭可見但透明，一個和弦只留一個透明 anchor，其餘音頭隱藏且仍可播放，避免透明音頭水平堆疊擠開節奏。
 
-這需要完整映射 native event 到 numeral、accidental、octave dots、duration dots、extension dashes、underline endpoints 與 dynamics。修改原生音符後覆層不會自動正確；必須重建並比對。此 repository 未提供通用 MuseScore 覆層轉換器。
+這需要完整映射 native event 到 numeral、accidental、octave dots、duration dots、extension dashes、underline endpoints 與 dynamics。修改原生音符後覆層不會自動正確；必須重建並比對。[簡譜轉換插件](jianpu-plugin.md)在 MuseScore 4.7 內完成這個映射，並可重建；其未涵蓋的項目列在該章的已知限制。
 
 ## 依版式建立起始參數
 
@@ -64,7 +64,7 @@ PDF 暫停時直接用正常 MuseScore 畫面及截圖檢查，不必另開 SVG 
 
 先依最忙聲部的實際 attack 密度調整小節伸縮與每大行容量，再以正常視窗確認真正的換行。不要只由預計的 LayoutBreak 清單推論頁數或行數。原本按舊大行保存的 Slur／Tie 分段與手動控制點，換行後可能造成凹弧、尖角或續段跑位；必須依新版實際字形與大行重做定位，不能只把整條線平移。
 
-本機 4.7.5 試作以唯讀 plugin 取得已載入譜的字形邊界與大行位置，未匯出媒體。完整走訪各小節的 segments 與所有相關聲部，不能只用第一個 track 的 cursor 取樣，否則會漏掉其他聲部獨有的起音及 tie。根 spanner 的 autoplace 關閉也不保證生成的每個 segment 都採用同樣設定；以實際 renderer 與正常儲存重開為準。這是經驗方法，不是本 repository 已提供通用 plugin 或轉譜引擎的宣告。
+本機 4.7.5 試作以唯讀 plugin 取得已載入譜的字形邊界與大行位置，未匯出媒體。完整走訪各小節的 segments 與所有相關聲部，不能只用第一個 track 的 cursor 取樣，否則會漏掉其他聲部獨有的起音及 tie。根 spanner 的 autoplace 關閉也不保證生成的每個 segment 都採用同樣設定；以實際 renderer 與正常儲存重開為準。這是經驗方法；簡譜轉換插件沿用同樣的整段走訪，並在排版後依實際位置校正線段。
 
 統計可見頁數與大行時，排除沒有父系統、尚未排版的零尺寸小節。多小節休止仍保有原生小節資料，直接對 null page／system 去重可能虛增數量；不能因此刪掉音樂事件。以實際頁尾與跳頁核對可見頁數，並將原生小節數、可見系統數分開記錄。
 
