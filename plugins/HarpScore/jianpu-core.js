@@ -207,6 +207,16 @@ function roleForPart(id, names) {
     return null;
 }
 
+// Chord symbol text for the numbered chord part: real accidental glyphs and
+// a degree sign for diminished sevenths, as in the validated layouts.
+function chordSymbolText(text) {
+    var t = String(text || "").replace(/<[^>]*>/g, "").trim();
+    if (!t) return "";
+    return t.replace(/dim7/g, "\u00B07")
+            .replace(/([A-G])#/g, "$1\u266F").replace(/([A-G])b/g, "$1\u266D")
+            .replace(/#(\d)/g, "\u266F$1").replace(/b(\d)/g, "\u266D$1");
+}
+
 function timeSigLabel(num, den) {
     return num + "/" + den;
 }

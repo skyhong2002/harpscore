@@ -39,8 +39,8 @@ const fs = require('fs'), vm = require('vm');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
-const out = input.map(c => c.fn === 'role'
-  ? ctx.roleForPart(c.id, c.names)
+const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
+  : c.fn === 'chordText' ? ctx.chordSymbolText(c.text)
   : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
 process.stdout.write(JSON.stringify(out));
 """
@@ -153,6 +153,12 @@ class CoreRules(unittest.TestCase):
         # J09: chord harmonica prints x/X by the profile's velocity threshold.
         c = self.plan([ev(0, 480, "C4", velocity=40, chord=["E4"]), ev(480, 480, "C4", velocity=80)], role="chord")
         self.assertEqual(texts(c, "rhythm"), [(0, "x"), (480, "X")])
+
+    def test_chord_symbol_text_uses_real_accidentals(self):
+        cases = {"G7": "G7", "F#dim7": "F\u266F\u00B07", "Bbm": "B\u266Dm", "C7b9": "C7\u266D9",
+                 "Dsus4": "Dsus4", "<sym>x</sym>": "x", "": ""}
+        got = run_core([{"fn": "chordText", "text": t} for t in cases])
+        self.assertEqual(got, list(cases.values()))
 
     def test_roles_from_instrument_and_names(self):
         cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"), ("concertina", ["Chord H."], "chord"),

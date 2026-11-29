@@ -345,8 +345,9 @@ MuseScore {
                 var a = ann[i];
                 if (a.track < first || a.track > last) continue;
                 if (a.type === Element.HARMONY && role === "chord") {
-                    // Numbered chord part: symbols sit below the x/X rhythm (J10).
-                    a.placement = Placement.BELOW;
+                    // Shown as a centred overlay under its x/X (J10); the
+                    // native symbol keeps the data and is the rebuild source.
+                    a.visible = false;
                 } else if (a.type === Element.DYNAMIC) {
                     a.placement = Placement.BELOW;
                     a.autoplace = false;
@@ -425,6 +426,33 @@ MuseScore {
         staff.staffUserdist = 0;
     }
 
+    // Chord symbols of a numbered chord part, centred directly under the
+    // x/X digit at the prototype's label baseline (J10).
+    function chordNames(staffIdx, measure) {
+        var items = [], first = staffIdx * 4;
+        for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
+            var ann = seg.annotations;
+            for (var i = 0; i < ann.length; i++) {
+                var a = ann[i];
+                if (a.type !== Element.HARMONY || a.track < first || a.track > first + 3) continue;
+                var label = Core.chordSymbolText(a.text);
+                if (label) items.push({tick: seg.tick - measure.tick.ticks, kind: "chordName", text: label,
+                                       x: 0.6, y: 4.4, size: 9, family: "Avenir Next", baseline: true});
+            }
+        }
+        return items;
+    }
+
+    // The bottom staff has no staff below to connect to. For a chord part,
+    // extend its barline through the chord-symbol row so it matches the
+    // other staves' segment length (one staff distance).
+    function extendLastBarline(roles) {
+        var last = curScore.nstaves - 1;
+        if (roles[last] !== "chord") return;
+        var dist = Number(curScore.style.value("staffDistance")) || 7.5;
+        curScore.staves[last].staffBarlineSpanTo = Math.round(2 * dist) - 2;
+    }
+
     function hasStaffTypeChange(staffIdx) {
         var m = curScore.firstMeasure;
         var els = m ? m.elements : [];
@@ -454,6 +482,7 @@ MuseScore {
             if (firstNumbered && sig !== lastSig)
                 plan.items.push({tick: 0, kind: "timesig", text: sig, x: -3.4, y: -1.6, size: 9, family: "Avenir Next"});
             lastSig = sig;
+            if (role === "chord") chordNames(staffIdx, m).forEach(function (it) { plan.items.push(it); });
             plan.items.forEach(function (item) {
                 if (cursorAt(cursor, staffIdx, data.tick + item.tick)) { addText(cursor, item); info.items++; }
             });
@@ -472,16 +501,18 @@ MuseScore {
         try {
             report.score = curScore.scoreName;
             curScore.startCmd("HarpScore jianpu");
-            var firstNumbered = true;
+            var firstNumbered = true, roles = {};
             for (var p = 0; p < curScore.parts.length; p++) {
                 var part = curScore.parts[p];
                 var role = Core.roleForPart(part.instrumentId, [part.longName, part.shortName, part.partName]);
                 if (!role) continue;
+                roles[part.startTrack / 4] = role;
                 convertStaff(part.startTrack / 4, role, firstNumbered);
                 firstNumbered = false;
             }
             if (report.staves.length) {
                 applyStyle(report.staves.length);
+                extendLastBarline(roles);
                 finishLines();
             }
             curScore.endCmd();
