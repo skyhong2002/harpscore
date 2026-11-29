@@ -13403,17 +13403,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       }
     ]
   },
@@ -13437,17 +13435,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       },
       {
         "onset": "2",
@@ -15287,17 +15283,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       },
       {
         "onset": "3",
@@ -19445,17 +19439,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       }
     ]
   },
@@ -19479,17 +19471,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       },
       {
         "onset": "3",
@@ -24083,17 +24073,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       }
     ]
   },
@@ -24117,17 +24105,15 @@
             "pitch": "C4",
             "glyph": "1",
             "octave": -1,
-            "y": 1.15,
-            "size": 9.0
-          },
-          {
-            "pitch": "C5",
-            "glyph": "1",
-            "octave": 0,
-            "y": -1.15,
-            "size": 9.0
+            "y": 0,
+            "size": 12
           }
-        ]
+        ],
+        "octave_doubling": {
+          "semitones": 12,
+          "anchor": "C4",
+          "symbol": "⑧"
+        }
       },
       {
         "onset": "2",

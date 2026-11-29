@@ -9,6 +9,7 @@ import xml.etree.ElementTree as E
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from arrange import edition
 from notation import fill_score,put,setv
+from duet_revision import apply_numbered_revision
 PIECE=Path(__file__).resolve().parents[1]
 ROOT=PIECE.parents[1]
 LAYOUT=ROOT/'layouts/summer'
@@ -35,7 +36,8 @@ def build_templates(destination,bars=None,forms=None):
    suffix=form+('_Numbered'if numbered else '');stem='HarpScore_'+suffix
    root=E.parse(LAYOUT/f'{suffix}.mscx').getroot();score=root.find('Score');music=edition(form)
    for k,v in {'workTitle':music['title'],'composer':'Scott Joplin','arranger':'skyhong.tw','copyright':'Scott Joplin composition: Public Domain; HarpScore adaptation: MIT','harpscoreTemplateVersion':metadata_version,'harpscoreOverlayAutoSync':'false','harpscoreScope':'Complete rag; Intro AA BB A CC Bridge DD; all repeats and endings written out','jianpuChromaticUnpointedC':'72','jianpuBassUnpointedC':'48'}.items():put(score,'metaTag',v,name=k)
-   graphics=fill_score(root,music,numbered)
+   graphics=fill_score(root,music,numbered,octave_shorthand=form=='Duet')
+   if form=='Duet' and numbered:apply_numbered_revision(root,music)
    style=E.parse(LAYOUT/f'{suffix}.mss').getroot()
    # Keep Summer's geometry; replace only the old song's running title.
    for key in ['oddHeaderC','evenHeaderC']:
@@ -44,6 +46,8 @@ def build_templates(destination,bars=None,forms=None):
     # The quartet's moving inner voice needs a larger accidental/dynamic lane.
     for key in ['staffDistance','akkoladeDistance']:setv(style.find('Style'),key,7.5 if suffix=='Quartet_Numbered'else 6.5)
    members={stem+'.mscx':xml(root),'score_style.mss':xml(style)}
+   if form=='Duet':
+    members['audiosettings.json']=(PIECE/'source/duet-audiosettings.json').read_bytes()
    container=E.Element('container');files=put(container,'rootfiles')
    for name in members:put(files,'rootfile',**{'full-path':name})
    members['META-INF/container.xml']=xml(container)

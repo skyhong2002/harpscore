@@ -17,15 +17,17 @@
     "file": "Duet.png",
     "score_xml_sha256": "a2fd102be932dd083cb76bb238442647960b92f976f7cf2b2e418f67dafac99e",
     "style_sha256": "652634de9372c14de8b2f0607ef368ba527bea6e947ea84d9c17a5e6c142c57e",
-    "source_svg_sha256": "76717f41e436e1e2498d7604102e31b06f538ea85b8f09def5ddd5e4813a3499",
-    "renderer": "MuseScore Studio 4.7.5 normal-window SVG"
+    "source_pdf_sha256": "00057b2f3b82e329a7c9d2e1e0767696cb21fc9314966acf07ab7b844bd6cab8",
+    "renderer": "MuseScore Studio 4.7.6 normal-window PDF, page 1; rasterized with PyMuPDF",
+    "source_pdf_availability": "Local verification export; not distributed. See verification.json duet_review_20261101."
   },
   "Duet_Numbered": {
     "file": "Duet_Numbered.png",
-    "score_xml_sha256": "b371d43f08925429fb22c79123762f6ecb0b604397343468ab28eca188a6fae9",
+    "score_xml_sha256": "6bd7d3354404e3060cef0b2cd4021ff0f26a72d2eb7893adf8a20bcaa9d728ab",
     "style_sha256": "16632fcc9844da03f9339f01e0806283a56c17ee6181440878c9b707f6b7bc37",
-    "source_svg_sha256": "17f9f66cdcbe397b6e8744334497f424111a3ae23047482c93f8e207c11376f7",
-    "renderer": "MuseScore Studio 4.7.5 normal-window SVG"
+    "source_pdf_sha256": "0c767c2ac75a26d9472bf57b0b6538ff6f2525042b6b82158c35fe34f38b554b",
+    "renderer": "MuseScore Studio 4.7.6 normal-window PDF, page 1; rasterized with PyMuPDF",
+    "source_pdf_availability": "Local verification export; not distributed. See verification.json duet_review_20261101."
   },
   "Quartet": {
     "file": "Quartet.png",

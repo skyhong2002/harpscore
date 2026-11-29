@@ -304,6 +304,47 @@ class TemplatesTest(unittest.TestCase):
         self.assertEqual(starts,[F(1,2)])
         self.assertTrue(any(x.findtext('text')=='0'for x in annotations[F(0)]))
 
+    def test_duet_octave_guides_match_sounding_pairs_and_tie_ranges(self):
+        from arrange import midi
+        templates.build_templates(self.dest,forms=['Duet'])
+        display=json.loads((self.dest/'events/Duet_Numbered_display.json').read_text())
+        doubled=[]
+        for bar in display:
+            for token in bar['tokens']:
+                if 'octave_doubling' not in token:
+                    self.assertEqual(sorted(token['pitches']),sorted(
+                        n['pitch'] for n in token['notes'] if n['pitch']))
+                    continue
+                doubled.append((bar['part'],bar['measure']+1,token['onset']))
+                self.assertEqual(len(token['notes']),1)
+                low=midi(token['notes'][0]['pitch'])
+                self.assertEqual(sorted(map(midi,token['pitches'])),[low,low+12])
+                self.assertEqual(token['notes'][0]['octave'],low//12-6)
+        self.assertEqual(len(doubled),7)
+        root=read_score(self.dest/'scores/HarpScore_Duet_Numbered.mscz')
+        ranges=[]
+        for si,staff in enumerate(root.findall('Score/Staff'),1):
+            for mi,measure in enumerate(staff.findall('Measure'),1):
+                tick=F(0)
+                for node in measure.find('voice'):
+                    if node.tag=='location':tick+=4*F(node.findtext('fractions'))
+                    elif node.tag in ('Chord','Rest'):
+                        tick+=DURATIONS[node.findtext('durationType')]*(2-F(1,2**int(node.findtext('dots','0'))))
+                    elif node.find("TextLine[beginText='⑧']") is not None:
+                        target=node.find('next/location')
+                        ranges.append((si,mi,tick,mi+int(target.findtext('measures')),
+                                       tick+4*F(target.findtext('fractions'))))
+        self.assertEqual(ranges,[(1,151,F(7,2),152,2),(2,20,0,20,3),
+                                 (2,67,F(7,2),68,3),(2,119,F(7,2),120,2)])
+        self.assertEqual(len(root.findall(".//Note/Spanner[@type='Tie']/next")),108)
+        with zipfile.ZipFile(self.dest/'scores/HarpScore_Duet.mscz') as z:
+            audio=json.loads(z.read('audiosettings.json'))
+        for track in audio['tracks']:
+            if track['partId'] in ('1','2'):
+                preset=track['in']['resourceMeta']['attributes']
+                self.assertEqual((preset['presetBank'],preset['presetProgram'],preset['presetName']),
+                                 ('0','22','Harmonica'))
+
     def test_rebuild_matches_committed_scores_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as folder:
             records=templates.build_templates(folder)

@@ -63,7 +63,7 @@
       "bars": 152,
       "pickup": false,
       "staves": 2,
-      "sha256": "935802e6fe301fab6653bd1395f7bf6edf79824cf09ecb23b451e5cf30f2ee26",
+      "sha256": "aa75e89bf8334b29923be5162e805a9b6e1caf20d07d6d01870223bdde915861",
       "license": "Public Domain composition; MIT adaptation",
       "musical_content": "The Entertainer: complete rag with all repeats and endings",
       "events": "events/Duet.json",
@@ -82,7 +82,7 @@
       "bars": 152,
       "pickup": false,
       "staves": 2,
-      "sha256": "77012d4d012bc18ac78c0c1015af6e65a32cb6f81a00acfc42ceeb095ba1dea1",
+      "sha256": "2494365215fb90dee5480674668ced9f4d940ca77f324b2e325835f6a09b0c11",
       "license": "Public Domain composition; MIT adaptation",
       "musical_content": "The Entertainer: complete rag with all repeats and endings",
       "events": "events/Duet.json",
@@ -92,7 +92,7 @@
       "ensemble": "duet",
       "label": "二重奏",
       "preview": "previews/Duet_Numbered.png",
-      "image": "images/entertainer-duet.webp"
+      "image": "images/entertainer-duet-numbered.webp"
     },
     {
       "file": "scores/HarpScore_Quartet.mscz",

@@ -295,5 +295,250 @@
     "extra_counterline": "Separate native RH voice preserves independent duration; includes source C-theme inner line.",
     "numbered_format": "Only wind numbered; both piano staves and all native voices remain visible."
   },
-  "package_version": "../../VERSION"
+  "package_version": "../../VERSION",
+  "historical_record_scope": "Fields other than duet_review_20261101 describe the original six editions and their listed hashes. Duet evidence is superseded by duet_review_20261101; other four editions are unchanged.",
+  "duet_review_20261101": {
+    "date": "2026-11-01",
+    "scope": "Only the two duet editions; notes, phrase ownership, duration and velocity unchanged. Local revision, not published.",
+    "renderer": "MuseScore Studio 4.7.6 normal GUI; Avenir Next; PDF exports used for inspection, no CLI converter.",
+    "music_changes": [],
+    "display_changes": [
+      "Four octave-double-stop chains use the lower numeral plus a circled-8 dashed range; both native pitches retained.",
+      "Explicit TextLine segment offsets separate the octave guides from native ties.",
+      "H1 bar 68 mf moved horizontally by 1 sp; original onset preserved.",
+      "Opening numbered tempo raised to clear the 2/2 text.",
+      "Bar 121 D rehearsal box moved horizontally by 3 sp to clear the preceding mf."
+    ],
+    "octave_ranges_quarter_units_zero_based_end_exclusive": [
+      {
+        "part": "h2",
+        "start": [
+          20,
+          "0"
+        ],
+        "end": [
+          20,
+          "3"
+        ]
+      },
+      {
+        "part": "h2",
+        "start": [
+          67,
+          "7/2"
+        ],
+        "end": [
+          68,
+          "3"
+        ]
+      },
+      {
+        "part": "h2",
+        "start": [
+          119,
+          "7/2"
+        ],
+        "end": [
+          120,
+          "2"
+        ]
+      },
+      {
+        "part": "h1",
+        "start": [
+          151,
+          "7/2"
+        ],
+        "end": [
+          152,
+          "2"
+        ]
+      }
+    ],
+    "native_audit": {
+      "attacks_per_edition": 1113,
+      "tie_links_per_edition": 108,
+      "staff_bars_per_edition": 304,
+      "quarter_units_per_staff_bar": 4,
+      "comparison": "Pitch, absolute onset, absolute end and velocity multiset plus reciprocal native tie endpoints; baseline, build and normally saved local files match.",
+      "source_midi_events": 2621,
+      "source_midi_sha256": "33e4e81ee64ffb2edf90d1c6a1ddee7276507296bfb915c2bb775231a467f066",
+      "source_derived_segments_checked": 808,
+      "source_scope": "Downloaded Mutopia MIDI matches recorded source events. Source-derived segments retain recorded timing and documented octave reductions. Four source PDF pages read, representative passages compared; no independent all-notes source-transcription proof claimed.",
+      "double_stop_segments": 23,
+      "double_stop_model": "Existing C 16-hole solo tuning reed map; common breath and slide, hole span and tongue-blocking checked.",
+      "human_playtest": false
+    },
+    "page_system_starts": {
+      "Duet": [
+        [
+          1,
+          6,
+          13,
+          20,
+          27,
+          34,
+          40
+        ],
+        [
+          46,
+          52,
+          58,
+          64,
+          70,
+          77,
+          84
+        ],
+        [
+          91,
+          98,
+          104,
+          111,
+          117,
+          124,
+          131
+        ],
+        [
+          138,
+          145,
+          151
+        ]
+      ],
+      "Duet_Numbered": [
+        [
+          1,
+          5,
+          9,
+          13,
+          17,
+          21,
+          25,
+          29,
+          33
+        ],
+        [
+          37,
+          41,
+          45,
+          49,
+          53,
+          57,
+          61,
+          65,
+          69,
+          73
+        ],
+        [
+          77,
+          81,
+          85,
+          89,
+          93,
+          97,
+          101,
+          105,
+          109,
+          113
+        ],
+        [
+          117,
+          121,
+          125,
+          129,
+          133,
+          137,
+          141,
+          145,
+          149
+        ]
+      ]
+    },
+    "visual_scope": "All four pages of both editions inspected before and after normal save/reopen; revised octave ranges, adjacent ties/dynamics, initial meter/tempo and rehearsal D inspected enlarged. No exhaustive all-glyph geometry proof claimed.",
+    "normal_save_reopen": {
+      "musical_semantics_unchanged": true,
+      "reopened_again_pdf_raster_equal_all_four_pages": true,
+      "initial_vs_saved_raster_equal": false,
+      "serialization_note": "MuseScore adds IDs and explicit defaults, rewrites text markup, serializes 105 automatic accidentals in staff notation and normalizes 129 to 105 hidden native accidentals in numbered notation. Initial-save horizontal spacing differs; both states were inspected. Subsequent reopen renders are pixel-identical at 72 dpi."
+    },
+    "playback": {
+      "preset": "Both chromatic parts explicitly use MS Basic / Harmonica / bank 0 / program 22.",
+      "normal_window": "Playback cursor and both channel meters observed in staff and numbered scores after normal save/reopen.",
+      "listening_review": false,
+      "human_playtest": false
+    },
+    "tests": {
+      "python_unittest": "52 passed",
+      "site_node_test": "11 passed, none skipped after build",
+      "site_build": "65 routes built plus four reproducible downloads"
+    },
+    "files": [
+      {
+        "file": "scores/HarpScore_Duet.mscz",
+        "sha256": "aa75e89bf8334b29923be5162e805a9b6e1caf20d07d6d01870223bdde915861",
+        "score_xml_sha256": "a2fd102be932dd083cb76bb238442647960b92f976f7cf2b2e418f67dafac99e",
+        "style_sha256": "652634de9372c14de8b2f0607ef368ba527bea6e947ea84d9c17a5e6c142c57e",
+        "preview": "previews/Duet.png",
+        "preview_sha256": "c2ddfabebb498319562a6c1677e5ec0b524163b3464d017017ed9380aadc3a7d",
+        "normal_saved_copy_sha256": "2923952583d8fd6098476ac71fbed4bcec36dbc69c6efac58a8572bf571d82d8",
+        "pdf_exports": [
+          {
+            "state": "initial",
+            "sha256": "00057b2f3b82e329a7c9d2e1e0767696cb21fc9314966acf07ab7b844bd6cab8",
+            "pages": 4
+          },
+          {
+            "state": "saved_reopened",
+            "sha256": "e6aa40f5e0c62cd6f45c0bac502aaeebf609acc27496bc29b2b66a7dc624d287",
+            "pages": 4
+          },
+          {
+            "state": "reopened_again",
+            "sha256": "048bbd1e44e93c2995efe04c313d12032da6e037a5dbf1538cd6f0174ed3729f",
+            "pages": 4
+          }
+        ]
+      },
+      {
+        "file": "scores/HarpScore_Duet_Numbered.mscz",
+        "sha256": "2494365215fb90dee5480674668ced9f4d940ca77f324b2e325835f6a09b0c11",
+        "score_xml_sha256": "6bd7d3354404e3060cef0b2cd4021ff0f26a72d2eb7893adf8a20bcaa9d728ab",
+        "style_sha256": "16632fcc9844da03f9339f01e0806283a56c17ee6181440878c9b707f6b7bc37",
+        "preview": "previews/Duet_Numbered.png",
+        "preview_sha256": "c8be5e661149bc8c59857fe32ace98afac0a0987753ba11af69f0fee83acea2a",
+        "normal_saved_copy_sha256": "6f8d4903c0c2c490232a293f5227815abc6123e2f2e4f118f3e3d82f9721c504",
+        "pdf_exports": [
+          {
+            "state": "initial",
+            "sha256": "0c767c2ac75a26d9472bf57b0b6538ff6f2525042b6b82158c35fe34f38b554b",
+            "pages": 4
+          },
+          {
+            "state": "saved_reopened",
+            "sha256": "f7f36fb5a1282f785a6fa828adab3c741ffea2acc7015eccaa8c0b0e4fd5f63d",
+            "pages": 4
+          },
+          {
+            "state": "reopened_again",
+            "sha256": "6039786622870e701f21b49a6734ce725a9de1b9c4db3372c8bd85e361afbfbd",
+            "pages": 4
+          }
+        ]
+      }
+    ],
+    "evidence_availability": "Page-one PNGs are distributed; full GUI PDF exports, playback screenshots and normal-save copies retained locally, identified below by hash. Historical SVGs do not validate this revision.",
+    "local_screenshots": [
+      {
+        "name": "numbered-playback.png",
+        "sha256": "bf47c0e989e6a8f003b1d78ea592a2d76f663bffe3f7958635e5305a9a95f557"
+      },
+      {
+        "name": "staff-playback.png",
+        "sha256": "c6bff1da4992febd3fccec888694229c616760babdc921b3c189a54572bac0d3"
+      },
+      {
+        "name": "d-mark-fixed.png",
+        "sha256": "0fa6f8de70cb975fe57e37131f0072f4d5647c01d1a7f5ff3a9f7afd2cb798c4"
+      }
+    ]
+  }
 }

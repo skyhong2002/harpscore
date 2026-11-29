@@ -140,7 +140,10 @@ def native(piece,jianpu,chord=False):
 # compensate half the two ink widths, not a piece-specific note position.
 OCTAVE_DOT_X={'1':.198756,'2':.493678,'3':.492267,'4':.557178,'5':.485211,'6':.503556,'7':.447111}
 
-def numbered_annotations(parts,role):
+def octave_pair(pitches):
+    return len(pitches)==2 and abs(midi(pitches[0])-midi(pitches[1]))==12
+
+def numbered_annotations(parts,role,octave_shorthand=False):
     annotations=defaultdict(list);display=[];accidentals={};chord=role=='chord'
     for piece in parts:
         t,d=piece['t'],piece['d'];pitches=piece['pitches'];level={'eighth':1,'16th':2}.get(piece['kind'],0)
@@ -148,6 +151,8 @@ def numbered_annotations(parts,role):
         # baseline. Every pitch receives its own accidental and octave dots.
         # Chord harp remains a rhythm sign, not a stack of its playback reeds.
         voices=sorted(pitches,key=midi)if pitches and not chord else [None]
+        doubled=octave_shorthand and not chord and octave_pair(pitches)
+        if doubled:voices=voices[:1]
         stacked=len(voices)>1;scale=.75 if stacked else 1
         tokens=[]
         for vi,p in enumerate(voices):
@@ -180,6 +185,8 @@ def numbered_annotations(parts,role):
         display.append({'onset':str(t),'glyph':tokens[0]['glyph'],'level':level,'duration':str(d),
                         'octave':tokens[0]['octave'],'pitches':pitches,'velocity':piece['velocity'],
                         'notes':tokens})
+        if doubled:
+            display[-1]['octave_doubling']={'semitones':12,'anchor':voices[0],'symbol':'⑧'}
     # Independent underline runs within each half-note beat. A singleton still
     # gets a real TextLine, rather than a font underscore of unrelated metrics.
     for beat in range(0,4,2):
@@ -197,7 +204,8 @@ def numbered_annotations(parts,role):
             if run:runs.append(run)
             for run in runs:
                 a=run[0]['t'];b=run[-1]['t'] if len(run)>1 else a+F(1,480)
-                stacked_run=not chord and any(len(p['pitches'])>1 for p in run)
+                stacked_run=not chord and any(len(p['pitches'])>1 and not
+                    (octave_shorthand and octave_pair(p['pitches'])) for p in run)
                 start,end=line(b-a,(2.35 if stacked_run else 1.32)+(level-1)*.4)
                 annotations[a].append(start);annotations[b].append(end)
     return annotations,display
@@ -215,7 +223,7 @@ def harmony(name):
     put(h,'placement','below')
     return h
 
-def fill_score(root,data,jianpu):
+def fill_score(root,data,jianpu,*,octave_shorthand=False):
     score=root.find('Score');graphics=[]
     for key in ['showInvisible','showUnprintable','showFrames']:setv(score,key,0)
     for si,(staff,part)in enumerate(zip(score.findall('Staff'),data['parts'])):
@@ -243,7 +251,7 @@ def fill_score(root,data,jianpu):
                 if part_numbered:put(key,'visible',0)
             ann=defaultdict(list)
             if part_numbered:
-                a,display=numbered_annotations(all_parts,role)
+                a,display=numbered_annotations(all_parts,role,octave_shorthand)
                 for t,items in a.items():ann[t].extend(items)
                 graphics.append({'part':role,'measure':mi,'tokens':display})
                 if mi==0 and si==0:ann[F(0)].append(txt('2/2',x=-3.4,y=-2.7,size=9))
