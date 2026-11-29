@@ -1,0 +1,222 @@
+"""Tests for the HarpScore Jianpu plugin core and its batch/verify tool.
+
+The planning rules live in plugins/HarpScore/jianpu-core.js so the MuseScore
+plugin and these tests run the same code. Node evaluates it; the tests are
+skipped when no working Node is available. MuseScore itself is not needed.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / "plugins" / "HarpScore" / "jianpu-core.js"
+sys.path.insert(0, str(ROOT / "tools"))
+import harpscore_jianpu as tool  # noqa: E402
+
+
+def find_node():
+    for c in [os.environ.get("NODE"), shutil.which("node"),
+              *sorted(str(p) for p in Path.home().glob(".nvm/versions/node/*/bin/node"))]:
+        if not c:
+            continue
+        try:
+            subprocess.run([c, "--version"], check=True, capture_output=True, timeout=20)
+            return c
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return None
+
+
+NODE = find_node()
+
+RUNNER = r"""
+const fs = require('fs'), vm = require('vm');
+const ctx = {}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+const out = input.map(c => c.fn === 'role'
+  ? ctx.roleForPart(c.id, c.names)
+  : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def run_core(cases):
+    proc = subprocess.run([NODE, "-e", RUNNER, str(CORE)], input=json.dumps(cases),
+                          capture_output=True, text=True, timeout=60, check=True)
+    return json.loads(proc.stdout)
+
+
+TPC = {"C": 14, "D": 16, "E": 18, "F": 13, "G": 15, "A": 17, "B": 19}
+TYPES = {1920: "whole", 960: "half", 480: "quarter", 240: "eighth", 120: "16th"}
+
+
+def ev(tick, dur, note=None, dots=0, tie_in=False, velocity=None, chord=None, rest=False,
+       nominal=None, tied=None):
+    nominal = nominal or dur
+    base = round(nominal / (2 - 0.5 ** dots))
+    notes = []
+    for n in ([note] if note else []) + (chord or []):
+        step, alter, octave = n[0], n.count("#") - n.count("b"), int(n[-1])
+        notes.append({"pitch": 12 * (octave + 1) + "C D EF G A B".index(step) + alter,
+                      "tpc": TPC[step] + 7 * alter, "tieIn": tie_in if tied is None else n in tied})
+    return {"tick": tick, "dur": dur, "nominal": nominal, "type": TYPES[base], "dots": dots,
+            "rest": rest or not notes, "tuplet": False, "notes": notes, "tieIn": tie_in,
+            "tieOut": False, "velocity": velocity}
+
+
+def measure(events, num=4, den=4):
+    return {"len": num * 1920 // den, "num": num, "den": den, "events": events}
+
+
+def texts(plan, kind=None):
+    return [(i["tick"], i["text"]) for i in plan["items"] if kind is None or i["kind"] == kind]
+
+
+@unittest.skipUnless(NODE, "no working Node.js")
+class CoreRules(unittest.TestCase):
+    def plan(self, events, role="melody", **sig):
+        return run_core([{"measure": measure(events, **sig), "role": role}])[0]
+
+    def test_fixed_c_octaves_follow_sounding_pitch(self):
+        # J01/J01a: chromatic C5 is the unpointed 1; C6 has one dot above,
+        # B4 one dot below; bass uses C3.
+        p = self.plan([ev(0, 480, "C5"), ev(480, 480, "C6"), ev(960, 480, "B4"), ev(1440, 480, "G6")])
+        dots = [(i["tick"], round(i["y"], 2)) for i in p["items"] if i["kind"] == "octaveDot"]
+        self.assertEqual(dots, [(480, -1.3), (960, 1.6), (1440, -1.3)])
+        bass = self.plan([ev(0, 960, "C3"), ev(960, 960, "G2")], role="bass")
+        self.assertEqual([t for t, _ in texts(bass, "octaveDot")], [960])
+
+    def test_accidentals_reset_by_measure_and_octave(self):
+        # J02: rewrite only when the alteration changes; naturals when restored.
+        p = self.plan([ev(0, 480, "F#5"), ev(480, 480, "F#5"), ev(960, 480, "F5"), ev(1440, 480, "F#4")])
+        self.assertEqual(texts(p, "accidental"), [(0, "♯"), (960, "♮"), (1440, "♯")])
+
+    def test_long_notes_dashes_and_dotted_values(self):
+        # J06/J07: one dash per quarter; the dot sits at the undotted end.
+        p = self.plan([ev(0, 1440, "E5", dots=1), ev(1440, 480, "D5")])
+        self.assertEqual(texts(p, "dash"), [(480, "–"), (960, "–")])
+        q = self.plan([ev(0, 720, "C5", dots=1), ev(720, 240, "D5"), ev(960, 960, None)])
+        self.assertEqual(texts(q, "durationDot"), [(480, "·")])
+        self.assertEqual(texts(q, "rest"), [(960, "0"), (1440, "0")])
+
+    def test_tied_continuation_on_beat_is_a_dash_but_not_at_bar_start(self):
+        p = self.plan([ev(0, 480, "G5", tie_in=True), ev(480, 480, "G5", tie_in=True)])
+        self.assertEqual(texts(p)[:2], [(0, "5"), (480, "–")])
+
+    def test_tuplets_and_double_dots_place_symbols_in_real_time(self):
+        # Dotted-eighth triplet: written 360, sounding 240 -> dot after 160.
+        p = self.plan([ev(0, 240, "C5", dots=1, nominal=360), ev(240, 80, "D5", nominal=120)])
+        self.assertEqual(texts(p, "durationDot"), [(160, "\u00B7")])
+        # Half-note triplet: written 960, sounding 640 -> dash after 320.
+        h = self.plan([ev(0, 640, "C5", nominal=960)])
+        self.assertEqual(texts(h, "dash"), [(320, "\u2013")])
+        # Double-dotted quarter: two dots; double-dotted half: dashes then a dot.
+        q = self.plan([ev(0, 840, "C5", dots=2), ev(840, 120, "D5")])
+        self.assertEqual(texts(q, "durationDot"), [(480, "\u00B7"), (720, "\u00B7")])
+        w = self.plan([ev(0, 1680, "C5", dots=2), ev(1680, 240, "D5")])
+        self.assertEqual(texts(w, "dash"), [(480, "\u2013"), (960, "\u2013")])
+        self.assertEqual(texts(w, "durationDot"), [(1440, "\u00B7")])
+
+    def test_partial_tie_in_a_stack_keeps_the_new_attack(self):
+        p = self.plan([ev(0, 480, "D5"), ev(480, 480, "C5", chord=["E5"], tie_in=True, tied=["C5"])])
+        self.assertEqual([t for t in texts(p) if t[0] == 480], [(480, "\u2013"), (480, "3")])
+
+    def test_underlines_break_per_beat(self):
+        # J04/J05: eighths in 4/4 group by quarter; 16ths add a second level.
+        p = self.plan([ev(0, 240, "C5"), ev(240, 240, "D5"), ev(480, 120, "E5"),
+                       ev(600, 120, "F5"), ev(720, 240, "G5"), ev(960, 960, "A5")])
+        spans = sorted((l["start"], l["end"], l["level"]) for l in p["lines"])
+        self.assertEqual(spans, [(0, 240, 1), (480, 600, 2), (480, 720, 1)])
+
+    def test_leading_eighth_rest_is_not_underlined(self):
+        # J18: 0 plus three eighths starts the line at the first sound.
+        p = self.plan([ev(0, 240, None), ev(240, 240, "C5"), ev(480, 240, "D5"), ev(720, 240, "E5")],
+                      num=2, den=2)
+        self.assertEqual([(l["start"], l["end"]) for l in p["lines"]], [(240, 720)])
+
+    def test_compound_meter_groups_by_dotted_quarter(self):
+        p = self.plan([ev(0, 240, "C5"), ev(240, 240, "D5"), ev(480, 240, "E5"),
+                       ev(720, 240, "F5"), ev(960, 240, "G5"), ev(1200, 240, "A5")], num=6, den=8)
+        self.assertEqual(sorted((l["start"], l["end"]) for l in p["lines"]), [(0, 480), (720, 1200)])
+
+    def test_stacked_melody_and_chord_rhythm(self):
+        # J16: two pitches stack small digits around the single-note centre.
+        p = self.plan([ev(0, 1920, "C5", chord=["E5"])])
+        digits = [(i["text"], i["y"], i["size"]) for i in p["items"] if i["kind"] == "digit"]
+        self.assertEqual(digits, [("1", 1.15, 9), ("3", -1.15, 9)])
+        # J09: chord harmonica prints x/X by the profile's velocity threshold.
+        c = self.plan([ev(0, 480, "C4", velocity=40, chord=["E4"]), ev(480, 480, "C4", velocity=80)], role="chord")
+        self.assertEqual(texts(c, "rhythm"), [(0, "x"), (480, "X")])
+
+    def test_roles_from_instrument_and_names(self):
+        cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"), ("concertina", ["Chord H."], "chord"),
+                 ("bass-harmonica", ["DB H."], "bass"), ("piano", ["Piano"], None),
+                 ("glass-harmonica", ["Glass Harmonica"], None), ("harmonica-chordet", [], "chord")]
+        got = run_core([{"fn": "role", "id": i, "names": n} for i, n, _ in cases])
+        self.assertEqual(got, [r for _, _, r in cases])
+
+
+MSCX = """<museScore version="4.70"><Score>
+<Staff id="1"><Measure><voice>
+  <Chord><durationType>quarter</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+  <Rest><dots>1</dots><durationType>half</durationType>{restcolor}<NoteDot/></Rest>
+</voice>{anchor}</Measure></Staff></Score></museScore>"""
+
+
+class VerifyTool(unittest.TestCase):
+    def write(self, tmp, name, **fmt):
+        fmt.setdefault("restcolor", "")
+        fmt.setdefault("anchor", "")
+        path = Path(tmp) / name
+        path.write_text(MSCX.format(**fmt))
+        return path
+
+    def test_overlay_only_changes_pass_and_music_changes_fail(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.write(tmp, "a.mscx")
+            anchor = ('<voice/><voice/><voice><Rest><color r="0" g="0" b="1" a="255"/>'
+                      '<visible>0</visible><durationType>quarter</durationType></Rest></voice>')
+            ok = self.write(tmp, "b.mscx", restcolor='<color r="255" g="255" b="255" a="0"/>', anchor=anchor)
+            self.assertEqual(tool.verify(src, ok), [])
+            text = src.read_text()
+            changes = {
+                "pitch": text.replace("<pitch>72</pitch>", "<pitch>73</pitch>"),
+                "shifted": text.replace("<voice>\n  <Chord>", "<voice><location><fractions>1/8</fractions></location>\n  <Chord>"),
+                "muted": text.replace("<tpc>14</tpc>", "<tpc>14</tpc><play>0</play>"),
+                "dynamic": text.replace("<voice>\n", "<voice><Dynamic><subtype>pp</subtype><velocity>33</velocity></Dynamic>\n"),
+                "ottava": text.replace("<voice>\n", '<voice><Spanner type="Ottava"><Ottava><subtype>8va</subtype></Ottava>'
+                                       '<next><location><fractions>1/4</fractions></location></next></Spanner>\n'),
+            }
+            for name, changed in changes.items():
+                self.assertNotEqual(changed, text, name)
+                bad = Path(tmp) / f"{name}.mscx"
+                bad.write_text(changed)
+                self.assertTrue(tool.verify(src, bad), name)
+
+    def test_rest_dots_hidden_only_on_overlaid_rests(self):
+        root = ET.fromstring(MSCX.format(restcolor='<color r="255" g="255" b="255" a="0"/>', anchor=""))
+        self.assertEqual(tool.hide_rest_dots(root), 1)
+        self.assertEqual(root.find(".//NoteDot/visible").text, "0")
+        plain = ET.fromstring(MSCX.format(restcolor="", anchor=""))
+        self.assertEqual(tool.hide_rest_dots(plain), 0)
+
+
+class PluginFiles(unittest.TestCase):
+    def test_plugins_declare_metadata_before_first_brace(self):
+        # MuseScore's legacy loader reads properties before the first "{".
+        for qml in (ROOT / "plugins" / "HarpScore").glob("*.qml"):
+            text = qml.read_text()
+            head = text[:text.index("MuseScore {")]
+            self.assertNotIn("{", head, qml.name)
+            self.assertIn('import "jianpu-core.js" as Core', text, qml.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

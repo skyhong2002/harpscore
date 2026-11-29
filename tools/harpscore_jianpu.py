@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Install, run and verify the HarpScore Jianpu MuseScore plugin.
+
+The plugin in plugins/HarpScore/ does the conversion inside MuseScore, so the
+same code serves the normal window (Plugins menu) and headless batch runs.
+This script only wraps the batch path and checks the result:
+
+  python3 tools/harpscore_jianpu.py install
+  python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
+  python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
+
+`convert` copies the plugin into MuseScore's user plugin folder, runs
+`mscore IN -o OUT --extension ...`, hides native rest dots the plugin API
+cannot reach (J22), prints the plugin's report and runs `verify`.
+`verify` compares the playback-relevant native music (pitch, spelling,
+duration, ties, user velocity) of every staff; layout-only overlays,
+anchor rests and hidden properties are ignored.
+
+Standard library only (Python 3.9+). Tested with MuseScore Studio 4.7.
+"""
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from fractions import Fraction
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PLUGIN_SRC = ROOT / "plugins" / "HarpScore"
+PLUGIN_DIR_NAME = "harpscore"          # folder name decides the extension URI
+EXTENSION_URI = "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
+OVERLAY_RGBA = ("0", "0", "1", "255")  # fingerprint colour #000001
+ANCHOR_VOICE = 3
+
+
+# ------------------------------------------------------------ environment
+
+def default_plugin_root():
+    """MuseScore 4's default user plugin folder (Documents/MuseScore4/Plugins)."""
+    return Path.home() / "Documents" / "MuseScore4" / "Plugins"
+
+
+def find_mscore(explicit=None):
+    candidates = [explicit, os.environ.get("MSCORE")]
+    system = platform.system()
+    if system == "Darwin":
+        candidates += sorted(str(p / "Contents/MacOS/mscore")
+                             for p in Path("/Applications").glob("MuseScore 4*.app"))
+    elif system == "Windows":
+        candidates += [r"C:\Program Files\MuseScore 4\bin\MuseScore4.exe"]
+    candidates += [shutil.which(n) for n in ("mscore4portable", "musescore4", "mscore", "MuseScore4")]
+    for c in candidates:
+        if c and Path(c).exists():
+            return str(c)
+    raise SystemExit("MuseScore 4 not found; pass --mscore or set MSCORE")
+
+
+def install(plugin_root=None):
+    dest = Path(plugin_root or default_plugin_root()) / PLUGIN_DIR_NAME
+    dest.mkdir(parents=True, exist_ok=True)
+    for src in PLUGIN_SRC.iterdir():
+        if src.suffix in (".qml", ".js", ".md"):
+            shutil.copy2(src, dest / src.name)
+    return dest
+
+
+# ------------------------------------------------------------- mscz access
+
+def read_mscx(path):
+    path = Path(path)
+    if path.suffix == ".mscx":
+        return ET.parse(path).getroot()
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist() if n.endswith(".mscx") and "/" not in n)
+        return ET.fromstring(z.read(name))
+
+
+def rewrite_mscz(path, transform):
+    """Apply transform(root) to the main .mscx inside an .mscz, in place."""
+    path = Path(path)
+    with zipfile.ZipFile(path) as z:
+        entries = [(i, z.read(i.filename)) for i in z.infolist()]
+    main = next(i.filename for i, _ in entries if i.filename.endswith(".mscx") and "/" not in i.filename)
+    tmp = path.with_suffix(".tmp.mscz")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+        for info, data in entries:
+            if info.filename == main:
+                root = ET.fromstring(data)
+                changed = transform(root)
+                data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+            out.writestr(info, data)
+    tmp.replace(path)
+    return changed
+
+
+def is_transparent(el):
+    c = el.find("color")
+    return c is not None and c.get("a") == "0"
+
+
+def hide_rest_dots(root):
+    """Hide NoteDots of transparent (overlaid) rests; the API cannot (J22)."""
+    count = 0
+    for rest in root.iter("Rest"):
+        if not is_transparent(rest):
+            continue
+        for dot in rest.findall("NoteDot"):
+            vis = dot.find("visible")
+            if vis is None:
+                vis = ET.SubElement(dot, "visible")
+            if vis.text != "0":
+                vis.text = "0"
+                count += 1
+    return count
+
+
+# ------------------------------------------------------------------ verify
+
+def _is_overlay(el):
+    c = el.find("color")
+    return c is not None and tuple(c.get(k) for k in ("r", "g", "b", "a")) == OVERLAY_RGBA
+
+
+DURATIONS = {"longa": Fraction(4), "breve": Fraction(2), "whole": Fraction(1), "half": Fraction(1, 2),
+             "quarter": Fraction(1, 4), "eighth": Fraction(1, 8), "16th": Fraction(1, 16),
+             "32nd": Fraction(1, 32), "64th": Fraction(1, 64), "128th": Fraction(1, 128)}
+DYNAMIC_DEFAULTS = {"pppppp": "1", "ppppp": "5", "pppp": "10", "ppp": "16", "pp": "33", "p": "49",
+                    "mp": "64", "mf": "80", "f": "96", "ff": "112", "fff": "126", "ffff": "127",
+                    "fffff": "127", "ffffff": "127"}
+# Display-only spanners: overlays and line decorations with no playback role.
+IGNORED_SPANNERS = {"TextLine", "Tie"}
+
+
+def _written(el):
+    kind = el.findtext("durationType")
+    if kind == "measure":
+        return Fraction(el.findtext("duration") or "0")
+    base = DURATIONS.get(kind, Fraction(0))
+    dots = int(el.findtext("dots") or 0)
+    return base * (2 - Fraction(1, 2 ** dots))
+
+
+def _location(el):
+    return tuple(el.findtext(k) or "0" for k in ("measures", "fractions"))
+
+
+def native_events(root):
+    """Per staff: playback-relevant events keyed by absolute position.
+
+    Each voice is walked with real time (location moves, tuplet ratios), so
+    a shifted, muted, retimed or re-spelled note is caught even when the
+    sequence of notes still looks the same. Overlays (StaffText, TextLine,
+    fingerprinted anchor rests) and visibility/colour/offset properties are
+    ignored: they are display. Ottavas, hairpins and other spanners, ties
+    with their endpoints, dynamics, tempo, articulations, note muting,
+    measure lengths and repeats are compared.
+    """
+    score = root.find("Score")
+    result = {}
+    for staff in score.findall("Staff"):
+        sid = staff.get("id")
+        events = []
+        for mi, measure in enumerate(staff.findall("Measure")):
+            events.append((mi, "measure", measure.get("len"),
+                           tuple(sorted(c.tag for c in measure if c.tag in
+                                        ("startRepeat", "endRepeat", "irregular", "breakMultiMeasureRest")))))
+            for vi, voice in enumerate(measure.findall("voice")):
+                t, ratios = Fraction(0), []
+                for el in voice:
+                    ratio = Fraction(1)
+                    for r in ratios:
+                        ratio *= r
+                    tag = el.tag
+                    if tag == "location":
+                        t += Fraction(el.findtext("fractions") or "0")
+                    elif tag == "Tuplet":
+                        ratios.append(Fraction(int(el.findtext("normalNotes")), int(el.findtext("actualNotes"))))
+                        events.append((mi, vi, t, "tuplet", el.findtext("normalNotes"), el.findtext("actualNotes")))
+                    elif tag == "endTuplet":
+                        ratios.pop()
+                    elif tag in ("Chord", "Rest"):
+                        dur = _written(el) * ratio
+                        if not (tag == "Rest" and vi == ANCHOR_VOICE and _is_overlay(el)):
+                            if tag == "Rest":
+                                events.append((mi, vi, t, "rest", dur))
+                            else:
+                                notes = []
+                                for n in el.findall("Note"):
+                                    ties = sorted(("next" if sp.find("next") is not None else "prev",
+                                                   _location(sp.find("next/location") if sp.find("next") is not None
+                                                             else sp.find("prev/location")))
+                                                  for sp in n.findall("Spanner") if sp.get("type") == "Tie")
+                                    notes.append((n.findtext("pitch"), n.findtext("tpc"), n.findtext("tpc2"),
+                                                  n.findtext("veloType") or "user", n.findtext("velocity"),
+                                                  n.findtext("play") or "1", tuple(ties)))
+                                arts = tuple(sorted(a.findtext("subtype") or "" for a in el.findall("Articulation")))
+                                graces = tuple(sorted(g.tag for g in el if g.tag in ("acciaccatura", "appoggiatura")))
+                                # MuseScore sorts a chord's notes on save; order is not music.
+                                events.append((mi, vi, t, "chord", dur, tuple(sorted(notes)), arts, graces,
+                                               el.findtext("play") or "1"))
+                        t += dur
+                    elif tag == "Dynamic":
+                        subtype = el.findtext("subtype")
+                        velocity = el.findtext("velocity")
+                        # MuseScore loads 0/missing as the marking's default.
+                        if velocity in (None, "0"):
+                            velocity = DYNAMIC_DEFAULTS.get(subtype, velocity)
+                        events.append((mi, vi, t, "dynamic", subtype, velocity))
+                    elif tag == "Tempo":
+                        events.append((mi, vi, t, "tempo", el.findtext("tempo")))
+                    elif tag == "Spanner" and el.get("type") not in IGNORED_SPANNERS:
+                        body = el.find(el.get("type"))
+                        side = "start" if body is not None else "end"
+                        detail = (body.findtext("subtype"), body.findtext("veloChange")) if body is not None else ()
+                        where = el.find("next/location") if el.find("next") is not None else el.find("prev/location")
+                        events.append((mi, vi, t, "spanner", el.get("type"), side, detail,
+                                       _location(where) if where is not None else ()))
+                    elif tag in ("Jump", "Marker", "KeySig", "TimeSig"):  # clefs are display; pitches are absolute
+                        events.append((mi, vi, t, tag, tuple((c.tag, c.text) for c in el
+                                                             if c.tag in ("subtype", "concertKey", "sigN", "sigD",
+                                                                          "jumpTo", "playUntil",
+                                                                          "continueAt", "label"))))
+        result[sid] = sorted(events, key=repr)
+    return result
+
+
+def verify(source, converted):
+    a, b = native_events(read_mscx(source)), native_events(read_mscx(converted))
+    problems = []
+    if set(a) != set(b):
+        problems.append(f"staff ids differ: {sorted(a)} vs {sorted(b)}")
+    for sid in sorted(set(a) & set(b), key=int):
+        ea, eb = a[sid], b[sid]
+        if ea != eb:
+            for i, (x, y) in enumerate(zip(ea, eb)):
+                if x != y:
+                    problems.append(f"staff {sid} event {i}: {x} != {y}")
+                    break
+            else:
+                problems.append(f"staff {sid}: {len(ea)} vs {len(eb)} events")
+    return problems
+
+
+# ----------------------------------------------------------------- convert
+
+def run_plugin(mscore, src, dst, timeout=600):
+    cmd = [mscore, str(src), "-o", str(dst), "--extension", EXTENSION_URI]
+    # MuseScore 4.7 sometimes aborts during shutdown after writing the file;
+    # judge success by the written file and the plugin report, not the code.
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          timeout=timeout, text=True)
+    return proc.returncode, proc.stdout
+
+
+def convert(src, dst, mscore=None, plugin_root=None):
+    src, dst = Path(src).resolve(), Path(dst).resolve()
+    if src == dst:
+        raise SystemExit("write to a new file; keep the staff edition as the source")
+    plugin_dir = install(plugin_root)
+    report_file = plugin_dir / "last-run.json"
+    if report_file.exists():
+        report_file.unlink()
+    mscore = find_mscore(mscore)
+    started = time.time()
+    # Write next to the target and replace it only after success, so a failed
+    # run never destroys an earlier numbered edition.
+    tmp = dst.with_name(dst.stem + ".harpscore-tmp" + dst.suffix)
+    if tmp.exists():
+        tmp.unlink()
+    code, output = run_plugin(mscore, src, tmp)
+    if not tmp.exists():
+        sys.stderr.write(output[-4000:])
+        raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
+    report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
+    report["restDotsHidden"] = rewrite_mscz(tmp, hide_rest_dots) if tmp.suffix == ".mscz" else 0
+    report["verify"] = verify(src, tmp)
+    report["seconds"] = round(time.time() - started, 1)
+    if report.get("errors") or report["verify"]:
+        report["output"] = f"not written: kept {tmp.name} for inspection"
+        return report
+    tmp.replace(dst)
+    report["output"] = str(dst)
+    return report
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("install", help="copy the plugin into MuseScore's plugin folder")
+    p.add_argument("--plugin-root")
+    p = sub.add_parser("convert", help="headless conversion of harmonica staves to jianpu")
+    p.add_argument("source"); p.add_argument("output")
+    p.add_argument("--mscore"); p.add_argument("--plugin-root")
+    p = sub.add_parser("verify", help="check that native playback data is unchanged")
+    p.add_argument("source"); p.add_argument("output")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "install":
+        print(install(args.plugin_root))
+        return 0
+    if args.cmd == "verify":
+        problems = verify(args.source, args.output)
+        print("native music unchanged" if not problems else "\n".join(problems))
+        return 1 if problems else 0
+    report = convert(args.source, args.output, args.mscore, args.plugin_root)
+    print(json.dumps(report, ensure_ascii=False, indent=1))
+    return 1 if report.get("errors") or report.get("verify") else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

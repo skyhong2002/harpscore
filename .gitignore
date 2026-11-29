@@ -7,3 +7,6 @@ __pycache__/
 *.mscz.autosave
 *.mscz~
 *.mscx~
+plugins/*/last-run.json
+plugins/*/renderer-geometry.json
+*.harpscore-tmp.*
