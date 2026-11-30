@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.4"
+    version: "0.2.5"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.4", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.5", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -463,6 +463,7 @@ MuseScore {
         });
         centreArticulations();
         curScore.doLayout(frac(0), frac(-1));
+        placeChordNames();
         placeDynamics();
         report.lineResidual = worst;
         if (missing) warn(missing + " lines had no digit anchor and kept their default height");
@@ -503,6 +504,45 @@ MuseScore {
         var target = left >= barline && free(left) ? left : best.r + gap;
         el.offset = Qt.point(el.offset.x + target - box.l, el.offset.y + dy);
         return true;
+    }
+
+    // Chord names start at a fixed baseline under x/X, which a sixteenth's
+    // second underline (or a third) reaches. Measure each name against the
+    // Chord row's own ink above it and lower it just enough to keep a small
+    // gap (J10: close to x/X and the underlines, but clear of them).
+    function placeChordNames() {
+        var gap = 0.25, ink = {}, names = [], moved = 0;
+        inkTexts.forEach(function (c) {
+            if (c.kind === "chordName") names.push(c);
+            else (ink[c.key] = ink[c.key] || []).push(c.el);
+        });
+        createdLines.forEach(function (c) {
+            var start = c.line.startElement;
+            if (c.kind !== "underline" || !start || !start.parent) return;
+            var key = c.staffIdx + ":" + start.parent.parent.tick.ticks;
+            var segs = c.line.spannerSegments;
+            for (var i = 0; i < segs.length; i++) (ink[key] = ink[key] || []).push(segs[i]);
+        });
+        if (!names.length) return;
+        for (var pass = 0; pass < 2; pass++) {
+            names.forEach(function (n) {
+                var nb = inkBox(n.el), lowest = null;
+                (ink[n.key] || []).forEach(function (t) {
+                    if (!t.visible) return;
+                    var ib = inkBox(t);
+                    if (ib.l > nb.r + 0.1 || ib.r < nb.l - 0.1) return;
+                    if (ib.b > nb.b || ib.b < nb.t - 4) return;   // below it, or another system
+                    if (lowest === null || ib.b > lowest) lowest = ib.b;
+                });
+                if (lowest === null) return;
+                var delta = lowest + gap - nb.t;
+                if (delta <= 0.01) return;
+                n.el.offset = Qt.point(n.el.offset.x, n.el.offset.y + delta);
+                if (pass === 0) moved++;
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.chordNamesLowered = moved;
     }
 
     function placeDynamics() {
