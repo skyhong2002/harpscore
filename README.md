@@ -24,24 +24,23 @@ Keep source corrections, musical adaptations and layout-only edits separate.
 ## What is inside
 
 - Agent 守則：何時讀哪些資料、先試做什麼、怎樣才算真的完成。
-- 配器與簡譜：樂句交接、初學難度、Bass 延音、Chord 節奏，以及數字、減時線、點、升降與版面。
+- 配器與簡譜：樂句交接、初學難度、Bass 延音、Chord 節奏；簡譜的樣式規則同時是轉換插件的規格。
 - [口琴音色與奏法](docs/rules/harmonica-performance.md)：半音階起音與振音、Bass 八度簧、Chord 斯洽與重音；附 DMing Studio 字幕來源及[取樣與播放流程](docs/guide/sound-sampling.md)。實驗取樣音訊與音色庫不隨公開套件散布。
 - 完整偏好與 **對話決策紀錄**：保留修正過程與優先順序，不把被推翻的做法當成預設。
-- [簡譜轉換插件](docs/engraving/jianpu-plugin.md)：MuseScore 4.7 插件把口琴五線譜轉成固定 C 簡譜覆層，改音後一鍵重建，並設定口琴重奏的樂器；可在正常視窗或無視窗批次執行，附播放資料比對工具。
-- [自適應部距](docs/engraving/adaptive-spacing.md)：依實際字形計算局部最小部距，附幾何讀取插件與可攜式工具。
-- MuseScore 實作經驗：覆層風險、已用過的起始參數、單曲例外與環境限制分開。
+- [簡譜轉換插件](docs/engraving/jianpu-plugin.md)：MuseScore 4.7 插件把口琴五線譜一鍵轉成固定 C 簡譜，改音後重新執行即可重建，並設定口琴重奏的樂器與名稱；可在正常視窗或無視窗批次執行，附播放資料比對工具。
+- MuseScore 實作經驗：環境限制、匯出與播放注意事項。
 - 依編制與記譜方式選擇版式，對照參考實檔並核對新曲渲染。
 - 同一來源產生網站、完整 agent 文件包、可安裝 skill 與原始碼下載。
 
-**不是自動聽歌轉譜服務。** 簡譜轉換插件只轉換已寫好的原生音符，版面仍要在 MuseScore 實際檢查。 Skill 的作用是讓 agent 能依可靠規則使用它可用的工具，且對實際成果負責。
+**不是自動聽歌轉譜服務。** 簡譜轉換插件只轉換已寫好的原生音符，轉完仍要在 MuseScore 看一次實際畫面。 Skill 的作用是讓 agent 能依可靠規則使用它可用的工具，且對實際成果負責。
 
 ## MuseScore 起始檔
 
-依 [編制與記譜版式](docs/guide/starting-a-piece.md) 選擇獨奏、鋼琴伴奏或重奏的起始配置，再以當次任務的來源建立音樂。五線譜、簡譜與口琴簡譜搭配鋼琴大譜表各有對應的顯示方式；原生譜、音樂事件與驗證紀錄分開保存。簡譜改音符後仍需同步覆層。教學流程不要求使用任何特定曲目。
+依 [編制與記譜版式](docs/guide/starting-a-piece.md) 選擇獨奏、鋼琴伴奏或重奏的起始配置，再以當次任務的來源建立五線譜版。簡譜版由插件從五線譜版轉出，改音符後重新執行即可。教學流程不要求使用任何特定曲目。
 
 ## Try it
 
-在正常 MuseScore 視窗查看所選版式的實際參考檔，複製相符版式，依 [版式驗證流程](docs/guide/tryout.md) 用新曲的代表段落檢查，再完成全曲。原生音符、數字覆層與實際 MuseScore 畫面要互相對得上，不能只檢查 XML；不再生成原創四小節練習。
+在正常 MuseScore 視窗查看所選版式的實際參考檔，複製相符版式，依 [版式驗證流程](docs/guide/tryout.md) 用新曲的代表段落檢查，再完成全曲。簡譜版用插件轉換，`verify` 確認播放不變，再看實際畫面；不再生成原創四小節練習。
 
 ## Profiles and history
 
@@ -57,7 +56,8 @@ docs/                 手冊：guide 開始、rules 規則、engraving MuseScore
 profiles/             顯示方案與選用偏好
 layouts/              共用版式、聲部設定、字形樣板與來源紀錄
 pieces/<id>/          每首展示作品：piece.json、來源、生成腳本、MSCZ、事件、預覽與驗證紀錄
-tools/                可攜式通用工具（幾何、碰撞、部距）
+plugins/HarpScore/    MuseScore 插件：口琴重奏設定與簡譜轉換
+tools/                插件的安裝、批次轉換與播放比對工具
 plugins/              MuseScore 插件：簡譜轉換、口琴重奏樂器、幾何讀取
 scripts/package.py    產生 llms 文件與下載包
 site/                 Astro 網站，直接讀取 docs/ 與 pieces/

@@ -81,21 +81,17 @@ class PackageTests(unittest.TestCase):
         package.build(self.target)
         self.assertEqual(before, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
 
-    def test_adaptive_tool_runs_from_extracted_skill(self):
+    def test_jianpu_tool_runs_from_extracted_skill(self):
         with tempfile.TemporaryDirectory() as folder:
             with zipfile.ZipFile(self.target/'downloads/harpscore-skill.zip') as z:
                 z.extractall(folder)
             installed = Path(folder)/'harpscore'
-            result = subprocess.run([sys.executable, 'tools/adaptive_staff_spacing.py', 'plan', '--help'],
+            result = subprocess.run([sys.executable, 'tools/harpscore_jianpu.py', '--help'],
                                     cwd=installed, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('--clearance', result.stdout)
-            self.assertTrue((installed/'plugins/HarpScoreGeometry/HarpScoreGeometry.qml').is_file())
-            result = subprocess.run([sys.executable, 'tools/chord_spacing.py', 'prepare', '--help'],
-                                    cwd=installed, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('--probe', result.stdout)
-            self.assertTrue((installed/'plugins/HarpScoreChordMetrics/HarpScoreChordMetrics.qml').is_file())
+            self.assertIn('convert', result.stdout)
+            self.assertTrue((installed/'plugins/HarpScore/HarpScoreJianpu.qml').is_file())
+            self.assertTrue((installed/'plugins/HarpScore/jianpu-core.js').is_file())
             for path in [installed/'SKILL.md', installed/'AGENTS.md', *sorted((installed/'docs').rglob('*.md'))]:
                 for resolved, ref in references(path):
                     # Root references in code samples use the installed skill root.

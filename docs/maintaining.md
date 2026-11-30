@@ -32,7 +32,7 @@ HarpScore 的核心是 AI agent 可讀、可遵循、可試做的 skill。網站
 
 ## 原型與未來工具
 
-現有單曲試作採原生播放音符加文字／線段覆層，不能當成已完成的通用轉譜器。未來若加入 adapter，應以 pitch、onset、duration、velocity、part 等語意事件產生圖形，不按某首曲子的座標補洞。
+簡譜覆層由[簡譜轉換插件](engraving/jianpu-plugin.md)從原生音符的 pitch、onset、duration、velocity、part 產生，轉換規則集中在 `plugins/HarpScore/jianpu-core.js`。修正應改插件與其測試，不按某首曲子的座標補洞。
 
 核心 skill 可在沒有 adapter 時使用 agent 的其他工具。不要因為沒有全自動引擎，就把工作變成只回覆建議；也不要在缺工具時宣稱已完成實作。
 

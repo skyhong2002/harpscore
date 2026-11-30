@@ -22,8 +22,8 @@ summary: 依編制與記譜方式查找樣式及聲部骨架。
 | 五重奏 | 五線譜 | [樣式](../../layouts/summer/Quintet.mss) | [骨架](../../layouts/summer/Quintet.mscx) |
 | 五重奏 | 簡譜 | [樣式](../../layouts/summer/Quintet_Numbered.mss) | [骨架](../../layouts/summer/Quintet_Numbered.mscx) |
 
-樣式用於套用排版設定；聲部骨架用於建立對應的樂器與譜表。兩者都不能取代來源核對、編曲與新曲的實際驗證，簡譜覆層可用[簡譜轉換插件](../engraving/jianpu-plugin.md)從原生音符產生，間距值仍以所選版式與實際畫面為準。
+樣式用於套用排版設定；聲部骨架用於建立對應的樂器與譜表。兩者都不能取代來源核對、編曲與新曲的實際驗證。簡譜版由[簡譜轉換插件](../engraving/jianpu-plugin.md)從五線譜版產生，部距與字形由插件設定。
 
-[簡譜字形樣板](../../layouts/summer/numbered-glyphs.xml)用於查考數字及附屬符號的設定；修改音符後仍須同步原生音符與可見覆層。原始資產的來源與雜湊見[來源紀錄](../../layouts/summer/provenance.json)，後續衍生組合仍須另查其製作與驗證範圍。
+[簡譜字形樣板](../../layouts/summer/numbered-glyphs.xml)只供查考手工版的設定。原始資產的來源與雜湊見[來源紀錄](../../layouts/summer/provenance.json)，後續衍生組合仍須另查其製作與驗證範圍。
 
 選定資產後，依 [版式驗證](tryout.md) 在正常 MuseScore 視窗檢查參考與當次作品的代表段落，再推進全曲。
