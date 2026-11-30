@@ -279,6 +279,16 @@ class VerifyTool(unittest.TestCase):
         self.assertEqual(tool.hide_rest_dots(plain), 0)
 
 
+class LayoutNames(unittest.TestCase):
+    def test_layout_part_names_follow_d128(self):
+        import re
+        for path in (ROOT / "layouts" / "summer").glob("*.mscx"):
+            text = path.read_text()
+            self.assertEqual(set(re.findall(r"<shortName>([^<]*)</shortName>", text)), {""}, path.name)
+            for name in re.findall(r"<longName>([^<]*)</longName>", text):
+                self.assertRegex(name, r"^(C H\.( \d)?|Chord|DB H\.|Piano)$", path.name)
+
+
 class PluginFiles(unittest.TestCase):
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
@@ -292,6 +302,10 @@ class PluginFiles(unittest.TestCase):
         # A07a: slash heads; cross heads would turn reeds into dead notes.
         text = (ROOT / "plugins" / "HarpScore" / "HarpScoreEnsemble.qml").read_text()
         self.assertIn("NoteHeadGroup.HEAD_SLASH", text)
+        # D124/D128: names C H. n, Chord, DB H.; no short names (J14).
+        self.assertIn('"C H. "', text)
+        self.assertIn('role === "chord" ? "Chord" :', text)
+        self.assertIn('setInstrumentAbbreviature(part, fraction(0, 1), "")', text)
         self.assertNotIn("HEAD_CROSS", text)
         self.assertIn("Direction.UP", text)  # D123
         self.assertNotIn("Direction.DOWN", text)

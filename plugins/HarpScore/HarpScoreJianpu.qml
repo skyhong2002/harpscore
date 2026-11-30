@@ -625,11 +625,17 @@ MuseScore {
         }
     }
 
+    // The numbered staff type, on the bar-1 staff-type change: reuse one that
+    // exists (e.g. HarpScore Ensemble's one-line Chord rhythm staff, which is
+    // visible and has stems) instead of leaving it in charge.
     function configureStaff(staffIdx) {
-        var st = newElement(Element.STAFFTYPE_CHANGE);
-        var c = curScore.newCursor();
-        c.staffIdx = staffIdx; c.voice = 0; c.rewind(Cursor.SCORE_START);
-        c.add(st);
+        var st = staffTypeChange(staffIdx);
+        if (!st) {
+            st = newElement(Element.STAFFTYPE_CHANGE);
+            var c = curScore.newCursor();
+            c.staffIdx = staffIdx; c.voice = 0; c.rewind(Cursor.SCORE_START);
+            c.add(st);
+        }
         st.staffLines = 1;
         st.staffInvisible = true;
         st.staffStemless = true;
@@ -673,12 +679,12 @@ MuseScore {
         curScore.staves[last].staffBarlineSpanTo = Math.round(2 * dist) - 2;
     }
 
-    function hasStaffTypeChange(staffIdx) {
+    function staffTypeChange(staffIdx) {
         var m = curScore.firstMeasure;
         var els = m ? m.elements : [];
         for (var i = 0; i < els.length; i++)
-            if (els[i].type === Element.STAFFTYPE_CHANGE && els[i].staff && els[i].staff.idx === staffIdx) return true;
-        return false;
+            if (els[i].type === Element.STAFFTYPE_CHANGE && els[i].staff && els[i].staff.idx === staffIdx) return els[i];
+        return null;
     }
 
     // ----------------------------------------------------------------- run
@@ -688,7 +694,7 @@ MuseScore {
         var info = {staff: staffIdx + 1, role: role, removed: clearOverlays(staffIdx), measures: 0, items: 0, lines: 0, octaveLines: 0};
         currentDynamic = 80;
         anchorVoiceFor[staffIdx] = freeAnchorVoice(staffIdx);
-        if (!hasStaffTypeChange(staffIdx)) configureStaff(staffIdx);
+        configureStaff(staffIdx);
         var cursor = curScore.newCursor();
         var lastSig = "", run = null;
         var closeRun = function () {
@@ -829,6 +835,9 @@ MuseScore {
                 firstNumbered = false;
             }
             if (report.staves.length) {
+                // J14: part names on the first system only.
+                for (var q = 0; q < curScore.parts.length; q++)
+                    if (curScore.parts[q].shortName) curScore.setInstrumentAbbreviature(curScore.parts[q], fraction(0, 1), "");
                 applyStyle(report.staves.length);
                 extendLastBarline(roles);
                 finishLines();

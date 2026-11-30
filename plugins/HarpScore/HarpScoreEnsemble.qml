@@ -79,12 +79,12 @@ MuseScore {
             if (role === "keep") continue;
             var part = parts[k];
             if (part.instrumentId !== instrumentFor[role]) curScore.replaceInstrument(part, instrumentFor[role]);
-            var name = role === "chord" ? "Chord H." : role === "bass" ? "DB H."
-                     : total > 1 ? "C H. " + (++melodyCount) : "C H.";  // D124
-            var shortName = role === "chord" ? "Chord" : role === "bass" ? "Bass"
-                          : total > 1 ? "C H. " + melodyCount : "C H.";
+            // D124/D128: C H. n, Chord, DB H.; no short names, so only the
+            // first system shows part names (J14).
+            var name = role === "chord" ? "Chord" : role === "bass" ? "DB H."
+                     : total > 1 ? "C H. " + (++melodyCount) : "C H.";
             curScore.setInstrumentName(part, fraction(0, 1), name);
-            curScore.setInstrumentAbbreviature(part, fraction(0, 1), shortName);
+            curScore.setInstrumentAbbreviature(part, fraction(0, 1), "");
             if (role === "chord") { formatChordStaff(part.startTrack / 4); chordStaves.push(part.startTrack / 4); }
         }
         // Dynamics need laid-out chord symbols to measure against.
