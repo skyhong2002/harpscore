@@ -10,7 +10,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 | 插件 | 用途 |
 | --- | --- |
-| HarpScore Ensemble: Harmonica Parts | 為每個聲部選 Chromatic／Chord／Bass／Keep，套用驗證過的樂器（`harmonica-c16c`、`concertina` 簧片音色、`bass-harmonica`）與名稱。Chord 同時改成單線節奏譜：不印譜號與調號、音桿朝下、斜線音頭（四分以下實心斜線、二分以上空心菱形，A07a）。不動音高、時值與力度。 |
+| HarpScore Ensemble: Harmonica Parts | 為每個聲部選 Chromatic／Chord／Bass／Keep，套用驗證過的樂器（`harmonica-c16c`、`concertina` 簧片音色、`bass-harmonica`）與名稱。Chord 同時改成單線節奏譜：不印譜號與調號、音桿朝下、斜線音頭（四分以下實心斜線、二分以上空心菱形，A07a），和弦代號放在節奏下方（J10）。不動音高、時值與力度。 |
 | HarpScore Jianpu: Convert / Rebuild | 把口琴聲部轉成簡譜覆層；已轉過的譜再執行會先刪除舊覆層再重建。鋼琴等其他聲部保持五線譜（J19）。 |
 
 ## 安裝與使用

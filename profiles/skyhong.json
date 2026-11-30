@@ -42,7 +42,7 @@
       "harmonic-change-onset"
     ],
     "symbol_lane": {
-      "staff": "above-chord-close-to-rhythm",
+      "staff": "below-chord-close-to-rhythm",
       "jianpu": "below-chord-close-to-rhythm"
     },
     "dynamics_lane": "below-chord",

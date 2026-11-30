@@ -90,7 +90,8 @@ MuseScore {
         curScore.endCmd();
     }
 
-    // Chord harmonica in staff notation: a one-line rhythm staff without
+    // Chord harmonica in staff notation: chord symbols below, and a one-line
+    // rhythm staff without
     // clef or key signature, stems down, slash noteheads (a thick stroke for
     // quarters and shorter, an open diamond for halves and longer). All
     // reeds keep their pitches for playback; only the display changes.
@@ -113,6 +114,11 @@ MuseScore {
         var first = staffIdx * 4;
         for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
             if (seg.segmentType !== Segment.ChordRest) continue;
+            // Chord symbols sit below the rhythm in staff notation too (J10, D122).
+            var ann = seg.annotations;
+            for (var a = 0; a < ann.length; a++)
+                if (ann[a].type === Element.HARMONY && ann[a].track >= first && ann[a].track < first + 4)
+                    ann[a].placement = Placement.BELOW;
             for (var t = first; t < first + 4; t++) {
                 var ch = seg.elementAt(t);
                 if (!ch || ch.type !== Element.CHORD) continue;
