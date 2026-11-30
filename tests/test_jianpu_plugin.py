@@ -229,7 +229,8 @@ class PluginFiles(unittest.TestCase):
         text = (ROOT / "plugins" / "HarpScore" / "HarpScoreEnsemble.qml").read_text()
         self.assertIn("NoteHeadGroup.HEAD_SLASH", text)
         self.assertNotIn("HEAD_CROSS", text)
-        self.assertIn("Direction.DOWN", text)
+        self.assertIn("Direction.UP", text)  # D123
+        self.assertNotIn("Direction.DOWN", text)
 
 
 if __name__ == "__main__":

@@ -180,3 +180,5 @@ summary: 保留對話決策與後續更正的有效優先順序。
 - D121 · 2026-11-30，使用者指出規則已要求和弦口琴的五線譜用單線節奏，並明確補充音頭：一條線的斜線音頭，二分音符以上為菱形空心，即打擊譜的樣子。有效 A07a 與 preferences；取代 D21「Chord 音頭像其他部一樣圓形」中關於五線譜音頭形狀的部分，D21 其餘要求不變。HarpScore Ensemble 插件指定 Chord 角色時自動套用；不用 cross 音頭，因其在非打擊樂譜表會改成悶音。
 
 - D122 · 2026-11-30，使用者明確要求五線譜的和弦代號也放在 Chord 節奏下方。取代 D94 中「節奏上方只適用五線譜」的部分：簡譜與五線譜的代號都在本部節奏下方，仍貼近節奏，力度在代號之下另成一層。有效 J10、preferences 與 skyhong profile 的 `symbol_lane`。HarpScore Ensemble 指定 Chord 時一併把代號設在下方。
+
+- D123 · 同日使用者採納建議，改為 Chord 五線譜音桿朝上：代號與力度都在節奏下方，朝下的音桿會伸入代號層、把代號推離音頭；朝上也符合一般節奏斜線譜與打擊譜的寫法。取代 D81、D94 中「音桿朝下」的部分，其餘不變。有效 A07a、J10、preferences 與 skyhong profile 的 `stem_direction`；HarpScore Ensemble 的 Chord 預設一併改為朝上。

@@ -49,7 +49,7 @@
     "jianpu_below_rhythm_order": ["chord-symbol", "hairpin"],
     "symbol_horizontal_alignment": "complete rendered glyph centre aligned to own x/X centre",
     "key_signature": false,
-    "stem_direction": "down",
+    "stem_direction": "up",
     "playback_model": {
       "scope": "user-confirmed Suzuki voicings; confirm other instruments separately",
       "physical_positions": 4,

@@ -90,13 +90,13 @@ MuseScore {
         curScore.endCmd();
     }
 
-    // Chord harmonica in staff notation: chord symbols below, and a one-line
-    // rhythm staff without
-    // clef or key signature, stems down, slash noteheads (a thick stroke for
-    // quarters and shorter, an open diamond for halves and longer). All
-    // reeds keep their pitches for playback; only the display changes.
-    // Not the "cross" group: on a pitched staff MuseScore turns cross heads
-    // into dead (muted) notes.
+    // Chord harmonica in staff notation (A07a, J10, D123): a one-line
+    // rhythm staff without clef or key signature; chord symbols and
+    // dynamics below; stems up so they stay close to the noteheads; slash
+    // heads (a thick stroke for quarters and shorter, an open diamond for
+    // halves and longer). All reeds keep their pitches for playback; only
+    // the display changes. Not the "cross" group: on a pitched staff
+    // MuseScore turns cross heads into dead (muted) notes.
     function formatChordStaff(staffIdx) {
         var hasChange = false, els = curScore.firstMeasure ? curScore.firstMeasure.elements : [];
         for (var e = 0; e < els.length; e++)
@@ -122,7 +122,7 @@ MuseScore {
             for (var t = first; t < first + 4; t++) {
                 var ch = seg.elementAt(t);
                 if (!ch || ch.type !== Element.CHORD) continue;
-                ch.stemDirection = Direction.DOWN;
+                ch.stemDirection = Direction.UP;
                 for (var n = 0; n < ch.notes.length; n++) {
                     var note = ch.notes[n];
                     note.headGroup = NoteHeadGroup.HEAD_SLASH;
