@@ -355,7 +355,64 @@ MuseScore {
     // and the next layout rebases it (even flipping placement) from a
     // different base. So measure the real position against the digits and
     // correct it, then check the residual.
+    // Kinds that occupy horizontal space in a row and must not touch (J03):
+    // digits, rests, x/X, dashes, dots, accidentals; chord names in their lane.
+    readonly property var spacedKinds: ({digit: true, rest: true, rhythm: true, dash: true, durationDot: true,
+                                          accidental: true, chordName: true})
+    property var createdTexts: []
+
+    // Native spacing follows durations, so dense runs (32nd/64th notes,
+    // septuplets) put 12 pt digits on top of each other. After layout, find
+    // neighbours in the same row whose ink overlaps or nearly touches and
+    // add leading space to the later segment; repeat until clear.
+    function spreadCrowdedText() {
+        var gap = 0.35, added = 0, rounds = 0, extra = {};
+        for (var pass = 0; pass < 5; pass++) {
+            curScore.doLayout(frac(0), frac(-1));
+            // One box per segment and row: the digit with its accidental,
+            // dots and dashes, so a sharp counts as part of its digit.
+            var rows = {};
+            createdTexts.forEach(function (c) {
+                var t = c.text, b = t.bbox;
+                var base = Math.round((t.pagePos.y - t.offset.y) * 2) / 2;
+                var key = c.staffIdx + ":" + c.lane + ":" + base;
+                var row = rows[key] = rows[key] || {};
+                var id = c.seg.tick + "";
+                var box = row[id] = row[id] || {left: 1e9, right: -1e9, seg: c.seg};
+                box.left = Math.min(box.left, t.pagePos.x + b.x);
+                box.right = Math.max(box.right, t.pagePos.x + b.x + b.width);
+            });
+            var need = {};
+            for (var k in rows) {
+                var boxes = [];
+                for (var id in rows[k]) boxes.push(rows[k][id]);
+                boxes.sort(function (p, q) { return p.left - q.left; });
+                for (var i = 1; i < boxes.length; i++) {
+                    var overlap = boxes[i - 1].right + gap - boxes[i].left;
+                    if (overlap > 0.02) {
+                        var tk = boxes[i].seg.tick;
+                        if (!need[tk] || need[tk].by < overlap) need[tk] = {seg: boxes[i].seg, by: overlap};
+                    }
+                }
+            }
+            var any = false;
+            for (var tk in need) {
+                any = true;
+                extra[tk] = (extra[tk] || 0) + Math.min(need[tk].by, 3);
+                // leadingSpace is in staff spaces; keep the base value we set.
+                var base0 = (tk % 480 === 0) ? 0.75 : 0.4;
+                need[tk].seg.leadingSpace = base0 + extra[tk];
+                added++;
+            }
+            if (!any) break;
+            rounds++;
+        }
+        report.spacingAdjustments = added;
+        report.spacingRounds = rounds;
+    }
+
     function finishLines() {
+        spreadCrowdedText();
         curScore.doLayout(frac(0), frac(-1));
         var worst = 0, missing = 0;
         for (var pass = 0; pass < 2; pass++) {
@@ -654,7 +711,11 @@ MuseScore {
             lastSig = sig;
             if (role === "chord") chordNames(staffIdx, m).forEach(function (it) { plan.items.push(it); });
             plan.items.forEach(function (item) {
-                if (cursorAt(cursor, staffIdx, data.tick + item.tick)) { addText(cursor, item); info.items++; }
+                if (cursorAt(cursor, staffIdx, data.tick + item.tick)) {
+                    var made = addText(cursor, item);
+                    if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
+                    info.items++;
+                }
             });
             plan.lines.forEach(function (line) {
                 if (addLine(cursor, staffIdx, data.tick + line.start, line.end - line.start, line.y, "underline")) info.lines++;
