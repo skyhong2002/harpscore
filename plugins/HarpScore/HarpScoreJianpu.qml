@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.6"
+    version: "0.2.7"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.6", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.7", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -623,6 +623,15 @@ MuseScore {
     // not over the hidden native notehead, and stacked above the digit's
     // own overlay (octave dots, accidentals) with a small gap.
     function centreArticulations() {
+        // Turning autoplace off changes an articulation's base (a hidden
+        // staccato no longer stacks it), so measure and correct twice.
+        for (var pass = 0; pass < 2; pass++) {
+            centreArticulationsOnce(pass);
+            curScore.doLayout(frac(0), frac(-1));
+        }
+    }
+
+    function centreArticulationsOnce(pass) {
         var moved = 0;
         numberedChords.forEach(function (c) {
             var arts = [];
@@ -651,7 +660,7 @@ MuseScore {
                 moved++;
             }
         });
-        report.articulationsCentred = moved;
+        if (pass === 0) report.articulationsCentred = moved;
     }
 
     // Numbered-edition spacing by ensemble size, from the validated
@@ -707,7 +716,9 @@ MuseScore {
         var arts = chord.articulations, found = false;
         for (var i = 0; i < arts.length; i++)
             if (isStaccato(arts[i])) { arts[i].visible = false; found = true; }
-        if (!found || !cursorAt(cursor, staffIdx, chord.parent.tick)) return null;
+        // With an accent too, only the accent shows: the small x and > would
+        // touch, and the staccato still plays (D132).
+        if (!found || hasAccent(chord) || !cursorAt(cursor, staffIdx, chord.parent.tick)) return null;
         return addText(cursor, {text: "x", size: 8, family: "Avenir Next", x: 0.6, y: -3, baseline: true});
     }
 

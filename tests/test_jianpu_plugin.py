@@ -354,6 +354,7 @@ class PluginFiles(unittest.TestCase):
         self.assertIn('id === 623 || id === 624', text)
         self.assertIn('arts[i].visible = false', text)
         self.assertIn('text: "x", size: 8', text)
+        self.assertIn("hasAccent(chord) || !cursorAt", text)  # D132
         # J10: chord names drop below multi-level underlines when needed.
         self.assertIn("placeChordNames();", text)
 
