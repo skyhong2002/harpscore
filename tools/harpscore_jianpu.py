@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -200,7 +201,10 @@ def native_events(root):
                                     notes.append((n.findtext("pitch"), n.findtext("tpc"), n.findtext("tpc2"),
                                                   n.findtext("veloType") or "user", n.findtext("velocity"),
                                                   n.findtext("play") or "1", n.findtext("dead") or "0", tuple(ties)))
-                                arts = tuple(sorted(a.findtext("subtype") or "" for a in el.findall("Articulation")))
+                                # Above/Below variants are the same mark drawn on the
+                                # other side; MuseScore picks them from layout.
+                                arts = tuple(sorted(re.sub(r"(Above|Below)$", "", a.findtext("subtype") or "")
+                                                    for a in el.findall("Articulation")))
                                 graces = tuple(sorted(g.tag for g in el if g.tag in ("acciaccatura", "appoggiatura")))
                                 # MuseScore sorts a chord's notes on save; order is not music.
                                 events.append((mi, vi, t, "chord", dur, tuple(sorted(notes)), arts, graces,
@@ -217,7 +221,12 @@ def native_events(root):
                         events.append((mi, vi, t, "tempo", el.findtext("tempo")))
                     elif tag == "Spanner" and el.get("type") not in IGNORED_SPANNERS:
                         body = el.find(el.get("type"))
-                        side = "start" if body is not None else "end"
+                        # The start record carries the type, subtype and length
+                        # (its "next" location); end records only repeat that,
+                        # and MuseScore may write one twice at the score end.
+                        if body is None:
+                            continue
+                        side = "start"
                         detail = (body.findtext("subtype"), body.findtext("veloChange")) if body is not None else ()
                         where = el.find("next/location") if el.find("next") is not None else el.find("prev/location")
                         events.append((mi, vi, t, "spanner", el.get("type"), side, detail,
@@ -229,6 +238,16 @@ def native_events(root):
                                                                           "continueAt", "label"))))
         result[sid] = sorted(events, key=repr)
     return result
+
+
+def source_bar_ticks(path):
+    """Bars whose file length is explicit (len attribute), in ticks."""
+    staff = read_mscx(path).find("Score").find("Staff")
+    out = {}
+    for mi, m in enumerate(staff.findall("Measure")):
+        if m.get("len"):
+            out[mi] = int(Fraction(m.get("len")) * 1920)
+    return out
 
 
 def verify(source, converted):
@@ -281,6 +300,17 @@ def convert(src, dst, mscore=None, plugin_root=None):
     report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
     report["restDotsHidden"] = rewrite_mscz(tmp, hide_rest_dots) if tmp.suffix == ".mscz" else 0
     report["verify"] = verify(src, tmp)
+    # MuseScore may re-fit an inconsistent bar while loading (file says one
+    # length, the time signature another). The plugin reports the lengths it
+    # saw; such bars are a property of the source, not a plugin change.
+    loaded = report.get("measureTicks") or []
+    normalized = sorted(mi for mi, ticks in source_bar_ticks(src).items()
+                        if mi < len(loaded) and loaded[mi] != ticks)
+    if normalized:
+        report["notes"] = [f"bar {mi + 1}: the file stores {source_bar_ticks(src)[mi]} ticks but MuseScore loads "
+                           f"{loaded[mi]}; playback in MuseScore already uses the loaded length" for mi in normalized]
+        report["verify"] = [p for p in report["verify"]
+                            if not any(p.startswith(f"staff ") and f"({mi}, 'measure'," in p for mi in normalized)]
     report["seconds"] = round(time.time() - started, 1)
     if report.get("errors") or report["verify"]:
         report["output"] = f"not written: kept {tmp.name} for inspection"

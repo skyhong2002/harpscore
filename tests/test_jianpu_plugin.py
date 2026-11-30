@@ -105,6 +105,39 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(texts(q, "durationDot"), [(480, "·")])
         self.assertEqual(texts(q, "rest"), [(960, "0"), (1440, "0")])
 
+    def test_tied_remainders_become_dots_and_half_bar_restates(self):
+        # J07: quarter tied to an eighth reads as a dotted quarter.
+        p = self.plan([ev(0, 480, "C5"), ev(480, 240, "C5", tie_in=True), ev(720, 240, "D5"),
+                       ev(960, 960, "E5")])
+        self.assertIn((480, "\u00B7"), texts(p, "durationDot"))
+        self.assertNotIn((480, "1"), texts(p, "digit"))
+        self.assertEqual([(l["start"], l["end"]) for l in p["lines"]], [(720, 721)])
+        # After a short syncopated note the tied beat restates its digit.
+        q = self.plan([ev(0, 360, "A5", dots=1), ev(360, 120, "F#5"), ev(480, 240, "F#5", tie_in=True),
+                       ev(720, 240, "D5"), ev(960, 960, "D5")])
+        self.assertIn((480, "4"), texts(q, "digit"))
+        self.assertNotIn((480, "\u00B7"), texts(q, "durationDot"))
+        # 2/2: the half bar is a beat; a tied eighth there restates the digit.
+        cut = self.plan([ev(0, 960, "C5"), ev(960, 240, "C5", tie_in=True), ev(1200, 720, None, dots=1)],
+                        num=2, den=2)
+        self.assertIn((960, "1"), texts(cut, "digit"))
+        # J04: in 4/4 a tie into beat 3 restates the digit, without accidental.
+        h = self.plan([ev(0, 960, "F#5"), ev(960, 960, "F#5", tie_in=True)])
+        self.assertEqual(texts(h, "digit"), [(0, "4"), (960, "4")])
+        self.assertEqual(texts(h, "accidental"), [(0, "\u266F")])
+
+    def test_octave_dyads_use_one_digit(self):
+        # J20: the lower note's digit; the plugin draws the ⑧ range line.
+        p = self.plan([ev(0, 480, "G4", chord=["G5"]), ev(480, 480, "C5", chord=["E5"])])
+        self.assertEqual(texts(p, "digit")[0], (0, "5"))
+        self.assertEqual(sum(1 for t in texts(p, "digit") if t[0] == 0), 1)
+        self.assertEqual(sum(1 for t in texts(p, "digit") if t[0] == 480), 2)
+
+    def test_chord_x_without_velocity_unless_accented(self):
+        e1 = ev(0, 480, "C4", chord=["E4"]); e2 = ev(480, 480, "C4", chord=["E4"]); e2["accent"] = True
+        p = self.plan([e1, e2], role="chord")
+        self.assertEqual(texts(p, "rhythm"), [(0, "x"), (480, "X")])
+
     def test_tied_continuation_on_beat_is_a_dash_but_not_at_bar_start(self):
         p = self.plan([ev(0, 480, "G5", tie_in=True), ev(480, 480, "G5", tie_in=True)])
         self.assertEqual(texts(p)[:2], [(0, "5"), (480, "–")])
@@ -152,6 +185,16 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(digits, [("1", 1.15, 9), ("3", -1.15, 9)])
         # J09: chord harmonica prints x/X by the profile's velocity threshold.
         c = self.plan([ev(0, 480, "C4", velocity=40, chord=["E4"]), ev(480, 480, "C4", velocity=80)], role="chord")
+        # Uniform strong velocity is the ordinary attack: all x.
+        m = measure([ev(0, 480, "C4", velocity=96), ev(480, 480, "C4", velocity=96)])
+        m["weakestVelocity"] = 96
+        u = run_core([{"measure": m, "role": "chord"}])[0]
+        self.assertEqual(texts(u, "rhythm"), [(0, "x"), (480, "x")])
+        # A part that marks accents: only accented attacks are X.
+        a1 = ev(0, 480, "C4", velocity=115); a2 = ev(480, 480, "C4", velocity=96); a2["accent"] = True
+        am = measure([a1, a2]); am["weakestVelocity"] = 64; am["accentMode"] = True
+        acc = run_core([{"measure": am, "role": "chord"}])[0]
+        self.assertEqual(texts(acc, "rhythm"), [(0, "x"), (480, "X")])
         self.assertEqual(texts(c, "rhythm"), [(0, "x"), (480, "X")])
 
     def test_chord_symbol_text_uses_real_accidentals(self):
@@ -161,7 +204,9 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(got, list(cases.values()))
 
     def test_roles_from_instrument_and_names(self):
-        cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"),
+        cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"), ("melodica", ["Chromatic H. II"], "melody"),
+                 ("harmonica", ["D. Bass H."], "bass"), ("harmonica-c16c", ["1st."], "melody"),
+                 ("harmonica", ["Part I"], "melody"), ("harmonica-c16c", ["Chromonica I"], "melody"),
                  ("flute", ["C H. 1"], "melody"), ("flute", ["C H."], "melody"), ("flute", ["Chord H."], "chord"), ("concertina", ["Chord H."], "chord"),
                  ("bass-harmonica", ["DB H."], "bass"), ("piano", ["Piano"], None),
                  ("glass-harmonica", ["Glass Harmonica"], None), ("harmonica-chordet", [], "chord")]

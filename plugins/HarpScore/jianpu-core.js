@@ -24,8 +24,54 @@ var DEFAULT_PROFILE = {
     id: "fixed-c",
     unpointed: {melody: 72, bass: 48},   // C5 for chromatic, C3 for bass
     chordStrongVelocity: 56,
+    octaveShorthand: true,               // J20: one digit plus a ⑧ line
     anchorX: 0.6
 };
+
+// "C5", "C4-provisional", "72" -> MIDI of the unpointed 1; null if unknown.
+function parseUnpointed(value) {
+    var v = String(value || "").trim();
+    var m = /^C(-?\d)/i.exec(v);
+    if (m) return 12 * (parseInt(m[1], 10) + 1);
+    if (/^\d+$/.test(v)) return parseInt(v, 10);
+    return null;
+}
+
+// Profile for one score: the score's own jianpu metaTags win (J01).
+function profileFor(meta) {
+    var p = {};
+    for (var k in DEFAULT_PROFILE) p[k] = DEFAULT_PROFILE[k];
+    p.unpointed = {melody: DEFAULT_PROFILE.unpointed.melody, bass: DEFAULT_PROFILE.unpointed.bass};
+    var mel = parseUnpointed(meta && meta.chromatic), bass = parseUnpointed(meta && meta.bass);
+    if (mel !== null) p.unpointed.melody = mel;
+    if (bass !== null) p.unpointed.bass = bass;
+    return p;
+}
+
+// Where a tied continuation restates its digit instead of a dash: the bar
+// start, and the half bar of 4/4 and 2/2, so both halves of the bar stay
+// readable (J04, J07a).
+function restatesDigit(tick, num, den) {
+    var halfBar = (num === 4 && den === 4) || (num === 2 && den === 2);
+    return tick === 0 || (halfBar && tick === 2 * TICKS_PER_QUARTER);
+}
+
+// How a tied-in event is shown (J06, J07):
+//   "digit" restated (bar start, 4/4 half bar, or after a short syncopated
+//           note, where the tie arc carries it);
+//   "dash"  a full beat or more starting on a beat;
+//   "dot"   the remainder of a long note, read as its augmentation dot.
+// prevDur is the sounding length of the note it is tied from.
+function continuationKind(tick, dur, num, den, prevDur) {
+    if (restatesDigit(tick, num, den)) return "digit";
+    if (tick % TICKS_PER_QUARTER === 0 && dur >= TICKS_PER_QUARTER) return "dash";
+    if (prevDur >= TICKS_PER_QUARTER && dur < TICKS_PER_QUARTER) return "dot";
+    return "digit";
+}
+
+function isOctavePair(notes) {
+    return notes.length === 2 && Math.abs(notes[0].pitch - notes[1].pitch) === 12;
+}
 
 // MuseScore tonal pitch class -> letter and alteration.
 // tpc 14 = C, 13 = F, 15 = G ... +7 per sharp.
@@ -67,7 +113,7 @@ function text(tick, kind, value, x, y, size, opts) {
 }
 
 // Plan one staff's overlay for one measure.
-//   measure: {len, num, den, events: [{tick, dur, nominal, type, dots, rest,
+//   measure: {len, num, den, weakestVelocity, accentMode (chord parts), events: [{tick, dur, nominal, type, dots, rest,
 //             notes: [{pitch (sounding MIDI), tpc (concert spelling),
 //             tieIn}], tieIn, tieOut, velocity}]}
 //   dur is the sounding length; nominal is the written value (with dots,
@@ -84,18 +130,25 @@ function planMeasure(measure, role, profile) {
     var accidentals = {};
     var events = measure.events.slice().sort(function (a, b) { return a.tick - b.tick; });
 
-    events.forEach(function (ev) {
+    events.forEach(function (ev, ei) {
         var t = ev.tick, d = ev.dur;
         var nominal = ev.nominal || d, ratio = d / nominal;
         var level = LEVEL_BY_TYPE[ev.type] || 0;
         var pitched = !ev.rest && ev.notes && ev.notes.length > 0;
         var voices;
+        ev.octavePair = false;
         if (pitched && !chord) {
             voices = ev.notes.slice().sort(function (a, b) { return a.pitch - b.pitch; });
+            // J20: an octave dyad is the lower digit plus a ⑧ range line.
+            if (profile.octaveShorthand && isOctavePair(voices)) {
+                voices = voices.slice(0, 1);
+                ev.octavePair = true;
+            }
         } else {
             voices = [null];
         }
         var stacked = voices.length > 1, scale = stacked ? 0.75 : 1;
+        var prevDur = ei > 0 ? events[ei - 1].dur : 0;
         ev.stacked = stacked;
 
         voices.forEach(function (note, vi) {
@@ -104,8 +157,18 @@ function planMeasure(measure, role, profile) {
             var glyph = "0", octv = 0;
             if (pitched) {
                 if (chord) {
-                    var vel = ev.velocity;
-                    glyph = (vel === null || vel === undefined || vel >= profile.chordStrongVelocity) ? "X" : "x";
+                    // J09: X only for an existing strong attack: velocity at the
+                    // profile threshold, or an accent when no velocity is set.
+                    // X marks a stronger attack than the part's ordinary one:
+                    // at the threshold and above the weakest attack, so a part
+                    // played at one uniform velocity stays all x.
+                    // When the part marks accents, those are the strong attacks
+                    // and velocity is only playback shaping.
+                    var vel = ev.velocity, weakest = measure.weakestVelocity;
+                    var strong = !measure.accentMode && vel !== null && vel !== undefined
+                                 && vel >= profile.chordStrongVelocity
+                                 && (weakest === undefined || weakest === null || vel > weakest);
+                    glyph = strong || ev.accent ? "X" : "x";
                 } else {
                     var letter = tpcLetter(note.tpc), alter = tpcAlter(note.tpc);
                     var oct = spelledOctave(note.pitch, note.tpc);
@@ -116,13 +179,18 @@ function planMeasure(measure, role, profile) {
                     // Ties are per note: in a stack one pitch may continue while
                     // another attacks.
                     var tiedIn = note.tieIn !== undefined ? note.tieIn : ev.tieIn;
-                    var continuation = tiedIn && t !== 0 && t % TICKS_PER_QUARTER === 0 && d >= TICKS_PER_QUARTER;
-                    if (continuation) {
-                        glyph = "–";
+                    var cont = tiedIn ? continuationKind(t, d, measure.num, measure.den, prevDur) : "digit";
+                    if (cont === "dash") {
+                        glyph = "\u2013";
+                        octv = 0;
+                    } else if (cont === "dot") {
+                        glyph = "\u00B7";
                         octv = 0;
                     } else {
                         var key = letter + oct, old = accidentals[key] || 0;
-                        if (alter !== old) {
+                        // A restated tied note keeps its pitch from the tie:
+                        // no accidental is written again (standard practice).
+                        if (alter !== old && !tiedIn) {
                             var mark = alter > 0 ? "♯" : alter < 0 ? "♭" : "♮";
                             if (Math.abs(alter) > 1) mark = alter > 0 ? "𝄪" : "𝄫";
                             items.push(text(t, "accidental", mark, -0.05, y - 1.25 * scale, 7 * scale, {family: FONT_MARK}));
@@ -131,7 +199,14 @@ function planMeasure(measure, role, profile) {
                     }
                 }
             }
-            var isDash = glyph === "–";
+            var isDash = glyph === "\u2013", isDot = glyph === "\u00B7";
+            if (isDot) {
+                // The tied remainder reads as the dot of a dotted value; it
+                // takes no underline of its own.
+                ev.continuationDot = true;
+                items.push(text(t, "durationDot", glyph, ax, y + 0.4 * scale, 11.5 * scale, {family: FONT_MARK, bold: true}));
+                return;
+            }
             items.push(text(t, isDash ? "dash" : chord && pitched ? "rhythm" : pitched ? "digit" : "rest", glyph,
                             ax, y + (isDash ? 0.741 * scale : chord ? 1 : 0),
                             (isDash ? 13 : 12) * scale, {baseline: chord || isDash}));
@@ -170,6 +245,23 @@ function planMeasure(measure, role, profile) {
         });
     });
 
+    // Grace notes: small digits at the upper left of their main digit (J01a).
+    events.forEach(function (ev) {
+        var graces = ev.graces || [];
+        graces.forEach(function (g, gi) {
+            var note = g.notes.slice().sort(function (a, b) { return a.pitch - b.pitch; })[0];
+            if (!note) return;
+            var letter = tpcLetter(note.tpc), alter = tpcAlter(note.tpc);
+            var base = role === "bass" ? profile.unpointed.bass : profile.unpointed.melody;
+            var octv = spelledOctave(note.pitch, note.tpc) - (Math.floor(base / 12) - 1);
+            var gx = ax - 0.75 * (graces.length - gi), gy = -1.35, digit = String(degree(letter));
+            if (alter !== 0) items.push(text(ev.tick, "graceAccidental", alter > 0 ? "\u266F" : "\u266D", gx - 0.45, gy - 0.55, 5, {family: FONT_MARK}));
+            items.push(text(ev.tick, "grace", digit, gx, gy, 7));
+            for (var j = 0; j < Math.abs(octv); j++)
+                items.push(text(ev.tick, "graceOctaveDot", "\u2022", gx + 0.25, gy + (octv > 0 ? -0.8 - j * 0.3 : 0.75 + j * 0.3), 3.5, {family: FONT_MARK}));
+        });
+    });
+
     // Underlines: independent runs inside each beat (J04, J05, J18).
     var beat = beatTicks(measure.num, measure.den);
     for (var b = 0; b < measure.len; b += beat) {
@@ -180,6 +272,7 @@ function planMeasure(measure, role, profile) {
         for (var lv = 1; lv <= 4; lv++) {
             var runs = [], run = [];
             group.forEach(function (ev) {
+                if (ev.continuationDot) return;   // a dot, not a note: skip
                 if ((LEVEL_BY_TYPE[ev.type] || 0) >= lv) run.push(ev);
                 else if (run.length) { runs.push(run); run = []; }
             });
@@ -195,16 +288,18 @@ function planMeasure(measure, role, profile) {
 }
 
 // Role from a MuseScore instrument id and the part's names; null means
-// "leave as staff notation". HarpScore layouts carry the chord harmonica
-// as a concertina-sound part named "Chord ...", so names win for chord.
+// "leave as staff notation". Names decide first: HarpScore and earlier
+// arrangements use chord/bass harmonica names on concertina, harmonica or
+// melodica sounds, and chromatic parts appear as C H. 1, Chromatic H. I,
+// Chromonica II, CHR. 3, 1st., Part I, H. 2 ...
 function roleForPart(id, names) {
     id = String(id || "");
     var label = (names || []).join(" ");
+    if (/glass/i.test(id) || /glass/i.test(label)) return null;
     if (/\bchord/i.test(label) || /chordet|chord-harmonica/.test(id)) return "chord";
-    if (/^bass-harmonica/.test(id) || /\b(DB H\.|bass harmonica)/i.test(label)) return "bass";
-    if (/harmonica/.test(id) && !/glass/.test(id)) return "melody";
-    // "C H. 1" is HarpScore's chromatic name; "Chord H." was matched above.
-    if (/harmonica|\bH\. ?\d|\bC H\./i.test(label) && !/glass/i.test(label)) return "melody";
+    if (/^bass-harmonica/.test(id) || /\bDB\s*H\.|\bD\.?\s*Bass\b|double\s*bass|\bbass\b/i.test(label)) return "bass";
+    if (/harmonica|melodica/.test(id)) return "melody";
+    if (/harmonica|chromatic|chromonica|\bCHR\.|\bC H\.|\bH\.\s*(\d+|[IVX]+)\b|\b\d+(st|nd|rd|th)\b|\bpart\s+([IVX]+|\d+)\b|tremolo/i.test(label)) return "melody";
     return null;
 }
 
