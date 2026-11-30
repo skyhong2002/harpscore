@@ -287,6 +287,81 @@ function planMeasure(measure, role, profile) {
     return {items: items, lines: lines, warnings: warnings};
 }
 
+// Several voices on one numbered staff ("numbered means all numbered"):
+//   same rhythm in every voice -> one event list with all pitches, shown as
+//                                 stacked digits (J16) or ⑧ (J20);
+//   different rhythms          -> two rows: voice 1 above, the other voices
+//                                 below, each with its own lines (J16 sizes).
+// measure.voices: [events of voice 1, events of voice 2, ...].
+function sameRhythm(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++)
+        if (a[i].tick !== b[i].tick || a[i].dur !== b[i].dur || a[i].rest !== b[i].rest) return false;
+    return true;
+}
+
+function mergeVoices(voices) {
+    var base = voices[0].map(function (ev) {
+        var copy = {};
+        for (var k in ev) copy[k] = ev[k];
+        copy.notes = ev.notes.slice();
+        return copy;
+    });
+    for (var v = 1; v < voices.length; v++)
+        voices[v].forEach(function (ev, i) {
+            base[i].notes = base[i].notes.concat(ev.notes);
+            base[i].tieIn = base[i].tieIn || ev.tieIn;
+            base[i].accent = base[i].accent || ev.accent;
+            if (ev.velocity !== null && ev.velocity !== undefined)
+                base[i].velocity = Math.max(base[i].velocity || 0, ev.velocity);
+        });
+    return base;
+}
+
+function shiftPlan(plan, dy, scale, ax) {
+    plan.items.forEach(function (it) {
+        it.x = ax + (it.x - ax) * scale;
+        it.y = dy + it.y * scale;
+        it.size = it.size * scale;
+    });
+    plan.lines.forEach(function (l) { l.y = dy + l.y * scale; });
+    return plan;
+}
+
+function planStaffMeasure(measure, role, profile) {
+    profile = profile || DEFAULT_PROFILE;
+    var voices = (measure.voices || [measure.events]).filter(function (v) {
+        return v.some(function (ev) { return !ev.rest; });
+    });
+    if (role === "chord" || voices.length <= 1) {
+        var single = planMeasure(measure, role, profile);
+        single.events = measure.events;
+        return single;
+    }
+    var same = voices.every(function (v) { return sameRhythm(voices[0], v); });
+    var copy = function (events) {
+        var m = {};
+        for (var k in measure) m[k] = measure[k];
+        m.events = events;
+        return m;
+    };
+    if (same) {
+        var mergedEvents = mergeVoices(voices);
+        var merged = planMeasure(copy(mergedEvents), role, profile);
+        merged.mode = "merged";
+        merged.events = mergedEvents;
+        return merged;
+    }
+    var lower = voices.slice(1).every(function (v) { return sameRhythm(voices[1], v); })
+              ? mergeVoices(voices.slice(1)) : voices[1];
+    var top = shiftPlan(planMeasure(copy(voices[0]), role, profile), -1.15, 0.75, profile.anchorX);
+    var bottom = shiftPlan(planMeasure(copy(lower), role, profile), 1.45, 0.75, profile.anchorX);
+    var warnings = top.warnings.concat(bottom.warnings);
+    if (voices.length > 2 && lower === voices[1]) warnings.push("voices 3-4 differ from voice 2; only voices 1-2 are numbered");
+    return {items: top.items.concat(bottom.items), lines: top.lines.concat(bottom.lines),
+            warnings: warnings, mode: "rows", events: voices[0]};
+}
+
 // Role from a MuseScore instrument id and the part's names; null means
 // "leave as staff notation". Names decide first: HarpScore and earlier
 // arrangements use chord/bass harmonica names on concertina, harmonica or

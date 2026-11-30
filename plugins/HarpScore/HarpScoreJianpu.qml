@@ -74,51 +74,52 @@ MuseScore {
         return out;
     }
 
+    function readEvent(staff, seg, mTick, el) {
+        var nominal = el.duration.ticks;
+        var parts = durationParts(nominal);
+        var ev = {tick: seg.tick - mTick, dur: el.globalDuration.ticks, nominal: nominal,
+                  type: parts.type, dots: parts.dots, rest: el.type === Element.REST,
+                  tuplet: !!el.tuplet, notes: [], tieIn: false, tieOut: false, velocity: null,
+                  accent: false, graces: []};
+        if (el.type === Element.CHORD) {
+            var offset = staff.pitchOffset(frac(seg.tick)); // active ottavas
+            ev.notes = noteData(el.notes, offset);
+            for (var i = 0; i < el.notes.length; i++) {
+                var n = el.notes[i];
+                if (n.tieBack) ev.tieIn = true;
+                if (n.tieForward) ev.tieOut = true;
+                var vel = effectiveVelocity(n);
+                if (vel !== null) ev.velocity = Math.max(ev.velocity || 0, vel);
+            }
+            ev.accent = hasAccent(el);
+            var graces = el.graceNotesBefore || [];
+            for (var g = 0; g < graces.length; g++) ev.graces.push({notes: noteData(graces[g].notes, offset)});
+        }
+        return ev;
+    }
+
+    // Events of every voice. Voice 1 drives chord parts (the other voices
+    // are reeds of the same attack); melody and bass parts number all voices.
     function readMeasure(staff, staffIdx, measure, role) {
         var mTick = measure.tick.ticks;
         var sig = measure.timesigNominal;
-        var m = {tick: mTick, len: measure.ticks.ticks, num: sig.numerator, den: sig.denominator, events: []};
-        var track = staffIdx * 4, warned = false;
+        var m = {tick: mTick, len: measure.ticks.ticks, num: sig.numerator, den: sig.denominator,
+                 events: [], voices: [[], [], [], []]};
+        var track = staffIdx * 4;
         for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
             if (seg.segmentType !== Segment.ChordRest) continue;
-            // Chord parts keep extra reeds in other voices; that is expected.
-            if (role !== "chord" && !warned) {
-                for (var v = 1; v < 4; v++) {
-                    var other = seg.elementAt(track + v);
-                    if (other && other.type === Element.CHORD) {
-                        warn("staff " + (staffIdx + 1) + " measure " + measure.no + ": voice " + (v + 1) + " notes are kept native and not numbered");
-                        warned = true; break;
-                    }
-                }
-            }
             var ann = seg.annotations;
             for (var a = 0; a < ann.length; a++)
                 if (ann[a].type === Element.DYNAMIC && Math.floor(ann[a].track / 4) === staffIdx && ann[a].velocity > 0)
                     currentDynamic = ann[a].velocity;
-            var el = seg.elementAt(track);
-            if (!el || (el.type !== Element.CHORD && el.type !== Element.REST)) continue;
-            var nominal = el.duration.ticks;
-            var parts = durationParts(nominal);
-            var ev = {tick: seg.tick - mTick, dur: el.globalDuration.ticks, nominal: nominal,
-                      type: parts.type, dots: parts.dots, rest: el.type === Element.REST,
-                      tuplet: !!el.tuplet, notes: [], tieIn: false, tieOut: false, velocity: null,
-                      accent: false, graces: []};
-            if (el.type === Element.CHORD) {
-                var offset = staff.pitchOffset(frac(seg.tick)); // active ottavas
-                ev.notes = noteData(el.notes, offset);
-                for (var i = 0; i < el.notes.length; i++) {
-                    var n = el.notes[i];
-                    if (n.tieBack) ev.tieIn = true;
-                    if (n.tieForward) ev.tieOut = true;
-                    var vel = effectiveVelocity(n);
-                    if (vel !== null) ev.velocity = Math.max(ev.velocity || 0, vel);
-                }
-                ev.accent = hasAccent(el);
-                var graces = el.graceNotesBefore || [];
-                for (var g = 0; g < graces.length; g++) ev.graces.push({notes: noteData(graces[g].notes, offset)});
+            for (var v = 0; v < (role === "chord" ? 1 : 4); v++) {
+                var el = seg.elementAt(track + v);
+                if (!el || (el.type !== Element.CHORD && el.type !== Element.REST)) continue;
+                if (v > 0 && el.type === Element.REST && isOverlay(el)) continue;  // our anchors
+                m.voices[v].push(readEvent(staff, seg, mTick, el));
             }
-            m.events.push(ev);
         }
+        m.events = m.voices[0];
         return m;
     }
 
@@ -476,37 +477,57 @@ MuseScore {
     function hideNative(staffIdx, measure) {
         var track = staffIdx * 4;
         for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
+            // Mid-score time-signature changes are real elements, not
+            // generated ones; numbered staves show their own small label.
+            if (seg.segmentType === Segment.TimeSig) {
+                var ts = seg.elementAt(track);
+                if (ts) ts.visible = false;
+                continue;
+            }
             if (seg.segmentType !== Segment.ChordRest) continue;
-            var el = seg.elementAt(track);
-            if (!el) continue;
-            // Tuplet bracket and number sit above their digits (J23).
-            if (el.tuplet) el.tuplet.direction = Direction.UP;
-            if (el.type === Element.CHORD) {
-                el.noStem = true;
-                el.beamMode = Beam.NONE;
-                el.small = true;
-                for (var i = 0; i < el.notes.length; i++) {
-                    var n = el.notes[i];
-                    n.fixed = true;
-                    n.fixedLine = 0;
-                    n.visible = (i === 0);
-                    n.color = "#00ffffff";
-                    if (n.accidental) n.accidental.visible = false;
-                    for (var d = 0; d < n.dots.length; d++) n.dots[d].visible = false;
+            // Time signatures drawn as symbols for the staff edition (e.g. an
+            // additive 5/4+4/4): hidden here; the label text carries them.
+            var anns = seg.annotations;
+            for (var a = 0; a < anns.length; a++)
+                if (anns[a].track >= track && anns[a].track < track + 4 && timeSigGlyph(anns[a]) !== null)
+                    anns[a].visible = false;
+            for (var v = 0; v < 4; v++) {
+                var el = seg.elementAt(track + v);
+                if (!el || isOverlay(el)) continue;
+                // Tuplet bracket and number sit above their digits (J23);
+                // only voice 1 keeps a visible bracket.
+                if (el.tuplet) {
+                    el.tuplet.direction = Direction.UP;
+                    if (v > 0) el.tuplet.visible = false;
                 }
-                var graces = el.graceNotesBefore || [];
-                for (var g = 0; g < graces.length; g++) {
-                    graces[g].noStem = true;
-                    for (var gn = 0; gn < graces[g].notes.length; gn++) {
-                        graces[g].notes[gn].visible = false;
-                        if (graces[g].notes[gn].accidental) graces[g].notes[gn].accidental.visible = false;
+                if (el.type === Element.CHORD) {
+                    el.noStem = true;
+                    el.beamMode = Beam.NONE;
+                    el.small = true;
+                    for (var i = 0; i < el.notes.length; i++) {
+                        var n = el.notes[i];
+                        n.fixed = true;
+                        n.fixedLine = 0;
+                        // One transparent anchor per segment keeps spacing.
+                        n.visible = (v === 0 && i === 0);
+                        n.color = "#00ffffff";
+                        if (n.accidental) n.accidental.visible = false;
+                        for (var d = 0; d < n.dots.length; d++) n.dots[d].visible = false;
                     }
+                    var graces = el.graceNotesBefore || [];
+                    for (var g = 0; g < graces.length; g++) {
+                        graces[g].noStem = true;
+                        for (var gn = 0; gn < graces[g].notes.length; gn++) {
+                            graces[g].notes[gn].visible = false;
+                            if (graces[g].notes[gn].accidental) graces[g].notes[gn].accidental.visible = false;
+                        }
+                    }
+                } else if (el.type === Element.REST) {
+                    el.color = "#00ffffff";
+                    // The API exposes no rest NoteDots; an invisible rest keeps
+                    // its spacing and hides the native dot too (J22).
+                    if (v > 0 || durationParts(el.duration.ticks).dots) el.visible = false;
                 }
-            } else if (el.type === Element.REST) {
-                el.color = "#00ffffff";
-                // The API exposes no rest NoteDots; an invisible rest keeps its
-                // spacing and also hides the native augmentation dot (J22).
-                if (durationParts(el.duration.ticks).dots) el.visible = false;
             }
             seg.leadingSpace = (seg.tick - measure.tick.ticks) % 480 === 0 ? 0.75 : 0.4;
         }
@@ -588,9 +609,11 @@ MuseScore {
             var data = readMeasure(staff, staffIdx, m, role);
             data.weakestVelocity = chordStats.weakest;
             data.accentMode = chordStats.accents;
-            var plan = Core.planMeasure(data, role, profile);
+            var plan = Core.planStaffMeasure(data, role, profile);
+            if (plan.mode === "rows") info.twoRowBars = (info.twoRowBars || 0) + 1;
+            if (plan.mode === "merged") info.mergedBars = (info.mergedBars || 0) + 1;
             plan.warnings.forEach(function (w) { warn("staff " + (staffIdx + 1) + " measure " + m.no + ": " + w); });
-            var sig = Core.timeSigLabel(data.num, data.den);
+            var sig = symbolTimeSig(m, staffIdx) || Core.timeSigLabel(data.num, data.den);
             if (firstNumbered && sig !== lastSig)
                 plan.items.push({tick: 0, kind: "timesig", text: sig, x: -3.4, y: -1.6, size: 9, family: "Avenir Next"});
             lastSig = sig;
@@ -602,7 +625,7 @@ MuseScore {
                 if (addLine(cursor, staffIdx, data.tick + line.start, line.end - line.start, line.y, "underline")) info.lines++;
             });
             // ⑧ ranges: consecutive octave dyads, continued across bars.
-            data.events.forEach(function (ev) {
+            plan.events.forEach(function (ev) {
                 var at = data.tick + ev.tick;
                 if (ev.octavePair) {
                     // The line covers the whole last dyad, up to its end.
@@ -636,6 +659,50 @@ MuseScore {
             });
         }
         return {weakest: low, accents: accents};
+    }
+
+    // A time-signature glyph placed as a Symbol: its digit or "+", else null.
+    // subtypeName() is translated with the UI language; the SymId numbers
+    // (MuseScore 4.7: timeSig0 = 2725 ... timeSig9 = 2734, timeSigPlus =
+    // 2776) are the fallback.
+    function timeSigGlyph(e) {
+        if (e.type !== Element.SYMBOL) return null;
+        var m = /(?:time\s*signature|拍號|拍子記號)\s*([0-9+])\s*$/i.exec(e.subtypeName());
+        if (m) return m[1];
+        var id = Number(e.symbol);
+        if (id >= 2725 && id <= 2734) return String(id - 2725);
+        if (id === 2776) return "+";
+        return null;
+    }
+
+    // An additive time signature drawn with timeSig symbols, read back as
+    // text ("5/4+4/4"): numerators sit above denominators, columns by x.
+    function symbolTimeSig(measure, staffIdx) {
+        var cols = [], first = staffIdx * 4;
+        for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
+            var ann = seg.annotations;
+            for (var a = 0; a < ann.length; a++) {
+                var e = ann[a], glyph = timeSigGlyph(e);
+                if (glyph === null || e.track < first || e.track >= first + 4) continue;
+                cols.push({x: e.offset.x, y: e.offset.y, name: glyph === "+" ? "Plus" : glyph});
+            }
+            if (cols.length) break;
+        }
+        if (!cols.length) return null;
+        // Columns: glyphs within 0.6 sp horizontally; numerator above.
+        cols.sort(function (p, q) { return p.x - q.x; });
+        var groups = [];
+        cols.forEach(function (c) {
+            var g = groups.length ? groups[groups.length - 1] : null;
+            if (g && Math.abs(c.x - g.x) < 0.6 && c.name !== "Plus" && g.items[0].name !== "Plus") g.items.push(c);
+            else groups.push({x: c.x, items: [c]});
+        });
+        var out = groups.map(function (g) {
+            if (g.items[0].name === "Plus") return "+";
+            g.items.sort(function (p, q) { return p.y - q.y; });
+            return g.items.map(function (c) { return c.name; }).join("/");
+        }).join("");
+        return /^\d+\/\d+(\+\d+\/\d+)+$/.test(out) ? out : null;
     }
 
     function measureLengths() {

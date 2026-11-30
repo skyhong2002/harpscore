@@ -40,6 +40,7 @@ const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
+  : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
   : c.fn === 'chordText' ? ctx.chordSymbolText(c.text)
   : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
 process.stdout.write(JSON.stringify(out));
@@ -202,6 +203,23 @@ class CoreRules(unittest.TestCase):
                  "Dsus4": "Dsus4", "<sym>x</sym>": "x", "": ""}
         got = run_core([{"fn": "chordText", "text": t} for t in cases])
         self.assertEqual(got, list(cases.values()))
+
+    def test_all_voices_are_numbered(self):
+        # Same rhythm in two voices: one stack of digits per attack.
+        m = measure([ev(0, 1920, "G5")]); m["voices"] = [m["events"], [ev(0, 1920, "D5")]]
+        merged = run_core([{"fn": "staff", "measure": m, "role": "melody"}])[0]
+        self.assertEqual(merged["mode"], "merged")
+        self.assertEqual(sorted(t for _, t in texts(merged, "digit")), ["2", "5"])
+        # Different rhythms: two rows, voice 1 above voice 2, each with lines.
+        v1 = [ev(0, 480, None), ev(480, 960, "G5"), ev(1440, 240, "A5"), ev(1680, 240, "B5")]
+        v2 = [ev(0, 1920, "D5")]
+        r = measure(v1); r["voices"] = [v1, v2]
+        rows = run_core([{"fn": "staff", "measure": r, "role": "melody"}])[0]
+        self.assertEqual(rows["mode"], "rows")
+        ys = {i["text"]: i["y"] for i in rows["items"] if i["kind"] == "digit"}
+        self.assertLess(ys["5"], 0)
+        self.assertGreater(ys["2"], 0)
+        self.assertTrue(rows["lines"])
 
     def test_roles_from_instrument_and_names(self):
         cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"), ("melodica", ["Chromatic H. II"], "melody"),
