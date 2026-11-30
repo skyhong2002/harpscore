@@ -161,7 +161,8 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(got, list(cases.values()))
 
     def test_roles_from_instrument_and_names(self):
-        cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"), ("concertina", ["Chord H."], "chord"),
+        cases = [("harmonica-c16c", ["Chromatic H. 1"], "melody"),
+                 ("flute", ["C H. 1"], "melody"), ("flute", ["C H."], "melody"), ("flute", ["Chord H."], "chord"), ("concertina", ["Chord H."], "chord"),
                  ("bass-harmonica", ["DB H."], "bass"), ("piano", ["Piano"], None),
                  ("glass-harmonica", ["Glass Harmonica"], None), ("harmonica-chordet", [], "chord")]
         got = run_core([{"fn": "role", "id": i, "names": n} for i, n, _ in cases])

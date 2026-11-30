@@ -203,7 +203,8 @@ function roleForPart(id, names) {
     if (/\bchord/i.test(label) || /chordet|chord-harmonica/.test(id)) return "chord";
     if (/^bass-harmonica/.test(id) || /\b(DB H\.|bass harmonica)/i.test(label)) return "bass";
     if (/harmonica/.test(id) && !/glass/.test(id)) return "melody";
-    if (/harmonica|\bH\. ?\d/i.test(label) && !/glass/i.test(label)) return "melody";
+    // "C H. 1" is HarpScore's chromatic name; "Chord H." was matched above.
+    if (/harmonica|\bH\. ?\d|\bC H\./i.test(label) && !/glass/i.test(label)) return "melody";
     return null;
 }
 

@@ -182,3 +182,5 @@ summary: 保留對話決策與後續更正的有效優先順序。
 - D122 · 2026-11-30，使用者明確要求五線譜的和弦代號也放在 Chord 節奏下方。取代 D94 中「節奏上方只適用五線譜」的部分：簡譜與五線譜的代號都在本部節奏下方，仍貼近節奏，力度在代號之下另成一層。有效 J10、preferences 與 skyhong profile 的 `symbol_lane`。HarpScore Ensemble 指定 Chord 時一併把代號設在下方。
 
 - D123 · 同日使用者採納建議，改為 Chord 五線譜音桿朝上：代號與力度都在節奏下方，朝下的音桿會伸入代號層、把代號推離音頭；朝上也符合一般節奏斜線譜與打擊譜的寫法。取代 D81、D94 中「音桿朝下」的部分，其餘不變。有效 A07a、J10、preferences 與 skyhong profile 的 `stem_direction`；HarpScore Ensemble 的 Chord 預設一併改為朝上。
+
+- D124 · 2026-11-30，使用者要求半音階口琴的聲部名稱由「Chromatic H. 1」改為「C H. 1」。長短名稱都用 C H. 加編號，只有一部時為 C H.；Chord H.、DB H. 不變。有效 preferences 與 HarpScore Ensemble 的預設名稱；既有版式資產與展示作品不追溯改名。
