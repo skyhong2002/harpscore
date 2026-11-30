@@ -10,7 +10,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 | 插件 | 用途 |
 | --- | --- |
-| HarpScore Ensemble: Harmonica Parts | 為每個聲部選 Chromatic／Chord／Bass／Keep，套用驗證過的樂器（`harmonica-c16c`、`concertina` 簧片音色、`bass-harmonica`）與名稱（C H. 1、C H. 2…、Chord H.、DB H.，D124）。Chord 同時改成單線節奏譜：不印譜號與調號、音桿朝上、斜線音頭（四分以下實心斜線、二分以上空心菱形，A07a），和弦代號放在節奏下方，力度統一排在代號層之下（J10）。不動音高、時值與力度。 |
+| HarpScore Ensemble: Harmonica Parts | 為每個聲部選 Chromatic／Chord／Bass／Keep，套用驗證過的樂器（`harmonica-c16c`、`concertina` 簧片音色、`bass-harmonica`）與名稱（C H. 1、C H. 2…、Chord、DB H.，D124、D128），並清空短名稱，讓後續大行不顯示名稱。Chord 同時改成單線節奏譜：不印譜號與調號、音桿朝上、斜線音頭（四分以下實心斜線、二分以上空心菱形，A07a），和弦代號放在節奏下方，力度統一排在代號層之下（J10）。不動音高、時值與力度。 |
 | HarpScore Jianpu: Convert / Rebuild | 把口琴聲部轉成簡譜覆層；已轉過的譜再執行會先刪除舊覆層再重建。鋼琴等其他聲部保持五線譜（J19）。 |
 
 ## 安裝與使用
@@ -56,6 +56,7 @@ python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 - 斷奏、重音等記號水平對準數字字形中心，垂直疊在數字、八度點與升降記號之上（J08a）。
 - 密集段落（32、64 分音符、七連音等）自動加寬：排版後量出同一列相鄰拍點（數字連同升降、附點、延長線，或和弦代號）的實際寬度，太擠就加大後一拍的前置間距，反覆到不再相碰（J03）。單一小節比整行還寬時 MuseScore 仍會壓縮，須人工換行。
 - Chord 依 J09a 寫 x／X；和弦代號以 Avenir Next 9pt 置中在 x／X 正下方，原生代號隱藏保留資料（J10）。三連音括號移到數字上方（J23）。
+- 只在第一大行顯示聲部名稱（清空短名稱，J14）。已有的譜表類型設定（例如 Ensemble 的 Chord 單線節奏譜）會改成簡譜用的隱形單線，不會留下可見譜線。
 - 譜表改為隱形單線、無符桿與譜號；小節線跨聲部相連，最下方若是 Chord 則向下延伸一個部距；移除五線譜版多加的聲部間距；部距依聲部數（二重奏 7.6、四重奏 7.5、五部以上 6.5），並設定頁首曲名（J14、J15）。
 
 ## 驗證方法

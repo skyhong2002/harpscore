@@ -12,7 +12,7 @@
       <trackName>Chromatic H. 1</trackName>
       <Instrument id="harmonica-c16c">
         <longName>C H. 1</longName>
-        <shortName>C H. 1</shortName>
+        <shortName></shortName>
         <trackName>Chromatic H. 1</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>
@@ -75,7 +75,7 @@
       <trackName>Chromatic H. 2</trackName>
       <Instrument id="harmonica-c16c">
         <longName>C H. 2</longName>
-        <shortName>C H. 2</shortName>
+        <shortName></shortName>
         <trackName>Chromatic H. 2</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>

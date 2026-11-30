@@ -555,5 +555,18 @@
       "Quartet": "e60492e14dc508cd660beccaa5c68ee2f93771387bb6cf2180f066d7627073bf",
       "Quartet_Numbered": "3fc8ea74a37c7ae1d7135360968d7f98dc36a1236d1cc5deba1a07a4008d4de1"
     }
+  },
+  "name_revision_20261130b": {
+    "request": "D128: part names C H. n, Chord, DB H.; names on the first system only (no short names) in staff and numbered editions.",
+    "changed": "Layout skeletons and all six editions: Chord H. -> Chord, every shortName emptied. verify reports native music unchanged.",
+    "previews": "First-page previews, thumbnails and gallery images re-rendered with MuseScore Studio 4.7.7.",
+    "scores": {
+      "Solo_Piano": "32d5eddd3d6ec82744b2efbf506d7bc7a2a944c01469f37f2eb10f3a246b904d",
+      "Solo_Piano_Numbered": "c18f8efa4d9133b90a94960cb8212ef18a44126aaed373cc840e25fa020a6857",
+      "Duet": "60611855a4e9a1b8c5fe2250961e48d38fef058554d1a58b515b381374d76d9a",
+      "Duet_Numbered": "0aa8d3d040d421e59f374a7cbdcc7760c28ed48e3314150a973a9b4e5917e85b",
+      "Quartet": "c8908027f157bf96d11aec3a52ab85a28905de733e4dbee98b8acab000143392",
+      "Quartet_Numbered": "9c53d6772932154c85f438e44c1e0dc9be6ab67a49184855eb6645fdeafebfab"
+    }
   }
 }

@@ -21,7 +21,7 @@
       <trackName>Chromatic Harmonica 1</trackName>
       <Instrument id="harmonica-c16c">
         <longName>C H. 1</longName>
-        <shortName>C H. 1</shortName>
+        <shortName></shortName>
         <trackName>Chromatic Harmonica 1</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>
@@ -94,7 +94,7 @@
       <trackName>Chromatic Harmonica 2</trackName>
       <Instrument id="harmonica-c16c">
         <longName>C H. 2</longName>
-        <shortName>C H. 2</shortName>
+        <shortName></shortName>
         <trackName>Chromatic Harmonica 2</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>
@@ -167,7 +167,7 @@
       <trackName>Chromatic Harmonica 3</trackName>
       <Instrument id="harmonica-c16c">
         <longName>C H. 3</longName>
-        <shortName>C H. 3</shortName>
+        <shortName></shortName>
         <trackName>Chromatic Harmonica 3</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>
@@ -240,7 +240,7 @@
       <trackName>Double Bass Harmonica</trackName>
       <Instrument id="bass-harmonica">
         <longName>DB H.</longName>
-        <shortName>DB H.</shortName>
+        <shortName></shortName>
         <trackName>Double Bass Harmonica</trackName>
         <minPitchP>28</minPitchP>
         <maxPitchP>67</maxPitchP>
@@ -315,7 +315,7 @@
       <trackName>Chord Harmonica</trackName>
       <Instrument id="concertina">
         <longName>Chord</longName>
-        <shortName>Chord</shortName>
+        <shortName></shortName>
         <trackName>Chord Harmonica</trackName>
         <minPitchP>36</minPitchP>
         <maxPitchP>93</maxPitchP>

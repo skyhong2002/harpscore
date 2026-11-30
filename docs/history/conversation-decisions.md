@@ -190,3 +190,5 @@ summary: 保留對話決策與後續更正的有效優先順序。
 - D126 · 同日使用者確認有重音記號的 Chord 擊奏應寫大 X，即使較早的手工簡譜寫成小 x。有效 J09a；舊手工版不追溯修改。
 
 - D127 · 同日使用者要求「預設簡譜就全簡譜，五線譜就全五線譜」：簡譜版不能把第 2、3 聲部留成五線譜音頭。有效 J16a，HarpScore Jianpu 插件據此轉換所有聲部。
+
+- D128 · 2026-11-30，使用者列出聲部名稱 C H. 1、C H. 2、C H. 3、Chord、DB H.，並確認五線譜與簡譜都只在第一大行顯示名稱。Chord 的長名稱由「Chord H.」改為「Chord」，所有短名稱清空；沿用 D124 的 C H.。有效 J14、preferences；版式骨架、Entertainer 六版、HarpScore Ensemble 與 Jianpu 插件一併更新。
