@@ -278,6 +278,16 @@ def run_plugin(mscore, src, dst, timeout=600):
     return proc.returncode, proc.stdout
 
 
+def load_check(mscore, path, timeout=300):
+    """None when MuseScore opens the file; otherwise its error message."""
+    proc = subprocess.run([mscore, "--score-meta", str(path)], stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, timeout=timeout, text=True)
+    if proc.returncode == 0:
+        return None
+    lines = [l for l in proc.stdout.splitlines() if "rror" in l or "ncomplete" in l]
+    return (lines[-1] if lines else f"exit {proc.returncode}")[-300:]
+
+
 def convert(src, dst, mscore=None, plugin_root=None):
     src, dst = Path(src).resolve(), Path(dst).resolve()
     if src == dst:
@@ -298,6 +308,11 @@ def convert(src, dst, mscore=None, plugin_root=None):
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
     report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
+    # The output must open in MuseScore: playback data can match while a
+    # bar is structurally broken (MuseScore then refuses the file).
+    load_error = load_check(mscore, tmp)
+    if load_error:
+        report.setdefault("errors", []).append("MuseScore cannot open the output: " + load_error)
     report["restDotsHidden"] = rewrite_mscz(tmp, hide_rest_dots) if tmp.suffix == ".mscz" else 0
     report["verify"] = verify(src, tmp)
     # MuseScore may re-fit an inconsistent bar while loading (file says one

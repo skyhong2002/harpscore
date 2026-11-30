@@ -35,7 +35,7 @@ python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
 python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 ```
 
-`convert` 會安裝插件、呼叫 `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`，補上插件 API 做不到的原生休止附點隱藏，輸出插件報告並執行 `verify`。先寫入暫存檔，插件無錯誤且 `verify` 通過才取代目標檔；失敗時保留暫存檔供檢查，舊的簡譜版不會被刪除。
+`convert` 會安裝插件、呼叫 `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`，補上插件 API 做不到的原生休止附點隱藏，輸出插件報告並執行 `verify`。先寫入暫存檔，再讓 MuseScore 實際開一次（`--score-meta`）。插件無錯誤、檔案能開啟且 `verify` 通過，才取代目標檔；失敗時保留暫存檔供檢查，舊的簡譜版不會被刪除。開檔檢查是必要的：結構損壞的小節（例如線條錨在連音裡四捨五入後的位置）播放資料可能完全一樣，MuseScore 卻會拒絕開啟。
 
 `verify` 依實際時間（位移、連音比例）逐聲部比對音高、拼法、時值、靜音、奏法、裝飾音、連結線端點、力度記號、速度、Ottava 與漸強漸弱等線條、調號拍號與反覆記號。覆層文字、減時線、錨點休止符以及可見性、顏色、位置都屬顯示，不列入比對。MuseScore 讀檔時把力度 velocity 0 當作該記號的預設值，`verify` 也採同樣解讀。插件只能改顯示，不能改播放資料。
 

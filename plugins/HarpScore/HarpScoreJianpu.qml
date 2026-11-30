@@ -280,9 +280,17 @@ MuseScore {
 
     function addLine(cursor, staffIdx, startTick, length, y, kind) {
         if (!cursorAt(cursor, staffIdx, startTick)) return null;
+        // Exact rational positions: inside tuplets a segment's integer tick
+        // is rounded, and a spanner anchored off its segment corrupts the bar
+        // ("incomplete measure"). Start and end come from real segments.
+        var start = cursor.segment.fraction;
+        var endTick = startTick + Math.max(1, length);
+        var end = exactPosition(staffIdx, endTick) || fractionFromTicks(endTick);
+        var len = fracSub(end, start);
+        if (len.n <= 0) len = {n: 1, d: 1920};
         var tl = newElement(Element.TEXTLINE);
-        tl.spannerTick = frac(startTick);
-        tl.spannerTicks = frac(Math.max(1, length));
+        tl.spannerTick = fraction(start.numerator, start.denominator);
+        tl.spannerTicks = fraction(len.n, len.d);
         cursor.add(tl);
         tl.lineWidth = 0.11;
         tl.lineColor = overlayColor;
@@ -298,6 +306,33 @@ MuseScore {
         tl.offset = Qt.point(0.6, y);
         createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline"});
         return tl;
+    }
+
+    function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a || 1; }
+
+    function fracSub(a, b) {
+        var n = a.numerator * b.denominator - b.numerator * a.denominator, d = a.denominator * b.denominator;
+        var g = gcd(n, d);
+        return {n: n / g, d: d / g};
+    }
+
+    // The exact Fraction of a chord/rest segment at this integer tick, from
+    // this staff or any other; null if none (the position is not a note).
+    function exactPosition(staffIdx, tick) {
+        // At or past the score's end there is no segment; MuseScore 4.7's
+        // Cursor.rewindToTick dereferences a null segment there and crashes.
+        var last = curScore.lastMeasure;
+        if (last && tick >= last.tick.ticks + last.ticks.ticks) return null;
+        var c = curScore.newCursor();
+        for (var s = 0; s < curScore.nstaves; s++) {
+            var st = (staffIdx + s) % curScore.nstaves;
+            for (var v = 0; v < 4; v++) {
+                c.staffIdx = st; c.voice = v;
+                c.rewindToTick(tick);
+                if (c.segment && c.tick === tick && c.element) return c.segment.fraction;
+            }
+        }
+        return null;
     }
 
     property var createdLines: []
