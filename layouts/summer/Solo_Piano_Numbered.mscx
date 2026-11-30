@@ -21,8 +21,8 @@
       </Staff>
       <trackName>Chromatic Harmonica</trackName>
       <Instrument id="harmonica-c16c">
-        <longName>Chromatic Harmonica</longName>
-        <shortName>Harm.</shortName>
+        <longName>C H.</longName>
+        <shortName>C H.</shortName>
         <trackName>Chromatic Harmonica</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>

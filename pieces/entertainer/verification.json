@@ -540,5 +540,20 @@
         "sha256": "0fa6f8de70cb975fe57e37131f0072f4d5647c01d1a7f5ff3a9f7afd2cb798c4"
       }
     ]
+  },
+  "name_revision_20261130": {
+    "request": "Chromatic harmonica parts are named C H. (D124); applied to all layout skeletons and every Entertainer edition.",
+    "changed": "Part longName/shortName only: Chromatic H. N, H. N, Chromatic Harmonica and Harm. become C H. N or C H.; Chord, DB H. and Piano unchanged.",
+    "music": "tools/harpscore_jianpu.py verify reports native music unchanged for all six editions against the previous commit; XML diffs are limited to the name lines.",
+    "previews": "First-page previews, embedded thumbnails and gallery images re-rendered with MuseScore Studio 4.7.7 command-line PNG export; the page-5 cover crop shows no part names and is unchanged.",
+    "not_checked": "No new normal-window playback or listening session; layout geometry other than the name labels was not re-inspected page by page.",
+    "scores": {
+      "Solo_Piano": "2ff03890b4b5ff2ff52fd73db984960a8864770f69630d20fb5ab04f09db36eb",
+      "Solo_Piano_Numbered": "af6a0429df36427ad92fb813fecffd217145a20957cf9b78a9b1913d7005b7df",
+      "Duet": "ee4c926ccacb9bb82f59e004c18c9fac0b9f7a4198c94f2779f756d23fdedf6b",
+      "Duet_Numbered": "8486faf708bd88d3b323b98cff0c38d77b866dbf08e00438d938233e9cdc7c6a",
+      "Quartet": "e60492e14dc508cd660beccaa5c68ee2f93771387bb6cf2180f066d7627073bf",
+      "Quartet_Numbered": "3fc8ea74a37c7ae1d7135360968d7f98dc36a1236d1cc5deba1a07a4008d4de1"
+    }
   }
 }

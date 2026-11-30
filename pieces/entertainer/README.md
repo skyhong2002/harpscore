@@ -69,4 +69,8 @@ https://www.mutopiaproject.org/ftp/JoplinS/entertainer/entertainer.ly
 
 來源核對包含 Mutopia MIDI 全部 2,621 個事件及 808 個來源衍生的二重奏分段，另直接閱讀四頁來源 PDF 的代表段落。資料一致不等於每個原印音符已獨立逐音證明；未做獨立聆聽或真人試吹。23 個雙音分段通過既有 C 調 16 孔 solo tuning 孔位／吹吸／滑鍵檢查。
 
-`verification.json` 的 `duet_review_20261101` 記錄當版雜湊及驗證範圍；原六版記錄保留為歷史。Repository 保留可重建的原始 XML 與對應縮圖，本機交付另經正常 MuseScore 儲存，兩者音樂事件完全相同。本次網站資料已在本機更新，尚未發布。
+`verification.json` 的 `duet_review_20261101` 記錄當版雜湊及驗證範圍；原六版記錄保留為歷史。Repository 保留可重建的原始 XML 與對應縮圖，本機交付另經正常 MuseScore 儲存，兩者音樂事件完全相同。這次修訂已於 2026-11-29 發布到網站。
+
+## 2026-11-30 聲部名稱
+
+依 D124，半音階口琴聲部在全部六版改名為 C H. 1、C H. 2（獨奏為 C H.），版式骨架同步修改；Chord、DB H. 與 Piano 不變。只改名稱，`verify` 確認音樂事件與前一版完全相同；首頁預覽、內嵌縮圖與作品圖片以 MuseScore Studio 4.7.7 重新輸出，範圍記於 `verification.json` 的 `name_revision_20261130`。

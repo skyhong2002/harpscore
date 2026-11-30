@@ -11,8 +11,8 @@
       </Staff>
       <trackName>Chromatic Harmonica 1</trackName>
       <Instrument id="harmonica-c16c">
-        <longName>Chromatic H. 1</longName>
-        <shortName>Harm. 1</shortName>
+        <longName>C H. 1</longName>
+        <shortName>C H. 1</shortName>
         <trackName>Chromatic Harmonica 1</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>
@@ -74,8 +74,8 @@
       </Staff>
       <trackName>Chromatic Harmonica 2</trackName>
       <Instrument id="harmonica-c16c">
-        <longName>Chromatic H. 2</longName>
-        <shortName>Harm. 2</shortName>
+        <longName>C H. 2</longName>
+        <shortName>C H. 2</shortName>
         <trackName>Chromatic Harmonica 2</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>
@@ -137,8 +137,8 @@
       </Staff>
       <trackName>Chromatic Harmonica 3</trackName>
       <Instrument id="harmonica-c16c">
-        <longName>Chromatic H. 3</longName>
-        <shortName>Harm. 3</shortName>
+        <longName>C H. 3</longName>
+        <shortName>C H. 3</shortName>
         <trackName>Chromatic Harmonica 3</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>98</maxPitchP>

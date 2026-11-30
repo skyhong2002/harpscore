@@ -18,7 +18,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -40,7 +41,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -62,7 +64,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -84,7 +87,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -106,7 +110,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -128,7 +133,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -150,7 +156,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -172,7 +179,8 @@
     ],
     "adjusted": [
       "title and composer text",
-      "image-reserved title height (where present)"
+      "image-reserved title height (where present)",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -184,7 +192,8 @@
     "adjusted": [
       "Remove H3; retain H1, H2, DB H. and Chord.",
       "Renumber staff/part IDs and set bracket span to four.",
-      "Numbered staff gap 7.5sp, unchanged for compact centred 9pt double stops."
+      "Numbered staff gap 7.5sp, unchanged for compact centred 9pt double stops.",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -196,7 +205,8 @@
     "adjusted": [
       "Remove H3; retain H1, H2, DB H. and Chord.",
       "Renumber staff/part IDs and set bracket span to four.",
-      "Numbered staff gap 7.5sp, unchanged for compact centred 9pt double stops."
+      "Numbered staff gap 7.5sp, unchanged for compact centred 9pt double stops.",
+      "chromatic part names renamed to C H. (D124)"
     ]
   },
   {
@@ -210,7 +220,8 @@
     ],
     "adjusted": [
       "Only wind becomes numbered; piano remains native grand staff.",
-      "Use numbered note-spacing parameters without increasing staff/system gaps."
+      "Use numbered note-spacing parameters without increasing staff/system gaps.",
+      "chromatic part names renamed to C H. (D124)"
     ]
   }
 ]
