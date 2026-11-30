@@ -199,7 +199,7 @@ def native_events(root):
                                                   for sp in n.findall("Spanner") if sp.get("type") == "Tie")
                                     notes.append((n.findtext("pitch"), n.findtext("tpc"), n.findtext("tpc2"),
                                                   n.findtext("veloType") or "user", n.findtext("velocity"),
-                                                  n.findtext("play") or "1", tuple(ties)))
+                                                  n.findtext("play") or "1", n.findtext("dead") or "0", tuple(ties)))
                                 arts = tuple(sorted(a.findtext("subtype") or "" for a in el.findall("Articulation")))
                                 graces = tuple(sorted(g.tag for g in el if g.tag in ("acciaccatura", "appoggiatura")))
                                 # MuseScore sorts a chord's notes on save; order is not music.

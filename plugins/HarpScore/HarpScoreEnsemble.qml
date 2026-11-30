@@ -11,7 +11,7 @@ MuseScore {
     id: root
     title: "HarpScore Ensemble: Harmonica Parts"
     version: "0.1.0"
-    description: "Assign chromatic, chord, bass or keep to each part and apply HarpScore's harmonica instruments and names."
+    description: "Assign chromatic, chord, bass or keep to each part and apply HarpScore's harmonica instruments, names and chord rhythm notation."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
     pluginType: "dialog"
@@ -85,7 +85,46 @@ MuseScore {
                           : total > 1 ? "Harm. " + melodyCount : "Harm.";
             curScore.setInstrumentName(part, fraction(0, 1), name);
             curScore.setInstrumentAbbreviature(part, fraction(0, 1), shortName);
+            if (role === "chord") formatChordStaff(part.startTrack / 4);
         }
         curScore.endCmd();
+    }
+
+    // Chord harmonica in staff notation: a one-line rhythm staff without
+    // clef or key signature, stems down, slash noteheads (a thick stroke for
+    // quarters and shorter, an open diamond for halves and longer). All
+    // reeds keep their pitches for playback; only the display changes.
+    // Not the "cross" group: on a pitched staff MuseScore turns cross heads
+    // into dead (muted) notes.
+    function formatChordStaff(staffIdx) {
+        var hasChange = false, els = curScore.firstMeasure ? curScore.firstMeasure.elements : [];
+        for (var e = 0; e < els.length; e++)
+            if (els[e].type === Element.STAFFTYPE_CHANGE && els[e].staff && els[e].staff.idx === staffIdx) hasChange = true;
+        if (!hasChange) {
+            var c = curScore.newCursor();
+            c.staffIdx = staffIdx; c.voice = 0; c.rewind(Cursor.SCORE_START);
+            var st = newElement(Element.STAFFTYPE_CHANGE);
+            c.add(st);
+            st.staffLines = 1;
+            st.staffGenClef = false;
+            st.staffGenKeysig = false;
+            st.staffShowLedgerlines = false;
+        }
+        var first = staffIdx * 4;
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            if (seg.segmentType !== Segment.ChordRest) continue;
+            for (var t = first; t < first + 4; t++) {
+                var ch = seg.elementAt(t);
+                if (!ch || ch.type !== Element.CHORD) continue;
+                ch.stemDirection = Direction.DOWN;
+                for (var n = 0; n < ch.notes.length; n++) {
+                    var note = ch.notes[n];
+                    note.headGroup = NoteHeadGroup.HEAD_SLASH;
+                    note.fixed = true;
+                    note.fixedLine = 0;
+                    if (note.accidental) note.accidental.visible = false;
+                }
+            }
+        }
     }
 }

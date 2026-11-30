@@ -196,6 +196,7 @@ class VerifyTool(unittest.TestCase):
                 "pitch": text.replace("<pitch>72</pitch>", "<pitch>73</pitch>"),
                 "shifted": text.replace("<voice>\n  <Chord>", "<voice><location><fractions>1/8</fractions></location>\n  <Chord>"),
                 "muted": text.replace("<tpc>14</tpc>", "<tpc>14</tpc><play>0</play>"),
+                "dead": text.replace("<tpc>14</tpc>", "<tpc>14</tpc><head>cross</head><dead>1</dead>"),
                 "dynamic": text.replace("<voice>\n", "<voice><Dynamic><subtype>pp</subtype><velocity>33</velocity></Dynamic>\n"),
                 "ottava": text.replace("<voice>\n", '<voice><Spanner type="Ottava"><Ottava><subtype>8va</subtype></Ottava>'
                                        '<next><location><fractions>1/4</fractions></location></next></Spanner>\n'),
@@ -222,6 +223,13 @@ class PluginFiles(unittest.TestCase):
             head = text[:text.index("MuseScore {")]
             self.assertNotIn("{", head, qml.name)
             self.assertIn('import "jianpu-core.js" as Core', text, qml.name)
+
+    def test_chord_staff_uses_slash_heads_not_dead_cross(self):
+        # A07a: slash heads; cross heads would turn reeds into dead notes.
+        text = (ROOT / "plugins" / "HarpScore" / "HarpScoreEnsemble.qml").read_text()
+        self.assertIn("NoteHeadGroup.HEAD_SLASH", text)
+        self.assertNotIn("HEAD_CROSS", text)
+        self.assertIn("Direction.DOWN", text)
 
 
 if __name__ == "__main__":
