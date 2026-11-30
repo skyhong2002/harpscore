@@ -6,6 +6,7 @@ skipped when no working Node is available. MuseScore itself is not needed.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -311,6 +312,26 @@ class PluginFiles(unittest.TestCase):
         self.assertNotIn("Direction.DOWN", text)
         # J10/A07a: dynamics get their own lane under the chord symbols.
         self.assertIn("placeDynamicsBelowSymbols", text)
+
+    def test_numbered_spacing_matches_layouts(self):
+        # J14: compact numbered spacing from the validated numbered layouts,
+        # vertical spread off so short pages don't stretch the staves apart.
+        text = (ROOT / "plugins" / "HarpScore" / "HarpScoreJianpu.qml").read_text()
+        m = re.search(r"var dist = numberedStaves >= 4 \? ([\d.]+) : ([\d.]+);", text)
+        self.assertIsNotNone(m)
+        summer = ROOT / "layouts" / "summer"
+        def style(name, key):
+            return re.search(rf"<{key}>([^<]*)<", (summer / name).read_text()).group(1)
+        self.assertEqual(float(m.group(1)), float(style("Quartet_Numbered.mss", "staffDistance")))
+        self.assertEqual(float(m.group(1)), float(style("Quintet_Numbered.mss", "staffDistance")))
+        self.assertEqual(float(m.group(2)), float(style("Duet_Numbered.mss", "staffDistance")))
+        self.assertEqual(style("Quartet_Numbered.mss", "enableVerticalSpread"), "0")
+        self.assertIn("enableVerticalSpread: false", text)
+        # Barlines connect only with the one-line defaults.
+        self.assertIn("staff.staffBarlineSpanFrom = 0;", text)
+        self.assertIn("staff.staffBarlineSpanTo = 0;", text)
+        # The staff edition's page breaks become line breaks on first run.
+        self.assertIn("if (!rebuild) pageBreaksToLines();", text)
 
 
 if __name__ == "__main__":

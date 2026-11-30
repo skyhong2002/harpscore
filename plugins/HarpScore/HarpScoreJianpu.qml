@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.0"
+    version: "0.2.1"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.0", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.1", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -360,6 +360,12 @@ MuseScore {
     readonly property var spacedKinds: ({digit: true, rest: true, rhythm: true, dash: true, durationDot: true,
                                           accidental: true, chordName: true})
     property var createdTexts: []
+    // Every overlay text and its staff/measure, for the dynamics lane.
+    property var inkTexts: []
+    // Chord-name baseline under x/X: 3.1 in the compact quartet-and-larger
+    // spacing (layouts/summer Quartet/Quintet numbered), 4.4 otherwise.
+    property real chordNameY: 4.4
+    property var numberedDynamics: []
 
     // Native spacing follows durations, so dense runs (32nd/64th notes,
     // septuplets) put 12 pt digits on top of each other. After layout, find
@@ -386,8 +392,12 @@ MuseScore {
             for (var k in rows) {
                 var boxes = [];
                 for (var id in rows[k]) boxes.push(rows[k][id]);
-                boxes.sort(function (p, q) { return p.left - q.left; });
+                // Rows at the same page height on other pages or systems
+                // share this key: walk in time order and treat a jump back
+                // to the left as the start of another system.
+                boxes.sort(function (p, q) { return p.seg.tick - q.seg.tick; });
                 for (var i = 1; i < boxes.length; i++) {
+                    if (boxes[i].left < boxes[i - 1].left) continue;
                     var overlap = boxes[i - 1].right + gap - boxes[i].left;
                     if (overlap > 0.02) {
                         var tk = boxes[i].seg.tick;
@@ -453,9 +463,76 @@ MuseScore {
         });
         centreArticulations();
         curScore.doLayout(frac(0), frac(-1));
+        placeDynamics();
         report.lineResidual = worst;
         if (missing) warn(missing + " lines had no digit anchor and kept their default height");
         if (worst > 0.05) warn("line height residual " + worst.toFixed(3) + " sp");
+    }
+
+    // Dynamics hang just under their own staff's lowest ink at that spot
+    // (digits, low octave dots, underlines, and on a Chord staff the chord
+    // names), so they stay with their part in the compact numbered spacing
+    // (J10, J32, J32a). Measured after layout; offsets get rebased.
+    function placeDynamics() {
+        var gap = 0.3, byKey = {}, placed = 0, alone = 0;
+        inkTexts.forEach(function (c) { (byKey[c.key] = byKey[c.key] || []).push(c.el); });
+        createdLines.forEach(function (c) {
+            var start = c.line.startElement;
+            if (c.kind !== "underline" || !start || !start.parent) return;
+            var key = c.staffIdx + ":" + start.parent.parent.tick.ticks;
+            var segs = c.line.spannerSegments;
+            for (var i = 0; i < segs.length; i++) (byKey[key] = byKey[key] || []).push(segs[i]);
+        });
+        for (var pass = 0; pass < 2; pass++) {
+            numberedDynamics.forEach(function (d) {
+                var el = d.el, b = el.bbox;
+                var left = el.pagePos.x + b.x - 0.3, right = el.pagePos.x + b.x + b.width + 0.3;
+                var lowest = null;
+                (byKey[d.key] || []).forEach(function (t) {
+                    var tb = t.bbox, tl = t.pagePos.x + tb.x;
+                    if (!t.visible || tl > right || tl + tb.width < left) return;
+                    var bottom = t.pagePos.y + tb.y + tb.height;
+                    // Only this system: ink far above or below is another one.
+                    if (Math.abs(bottom - (el.pagePos.y + b.y)) > 8) return;
+                    if (lowest === null || bottom > lowest) lowest = bottom;
+                });
+                if (lowest === null) { if (pass === 0) alone++; return; }
+                var delta = lowest + gap - (el.pagePos.y + b.y);
+                if (Math.abs(delta) > 0.01) el.offset = Qt.point(el.offset.x, el.offset.y + delta);
+                if (pass === 0) placed++;
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.dynamicsPlaced = placed;
+        report.dynamicsWithoutInk = alone;
+        makeRoomForDynamics(byKey);
+    }
+
+    // Where a dynamic would touch the next staff's ink (typically a Chord
+    // dynamic under its chord names, above DB H.), add just that much space
+    // above the next staff; other staves keep the compact distance (J10, J32).
+    function makeRoomForDynamics(byKey) {
+        var need = {};
+        numberedDynamics.forEach(function (d) {
+            var el = d.el, b = el.bbox, parts = d.key.split(":");
+            var below = Number(parts[0]) + 1;
+            if (below >= curScore.nstaves) return;
+            var left = el.pagePos.x + b.x, right = left + b.width, bottom = el.pagePos.y + b.y + b.height;
+            (byKey[below + ":" + parts[1]] || []).forEach(function (t) {
+                var tb = t.bbox, tl = t.pagePos.x + tb.x, top = t.pagePos.y + tb.y;
+                if (!t.visible || tl > right + 0.2 || tl + tb.width < left - 0.2) return;
+                if (top < bottom - 8 || top > bottom + 4) return;   // another system
+                var overlap = bottom + 0.3 - top;
+                if (overlap > 0 && overlap > (need[below] || 0)) need[below] = overlap;
+            });
+        });
+        report.extraStaffSpace = {};
+        for (var k in need) {
+            var add = Math.ceil(need[k] * 10) / 10;
+            curScore.staves[Number(k)].staffUserdist = add;
+            report.extraStaffSpace[Number(k) + 1] = add;
+        }
+        curScore.doLayout(frac(0), frac(-1));
     }
 
     // J08a: staccato, accent and similar marks centred over their digit,
@@ -490,10 +567,13 @@ MuseScore {
     }
 
     // Numbered-edition spacing by ensemble size, from the validated
-    // numbered layouts (duet 7.6, quartet 7.5, quintet and larger 6.5).
+    // numbered layouts in layouts/summer/*_Numbered.mss (solo and duet 7.6,
+    // quartet and larger 6.1). Vertical spread stays off: staff editions
+    // often enable it, and a short page would then stretch the one-line
+    // numbered staves apart to fill the page.
     function applyStyle(numberedStaves) {
         var s = curScore.style;
-        var dist = numberedStaves >= 5 ? 6.5 : numberedStaves >= 4 ? 7.5 : 7.6;
+        var dist = numberedStaves >= 4 ? 6.1 : 7.6;
         var dense = numberedStaves >= 4;
         var values = {
             minMeasureWidth: 26, measureSpacing: 2.0, minNoteDistance: 0.55,
@@ -502,6 +582,10 @@ MuseScore {
             tieMaxShoulderHeight: 1.2, tieMidWidth: 0.15,
             staffDistance: dist, akkoladeDistance: dist,
             minSystemDistance: dense ? 5.4 : 7, maxSystemDistance: dense ? 8.9 : 10,
+            enableVerticalSpread: false, maxPageFillSpread: 0,
+            minStaffSpread: 6.5, maxStaffSpread: 6.5, maxAkkoladeDistance: 6.5,
+            minSystemSpread: 8.5, maxSystemSpread: 32,
+            staffUpperBorder: 7, staffLowerBorder: 7,
             dynamicsFontSize: dense ? 9 : 10,
             showHeader: true, oddHeaderC: "$:workTitle:", evenHeaderC: "$:workTitle:",
             oddHeaderR: "", evenHeaderL: ""
@@ -535,7 +619,8 @@ MuseScore {
                 } else if (a.type === Element.DYNAMIC) {
                     a.placement = Placement.BELOW;
                     a.autoplace = false;
-                    a.offset = Qt.point(0, role === "chord" ? 6.2 : 4.35);
+                    a.offset = Qt.point(0, role === "chord" ? 4.6 : 3.0);
+                    numberedDynamics.push({el: a, key: staffIdx + ":" + seg.parent.tick.ticks});
                 }
                 // Tempo and rehearsal marks keep autoplace.
             }
@@ -644,8 +729,10 @@ MuseScore {
         st.staffGenKeysig = false;
         st.staffGenTimesig = false;
         var staff = curScore.staves[staffIdx];
-        staff.staffBarlineSpanFrom = -2;
-        staff.staffBarlineSpanTo = 2;
+        // MuseScore's one-line defaults (0, 0): any other value here stops
+        // the span at this staff, leaving a separate stub on every row.
+        staff.staffBarlineSpanFrom = 0;
+        staff.staffBarlineSpanTo = 0;
         // Connect barlines through the system (J14), except below the last staff.
         staff.staffBarlineSpan = staffIdx < curScore.nstaves - 1 ? 1 : 0;
         // Staff-edition extra space (e.g. chord symbols above) does not apply.
@@ -663,7 +750,7 @@ MuseScore {
                 if (a.type !== Element.HARMONY || a.track < first || a.track > first + 3) continue;
                 var label = Core.chordSymbolText(a.text);
                 if (label) items.push({tick: seg.tick - measure.tick.ticks, kind: "chordName", text: label,
-                                       x: 0.6, y: 4.4, size: 9, family: "Avenir Next", baseline: true});
+                                       x: 0.6, y: chordNameY, size: 9, family: "Avenir Next", baseline: true});
             }
         }
         return items;
@@ -720,6 +807,7 @@ MuseScore {
                 if (cursorAt(cursor, staffIdx, data.tick + item.tick)) {
                     var made = addText(cursor, item);
                     if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
+                    if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick});
                     info.items++;
                 }
             });
@@ -807,6 +895,24 @@ MuseScore {
         return /^\d+\/\d+(\+\d+\/\d+)+$/.test(out) ? out : null;
     }
 
+    // A numbered edition is far shorter than its staff source, so the
+    // staff edition's page breaks would leave half-empty pages. On the
+    // first conversion turn them into line breaks: systems keep their bars,
+    // pages fill up. A rebuild keeps the numbered edition's own breaks.
+    function pageBreaksToLines() {
+        var changed = 0;
+        for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
+            var els = m.elements;
+            for (var i = 0; i < els.length; i++) {
+                var e = els[i];
+                if (e.type !== Element.LAYOUT_BREAK || e.layoutBreakType !== LayoutBreak.PAGE) continue;
+                e.layoutBreakType = LayoutBreak.LINE;
+                changed++;
+            }
+        }
+        report.pageBreaksToLines = changed;
+    }
+
     function measureLengths() {
         var out = [];
         for (var m = curScore.firstMeasure; m; m = m.nextMeasure) out.push(m.ticks.ticks);
@@ -824,6 +930,11 @@ MuseScore {
             var before = measureLengths();
             report.measureTicks = before;   // as MuseScore loaded the score
             curScore.startCmd("HarpScore jianpu");
+            var numbered = 0;
+            for (var r = 0; r < curScore.parts.length; r++)
+                if (curScore.parts[r].show && Core.roleForPart(curScore.parts[r].instrumentId,
+                        [curScore.parts[r].longName, curScore.parts[r].shortName, curScore.parts[r].partName])) numbered++;
+            chordNameY = numbered >= 4 ? 3.1 : 4.4;
             var firstNumbered = true, roles = {};
             for (var p = 0; p < curScore.parts.length; p++) {
                 var part = curScore.parts[p];
@@ -835,6 +946,8 @@ MuseScore {
                 firstNumbered = false;
             }
             if (report.staves.length) {
+                var rebuild = report.staves.some(function (st) { return st.removed > 0; });
+                if (!rebuild) pageBreaksToLines();
                 // J14: part names on the first system only.
                 for (var q = 0; q < curScore.parts.length; q++)
                     if (curScore.parts[q].shortName) curScore.setInstrumentAbbreviature(curScore.parts[q], fraction(0, 1), "");
