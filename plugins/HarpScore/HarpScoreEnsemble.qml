@@ -67,7 +67,7 @@ MuseScore {
     }
 
     function apply() {
-        var melodyCount = 0, total = 0;
+        var melodyCount = 0, total = 0, chordStaves = [];
         for (var i = 0; i < partModel.count; i++)
             if (roles[partModel.get(i).roleIndex] === "melody") total++;
         curScore.startCmd("HarpScore ensemble");
@@ -85,7 +85,12 @@ MuseScore {
                           : total > 1 ? "Harm. " + melodyCount : "Harm.";
             curScore.setInstrumentName(part, fraction(0, 1), name);
             curScore.setInstrumentAbbreviature(part, fraction(0, 1), shortName);
-            if (role === "chord") formatChordStaff(part.startTrack / 4);
+            if (role === "chord") { formatChordStaff(part.startTrack / 4); chordStaves.push(part.startTrack / 4); }
+        }
+        // Dynamics need laid-out chord symbols to measure against.
+        if (chordStaves.length) {
+            curScore.doLayout(fraction(0, 1), fraction(-1, 1));
+            chordStaves.forEach(placeDynamicsBelowSymbols);
         }
         curScore.endCmd();
     }
@@ -97,6 +102,57 @@ MuseScore {
     // halves and longer). All reeds keep their pitches for playback; only
     // the display changes. Not the "cross" group: on a pitched staff
     // MuseScore turns cross heads into dead (muted) notes.
+    // The Chord staff's own line: every reed is fixed on it, so any note in
+    // the measure gives its page y. Null for a measure of rests.
+    function lineY(staffIdx, measure) {
+        for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure)
+            for (var t = staffIdx * 4; t < staffIdx * 4 + 4; t++) {
+                var el = seg.segmentType === Segment.ChordRest ? seg.elementAt(t) : null;
+                if (el && el.type === Element.CHORD) return el.notes[0].pagePos.y;
+            }
+        return null;
+    }
+
+    function staffAnnotations(staffIdx, type) {
+        var out = [], first = staffIdx * 4;
+        for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
+            var y = lineY(staffIdx, m);
+            for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+                var ann = seg.annotations;
+                for (var a = 0; a < ann.length; a++)
+                    if (ann[a].type === type && ann[a].track >= first && ann[a].track < first + 4)
+                        out.push({el: ann[a], line: y});
+            }
+        }
+        return out;
+    }
+
+    // Dynamics form their own lane under the chord-symbol lane (J10, J32):
+    // find the lowest symbol bottom on this staff, then put every dynamic's
+    // top a small gap below it. Offsets are measured and corrected after
+    // layout, because MuseScore rebases offsets set through the API.
+    function placeDynamicsBelowSymbols(staffIdx) {
+        var lane = 0, haveLane = false;
+        staffAnnotations(staffIdx, Element.HARMONY).forEach(function (h) {
+            if (h.line === null || !h.el.visible) return;
+            lane = Math.max(lane, h.el.pagePos.y + h.el.bbox.y + h.el.bbox.height - h.line);
+            haveLane = true;
+        });
+        if (!haveLane) return;
+        for (var pass = 0; pass < 2; pass++) {
+            staffAnnotations(staffIdx, Element.DYNAMIC).forEach(function (d) {
+                if (d.line === null) return;
+                var delta = (d.line + lane + 0.4) - (d.el.pagePos.y + d.el.bbox.y);
+                if (pass === 0) {
+                    d.el.placement = Placement.BELOW;
+                    d.el.autoplace = false;
+                }
+                if (Math.abs(delta) > 0.01) d.el.offset = Qt.point(d.el.offset.x, d.el.offset.y + delta);
+            });
+            curScore.doLayout(fraction(0, 1), fraction(-1, 1));
+        }
+    }
+
     function formatChordStaff(staffIdx) {
         var hasChange = false, els = curScore.firstMeasure ? curScore.firstMeasure.elements : [];
         for (var e = 0; e < els.length; e++)

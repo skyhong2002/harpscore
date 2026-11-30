@@ -231,6 +231,8 @@ class PluginFiles(unittest.TestCase):
         self.assertNotIn("HEAD_CROSS", text)
         self.assertIn("Direction.UP", text)  # D123
         self.assertNotIn("Direction.DOWN", text)
+        # J10/A07a: dynamics get their own lane under the chord symbols.
+        self.assertIn("placeDynamicsBelowSymbols", text)
 
 
 if __name__ == "__main__":
