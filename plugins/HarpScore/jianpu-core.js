@@ -15,6 +15,7 @@ var FONT_MARK = "Arial";
 
 // Ink-left compensation for octave dots under each digit (Avenir Next 12pt,
 // Arial bullet 5pt, 1.5 mm spatium). See docs/rules/jianpu.md J08a.
+var STACK_DOT_STEP = 0.36;   // 0.48 sp dot spacing at the 0.75 stack scale
 var OCTAVE_DOT_X = {"1": 0.198756, "2": 0.493678, "3": 0.492267, "4": 0.557178,
                     "5": 0.485211, "6": 0.503556, "7": 0.447111};
 
@@ -151,9 +152,22 @@ function planMeasure(measure, role, profile) {
         var prevDur = ei > 0 ? events[ei - 1].dur : 0;
         ev.stacked = stacked;
 
+        // J16/J08b: octave dots that fall between stacked digits (the upper
+        // digit's low dots, the lower digit's high dots) need room; open
+        // the stack by one dot step for each dot beyond the first.
+        var lift = [0];
+        if (stacked && pitched && !chord) {
+            var unp = Math.floor((role === "bass" ? profile.unpointed.bass : profile.unpointed.melody) / 12) - 1;
+            var octs = voices.map(function (n) { return spelledOctave(n.pitch, n.tpc) - unp; });
+            for (var sv = 1; sv < voices.length; sv++) {
+                var between = Math.max(0, -octs[sv]) + Math.max(0, octs[sv - 1]);
+                lift.push(lift[sv - 1] + Math.max(0, between - 1) * STACK_DOT_STEP);
+            }
+        }
+
         voices.forEach(function (note, vi) {
             // Stacked digits straddle the single-note centre (J16).
-            var y = stacked ? 1.15 - 2.3 * vi : 0;
+            var y = stacked ? 1.15 - 2.3 * vi - lift[vi] : 0;
             var glyph = "0", octv = 0;
             if (pitched) {
                 if (chord) {
@@ -212,8 +226,21 @@ function planMeasure(measure, role, profile) {
                             (isDash ? 13 : 12) * scale, {baseline: chord || isDash}));
             for (var j = 0; j < Math.abs(octv); j++) {
                 var dy = octv > 0 ? (-1.3 - j * 0.48) : (1.6 + level * 0.4 + j * 0.48);
+                var dotY = y + dy * scale;
+                if (stacked && octv < 0 && vi > 0) {
+                    // Upper digit's low dots: centred in the gap above the
+                    // next digit down, not pushed down by the underlines.
+                    dotY = y + 1.28 + j * STACK_DOT_STEP;
+                } else if (stacked && octv > 0 && vi < voices.length - 1) {
+                    // Lower digit's high dots: in the same gap, going up.
+                    dotY = y - 1.02 - j * STACK_DOT_STEP;
+                } else if (stacked && octv < 0 && level) {
+                    // Bottom digit's low dots: below the stack's lowest
+                    // underline with the single-note clearance (J08b).
+                    dotY = 2.35 + (level - 1) * 0.4 + 0.68 + j * STACK_DOT_STEP;
+                }
                 items.push(text(t, "octaveDot", "•", ax + (OCTAVE_DOT_X[glyph] || 0.5) * scale,
-                                y + dy * scale, 5 * scale, {family: FONT_MARK}));
+                                dotY, 5 * scale, {family: FONT_MARK}));
             }
             if (Math.abs(octv) > 3) warnings.push("octave " + octv + " at tick " + t);
             // Duration display from the written value (J06, J07): one dash per

@@ -199,6 +199,19 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(texts(acc, "rhythm"), [(0, "x"), (480, "X")])
         self.assertEqual(texts(c, "rhythm"), [(0, "x"), (480, "X")])
 
+    def test_stacked_octave_dots_clear_digits_and_underlines(self):
+        # J16/J08b: an eighth-note dyad A4/F4 under C5 = 1: the upper 6's low
+        # dot sits in the gap between the digits, the lower 4's low dot below
+        # the stack's underline; two dots in the gap open the stack.
+        p = self.plan([ev(0, 240, "F4", chord=["A4"]), ev(240, 240, None), ev(480, 960, "C5")])
+        dots = sorted(i["y"] for i in p["items"] if i["kind"] == "octaveDot")
+        line = [l["y"] for l in p["lines"]][0]
+        self.assertAlmostEqual(dots[0], -1.15 + 1.28)
+        self.assertGreater(dots[1], line + 0.5)
+        q = self.plan([ev(0, 1920, "F2", chord=["A2"])])
+        digits = sorted(i["y"] for i in q["items"] if i["kind"] == "digit")
+        self.assertAlmostEqual(digits[0], -1.15 - 2 * 0.36)  # three dots in the gap
+
     def test_chord_symbol_text_uses_real_accidentals(self):
         cases = {"G7": "G7", "F#dim7": "F\u266F\u00B07", "Bbm": "B\u266Dm", "C7b9": "C7\u266D9",
                  "Dsus4": "Dsus4", "<sym>x</sym>": "x", "": ""}
