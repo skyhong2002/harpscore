@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.3"
+    version: "0.2.4"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.3", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.4", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -585,7 +585,10 @@ MuseScore {
     function centreArticulations() {
         var moved = 0;
         numberedChords.forEach(function (c) {
-            var arts = c.chord.articulations;
+            var arts = [];
+            if (c.staccato) arts.push(c.staccato);   // nearest the digit
+            for (var j = 0; j < c.chord.articulations.length; j++)
+                if (c.chord.articulations[j].visible) arts.push(c.chord.articulations[j]);
             if (!arts.length) return;
             var seg = c.chord.parent, ref = digitRef(seg, c.staffIdx);
             if (!ref) return;
@@ -594,7 +597,8 @@ MuseScore {
             var centre = ref.pagePos.x + ref.bbox.x + ref.bbox.width / 2;
             var top = ref.pagePos.y + ref.bbox.y, ann = seg.annotations, first = c.staffIdx * 4;
             for (var k = 0; k < ann.length; k++)
-                if (ann[k].type === Element.STAFF_TEXT && isOverlay(ann[k]) && ann[k].track >= first && ann[k].track < first + 4)
+                if (ann[k].type === Element.STAFF_TEXT && isOverlay(ann[k]) && ann[k].track >= first && ann[k].track < first + 4
+                        && !(c.staccato && plainText(ann[k].text) === "x"))
                     top = Math.min(top, ann[k].pagePos.y + ann[k].bbox.y);
             var floor = top - 0.3;
             for (var i = 0; i < arts.length; i++) {
@@ -649,8 +653,26 @@ MuseScore {
     }
 
     // Dynamics, chord symbols and ties on a numbered staff.
+    // Staccato (SymId articStaccatoAbove/Below in MuseScore 4.7; names are
+    // translated with the UI language, so the numbers are the fallback).
+    function isStaccato(a) {
+        var id = Number(a.symbol);
+        return id === 623 || id === 624 || /^staccato (above|below)$/i.test(a.subtypeName());
+    }
+
+    // J08c (D131): a numbered staccato is a small x above the digit. The
+    // native mark stays for playback, hidden; centreArticulations() puts
+    // the x where the dot would be.
+    function staccatoMark(cursor, staffIdx, chord) {
+        var arts = chord.articulations, found = false;
+        for (var i = 0; i < arts.length; i++)
+            if (isStaccato(arts[i])) { arts[i].visible = false; found = true; }
+        if (!found || !cursorAt(cursor, staffIdx, chord.parent.tick)) return null;
+        return addText(cursor, {text: "x", size: 8, family: "Avenir Next", x: 0.6, y: -3, baseline: true});
+    }
+
     function placeMarkings(staffIdx, role) {
-        var first = staffIdx * 4, last = first + 3;
+        var first = staffIdx * 4, last = first + 3, cursor = curScore.newCursor();
         for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
             var ann = seg.annotations;
             for (var i = 0; i < ann.length; i++) {
@@ -674,7 +696,8 @@ MuseScore {
             if (seg.segmentType !== Segment.ChordRest) continue;
             var el = seg.elementAt(first);
             if (!el || el.type !== Element.CHORD) continue;
-            numberedChords.push({chord: el, staffIdx: staffIdx});
+            numberedChords.push({chord: el, staffIdx: staffIdx,
+                                 staccato: role === "chord" ? null : staccatoMark(cursor, staffIdx, el)});
             for (var n = 0; n < el.notes.length; n++) {
                 var tie = el.notes[n].tieForward;
                 if (!tie) continue;

@@ -336,6 +336,11 @@ class PluginFiles(unittest.TestCase):
         # first, and never get extra staff space.
         self.assertIn("besideChordName(d, names[d.key], row)", text)
         self.assertIn("if (d.beside) return;", text)
+        # D131/J08c: numbered staccato is a small x; the native dot stays
+        # for playback, hidden.
+        self.assertIn('id === 623 || id === 624', text)
+        self.assertIn('arts[i].visible = false', text)
+        self.assertIn('text: "x", size: 8', text)
 
 
 if __name__ == "__main__":
