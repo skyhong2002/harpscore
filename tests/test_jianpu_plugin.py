@@ -332,6 +332,10 @@ class PluginFiles(unittest.TestCase):
         self.assertIn("staff.staffBarlineSpanTo = 0;", text)
         # The staff edition's page breaks become line breaks on first run.
         self.assertIn("if (!rebuild) pageBreaksToLines();", text)
+        # D130: numbered Chord dynamics sit beside the chord name, left
+        # first, and never get extra staff space.
+        self.assertIn("besideChordName(d, names[d.key], row)", text)
+        self.assertIn("if (d.beside) return;", text)
 
 
 if __name__ == "__main__":

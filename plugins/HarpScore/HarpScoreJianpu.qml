@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.1"
+    version: "0.2.2"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.1", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.2", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -470,12 +470,47 @@ MuseScore {
     }
 
     // Dynamics hang just under their own staff's lowest ink at that spot
-    // (digits, low octave dots, underlines, and on a Chord staff the chord
-    // names), so they stay with their part in the compact numbered spacing
-    // (J10, J32, J32a). Measured after layout; offsets get rebased.
+    // (digits, low octave dots, underlines), so they stay with their part
+    // in the compact numbered spacing (J32, J32a). On a Chord staff they sit
+    // beside the chord name instead, left of it, or right where the left
+    // side is taken (J10, D130). Measured after layout; offsets get rebased.
+    function inkBox(t) {
+        var tb = t.bbox;
+        return {l: t.pagePos.x + tb.x, r: t.pagePos.x + tb.x + tb.width,
+                t: t.pagePos.y + tb.y, b: t.pagePos.y + tb.y + tb.height};
+    }
+
+    function besideChordName(d, names, inks) {
+        var el = d.el, box = inkBox(el), mid = (box.l + box.r) / 2, best = null;
+        names.forEach(function (n) {
+            var nb = inkBox(n.el);
+            if (Math.abs(nb.t - box.t) > 8) return;   // another system
+            if (!best || Math.abs((nb.l + nb.r) / 2 - mid) < Math.abs((best.l + best.r) / 2 - mid)) best = nb;
+        });
+        if (!best) return false;
+        var w = box.r - box.l, gap = 0.3;
+        var dy = (best.t + best.b) / 2 - (box.t + box.b) / 2;
+        var free = function (l) {
+            return !inks.some(function (t) {
+                if (!t.visible) return false;
+                var ib = inkBox(t);
+                if (ib.l === best.l && ib.t === best.t) return false;   // the name itself
+                return ib.l < l + w + 0.2 && ib.r > l - 0.2 && ib.t < best.b && ib.b > best.t;
+            });
+        };
+        // Left stays inside the bar: never across its opening barline.
+        var left = best.l - gap - w, barline = d.measure.pagePos.x + 0.3;
+        var target = left >= barline && free(left) ? left : best.r + gap;
+        el.offset = Qt.point(el.offset.x + target - box.l, el.offset.y + dy);
+        return true;
+    }
+
     function placeDynamics() {
-        var gap = 0.3, byKey = {}, placed = 0, alone = 0;
-        inkTexts.forEach(function (c) { (byKey[c.key] = byKey[c.key] || []).push(c.el); });
+        var gap = 0.3, byKey = {}, names = {}, placed = 0, alone = 0, beside = 0;
+        inkTexts.forEach(function (c) {
+            (byKey[c.key] = byKey[c.key] || []).push(c.el);
+            if (c.kind === "chordName") (names[c.key] = names[c.key] || []).push(c);
+        });
         createdLines.forEach(function (c) {
             var start = c.line.startElement;
             if (c.kind !== "underline" || !start || !start.parent) return;
@@ -485,6 +520,14 @@ MuseScore {
         });
         for (var pass = 0; pass < 2; pass++) {
             numberedDynamics.forEach(function (d) {
+                if (d.chord && names[d.key]) {
+                    var row = (byKey[d.key] || []).concat(d.prevKey ? byKey[d.prevKey] || [] : []);
+                    if (besideChordName(d, names[d.key], row)) {
+                        d.beside = true;
+                        if (pass === 0) beside++;
+                        return;
+                    }
+                }
                 var el = d.el, b = el.bbox;
                 var left = el.pagePos.x + b.x - 0.3, right = el.pagePos.x + b.x + b.width + 0.3;
                 var lowest = null;
@@ -505,15 +548,16 @@ MuseScore {
         }
         report.dynamicsPlaced = placed;
         report.dynamicsWithoutInk = alone;
+        report.dynamicsBesideChordNames = beside;
         makeRoomForDynamics(byKey);
     }
 
-    // Where a dynamic would touch the next staff's ink (typically a Chord
-    // dynamic under its chord names, above DB H.), add just that much space
+    // Where a dynamic would touch the next staff's ink, add just that much space
     // above the next staff; other staves keep the compact distance (J10, J32).
     function makeRoomForDynamics(byKey) {
         var need = {};
         numberedDynamics.forEach(function (d) {
+            if (d.beside) return;
             var el = d.el, b = el.bbox, parts = d.key.split(":");
             var below = Number(parts[0]) + 1;
             if (below >= curScore.nstaves) return;
@@ -620,7 +664,10 @@ MuseScore {
                     a.placement = Placement.BELOW;
                     a.autoplace = false;
                     a.offset = Qt.point(0, role === "chord" ? 4.6 : 3.0);
-                    numberedDynamics.push({el: a, key: staffIdx + ":" + seg.parent.tick.ticks});
+                    var prevBar = seg.parent.prevMeasure;
+                    numberedDynamics.push({el: a, key: staffIdx + ":" + seg.parent.tick.ticks, chord: role === "chord",
+                                           prevKey: prevBar ? staffIdx + ":" + prevBar.tick.ticks : null,
+                                           measure: seg.parent});
                 }
                 // Tempo and rehearsal marks keep autoplace.
             }
@@ -807,7 +854,7 @@ MuseScore {
                 if (cursorAt(cursor, staffIdx, data.tick + item.tick)) {
                     var made = addText(cursor, item);
                     if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
-                    if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick});
+                    if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick, kind: item.kind});
                     info.items++;
                 }
             });
