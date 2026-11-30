@@ -357,6 +357,10 @@ class PluginFiles(unittest.TestCase):
         self.assertIn("hasAccent(chord) || !cursorAt", text)  # D132
         # J10: chord names drop below multi-level underlines when needed.
         self.assertIn("placeChordNames();", text)
+        # J20: ⑧ clears the marks under it; each system's segment is
+        # corrected against that system's digits.
+        self.assertIn("raiseOctaveLines();", text)
+        self.assertIn("segmentBases(c, segs.length)", text)
 
 
 if __name__ == "__main__":

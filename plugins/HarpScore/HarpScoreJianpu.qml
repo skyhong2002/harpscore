@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.7"
+    version: "0.2.8"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.7", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.8", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -421,11 +421,34 @@ MuseScore {
         report.spacingRounds = rounds;
     }
 
+    // Digit anchor height for each system a line crosses: this staff's
+    // digits in the line's range, in time order; a jump back to the left is
+    // the next system. Null where a system has no digit.
+    function segmentBases(c, count) {
+        var a = c.line.spannerTick.ticks, e = a + c.line.spannerTicks.ticks;
+        var refs = inkTexts.filter(function (t) {
+            if (t.kind !== "digit" && t.kind !== "rest" && t.kind !== "dash") return false;
+            if (Number(t.key.split(":")[0]) !== c.staffIdx) return false;
+            var tk = t.el.parent.tick;
+            return tk >= a && tk < e;
+        }).sort(function (p, q) { return p.el.parent.tick - q.el.parent.tick; });
+        var bases = [], lastX = null, g = -1;
+        refs.forEach(function (t) {
+            var x = t.el.pagePos.x;
+            if (lastX === null || x < lastX) { g++; if (g < count) bases[g] = t.el.pagePos.y - t.el.offset.y; }
+            lastX = x;
+        });
+        for (var i = 0; i < count; i++) if (bases[i] === undefined) bases[i] = null;
+        return bases;
+    }
+
     function finishLines() {
         spreadCrowdedText();
         curScore.doLayout(frac(0), frac(-1));
-        var worst = 0, missing = 0;
-        for (var pass = 0; pass < 2; pass++) {
+        var worst = 0, missing = 0, worstBy = {};
+        // Correct twice (the first correction is rebased by the next
+        // layout, most for ⑧ lines), then measure.
+        for (var pass = 0; pass < 3; pass++) {
             createdLines.forEach(function (c) {
                 var start = c.line.startElement;
                 if (!start || !start.parent) return;
@@ -438,16 +461,24 @@ MuseScore {
                 // later segments of a ⑧ line sit in other systems and get
                 // the same correction relative to their own default place.
                 var delta = (base + c.y) - segs[0].pagePos.y;
-                if (pass === 0) {
+                // Later segments of a ⑧ line sit in other systems: each is
+                // measured against its own system's digits when it has any.
+                var bases = segs.length > 1 ? segmentBases(c, segs.length) : [base];
+                if (pass < 2) {
                     for (var i = 0; i < segs.length; i++) {
                         var s = segs[i];
-                        s.autoplace = false;
-                        if (c.kind === "underline") s.userOff2 = Qt.point(2.36, 0);
-                        else if (i === segs.length - 1) s.userOff2 = Qt.point(1.6, 0);
-                        s.offset = Qt.point(c.kind === "underline" ? 0.6 : 0, s.offset.y + delta);
+                        var di = i === 0 || bases[i] === null ? delta : (bases[i] + c.y) - s.pagePos.y;
+                        if (pass === 0) {
+                            s.autoplace = false;
+                            if (c.kind === "underline") s.userOff2 = Qt.point(2.36, 0);
+                            else if (i === segs.length - 1) s.userOff2 = Qt.point(1.6, 0);
+                        }
+                        if (Math.abs(di) > 0.005 || pass === 0)
+                            s.offset = Qt.point(c.kind === "underline" ? 0.6 : 0, s.offset.y + di);
                     }
                 } else {
                     worst = Math.max(worst, Math.abs(delta));
+                    worstBy[c.kind] = Math.max(worstBy[c.kind] || 0, Math.abs(delta));
                 }
             });
             curScore.doLayout(frac(0), frac(-1));
@@ -463,9 +494,11 @@ MuseScore {
         });
         centreArticulations();
         curScore.doLayout(frac(0), frac(-1));
+        raiseOctaveLines();
         placeChordNames();
         placeDynamics();
         report.lineResidual = worst;
+        report.lineResidualByKind = worstBy;
         if (missing) warn(missing + " lines had no digit anchor and kept their default height");
         if (worst > 0.05) warn("line height residual " + worst.toFixed(3) + " sp");
     }
@@ -622,6 +655,48 @@ MuseScore {
     // J08a: staccato, accent and similar marks centred over their digit,
     // not over the hidden native notehead, and stacked above the digit's
     // own overlay (octave dots, accidentals) with a small gap.
+    // J20: the ⑧ mark and its dashed line stay clear of what sits on the
+    // digits under them (accents, staccato x, high octave dots). Measure
+    // the first segment's ink against everything under it on that staff
+    // and raise the whole line where they would touch.
+    function raiseOctaveLines() {
+        var gap = 0.3, raised = 0;
+        var tops = [];
+        numberedChords.forEach(function (c) {
+            var els = [];
+            if (c.staccato) els.push(c.staccato);
+            for (var j = 0; j < c.chord.articulations.length; j++)
+                if (c.chord.articulations[j].visible) els.push(c.chord.articulations[j]);
+            els.forEach(function (e) { tops.push({staffIdx: c.staffIdx, el: e}); });
+        });
+        inkTexts.forEach(function (c) {
+            if (c.kind !== "chordName") tops.push({staffIdx: Number(c.key.split(":")[0]), el: c.el});
+        });
+        for (var pass = 0; pass < 2; pass++) {
+            createdLines.forEach(function (c) {
+                if (c.kind !== "octave") return;
+                var segs = c.line.spannerSegments;
+                for (var i = 0; i < segs.length; i++) {
+                    var lb = inkBox(segs[i]), lowest = null;
+                    tops.forEach(function (t) {
+                        if (t.staffIdx !== c.staffIdx || !t.el.visible) return;
+                        var b = inkBox(t.el);
+                        if (b.r < lb.l || b.l > lb.r) return;
+                        if (b.b < lb.t || b.t > lb.b + 4) return;   // above it, or another system
+                        if (lowest === null || b.t < lowest) lowest = b.t;
+                    });
+                    if (lowest === null) continue;
+                    var delta = (lowest - gap) - lb.b;
+                    if (delta >= -0.005) continue;
+                    segs[i].offset = Qt.point(segs[i].offset.x, segs[i].offset.y + delta);
+                    if (pass === 0) raised++;
+                }
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.octaveLinesRaised = raised;
+    }
+
     function centreArticulations() {
         // Turning autoplace off changes an articulation's base (a hidden
         // staccato no longer stacks it), so measure and correct twice.
