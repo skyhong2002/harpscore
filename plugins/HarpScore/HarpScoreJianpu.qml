@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.2"
+    version: "0.2.3"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.2", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.3", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -488,7 +488,7 @@ MuseScore {
             if (!best || Math.abs((nb.l + nb.r) / 2 - mid) < Math.abs((best.l + best.r) / 2 - mid)) best = nb;
         });
         if (!best) return false;
-        var w = box.r - box.l, gap = 0.3;
+        var w = box.r - box.l, gap = 0.8;   // clear of the name (D130)
         var dy = (best.t + best.b) / 2 - (box.t + box.b) / 2;
         var free = function (l) {
             return !inks.some(function (t) {
