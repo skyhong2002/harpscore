@@ -571,7 +571,7 @@
   },
   "plugin_conversion_20261201": {
     "request": "Use the HarpScore Jianpu plugin for the numbered editions and confirm every jianpu rule works on them.",
-    "changed": "Numbered editions converted from the staff editions by plugin 0.2.13 via build/make_numbered.py; hand overlay generator and duet revision script removed. Staff editions rebuilt byte-for-byte unchanged.",
+    "changed": "Numbered editions converted from the staff editions by plugin 0.2.17 via build/make_numbered.py; hand overlay generator and duet revision script removed. Staff editions rebuilt byte-for-byte unchanged.",
     "checks": "verify: native music identical to the staff editions; MuseScore load check passed; no plugin warnings; every page of all three numbered editions rendered and inspected (MuseScore Studio 4.7.7 CLI).",
     "fixed_in_plugin": [
       "brackets over numbered-only staves hidden (J14)",
@@ -582,11 +582,11 @@
     "previews": "First-page PNG previews, SVG page previews and gallery images re-rendered.",
     "scores": {
       "Solo_Piano": "32d5eddd3d6ec82744b2efbf506d7bc7a2a944c01469f37f2eb10f3a246b904d",
-      "Solo_Piano_Numbered": "3575237bbf3a2ebd66be8555094dc059e64679d856b20f7277df896cd57de524",
+      "Solo_Piano_Numbered": "0612b647948de10dfe6f0e799619714b500488a33b068bf08327c7ff3ddce884",
       "Duet": "60611855a4e9a1b8c5fe2250961e48d38fef058554d1a58b515b381374d76d9a",
-      "Duet_Numbered": "4dc573dec8a29fad1550ed9b49d344bc6e554b5761e146f6377160fd43330cd3",
+      "Duet_Numbered": "b40047afed2b6f10ea85a01d33ec3f26c0c175ce7f289b1bada684363ea55e45",
       "Quartet": "c8908027f157bf96d11aec3a52ab85a28905de733e4dbee98b8acab000143392",
-      "Quartet_Numbered": "c45a281a2d63e21f7e482954e3ed10c9b73caefe36e03dda05f5087a69ffb033"
+      "Quartet_Numbered": "5353d77c70b932d6654b7fe5c39245f80e1d58b997ef3e9967a88d44372a128b"
     }
   }
 }

@@ -1005,41 +1005,41 @@
 <path class="Harmony" d="M5419.73,7657.4 L5426.02,7658.4 L5428.59,7647.1 C5430.74,7637.67 5431.74,7636.24 5435.89,7636.24 C5436.6,7636.24 5437.75,7636.24 5439.03,7636.38 C5456.62,7637.24 5456.62,7637.24 5463.2,7637.24 C5465.06,7637.24 5468.35,7637.24 5472.35,7637.09 L5462.63,7656.68 C5452.05,7677.71 5450.76,7680.28 5447.18,7689.15 C5442.75,7699.87 5440.46,7708.88 5440.46,7714.89 C5440.46,7721.46 5443.89,7725.47 5449.47,7725.47 C5456.34,7725.47 5459.05,7720.89 5458.91,7708.45 C5458.19,7687.86 5460.77,7677.85 5476.07,7644.39 C5478.64,7638.81 5481.36,7633.09 5483.93,7627.51 L5483.93,7623.37 C5475.35,7624.08 5470.78,7624.37 5461.91,7624.37 C5449.47,7624.37 5439.6,7623.94 5424.16,7622.79 L5419.73,7657.4 "/>
 <path class="Harmony" d="M7225.31,9866.68 L7219.88,9866.68 L7214.16,9875.11 C7203.72,9867.53 7198.43,9865.53 7188.56,9865.53 C7174.97,9865.53 7163.39,9871.25 7153.81,9882.69 C7144.66,9893.56 7140.37,9905.57 7140.37,9920.3 C7140.37,9951.19 7160.53,9973.07 7188.7,9973.07 C7211.58,9973.07 7226.17,9959.63 7229.46,9935.6 L7222.74,9934.46 C7218.87,9955.77 7208.01,9966.35 7190.42,9966.35 C7169.25,9966.35 7159.24,9951.76 7159.24,9920.87 C7159.24,9904.57 7161.39,9893.85 7166.25,9885.27 C7170.68,9877.26 7179.41,9872.25 7188.7,9872.25 C7198.71,9872.25 7207.58,9877.54 7213.01,9886.7 C7215.73,9891.42 7217.73,9896.71 7221.16,9908 L7227.45,9908 L7225.31,9866.68 "/>
 <path class="Harmony" d="M4279.47,7619.22 L4274.04,7619.22 L4268.32,7627.66 C4257.88,7620.08 4252.59,7618.07 4242.72,7618.07 C4229.13,7618.07 4217.55,7623.79 4207.97,7635.23 C4198.82,7646.1 4194.53,7658.11 4194.53,7672.84 C4194.53,7703.73 4214.69,7725.61 4242.86,7725.61 C4265.74,7725.61 4280.33,7712.17 4283.62,7688.14 L4276.9,7687 C4273.04,7708.31 4262.17,7718.89 4244.58,7718.89 C4223.41,7718.89 4213.4,7704.3 4213.4,7673.42 C4213.4,7657.11 4215.55,7646.39 4220.41,7637.81 C4224.84,7629.8 4233.57,7624.8 4242.86,7624.8 C4252.87,7624.8 4261.74,7630.09 4267.17,7639.24 C4269.89,7643.96 4271.89,7649.25 4275.32,7660.55 L4281.62,7660.55 L4279.47,7619.22 "/>
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1970.06,2101.42 2712.3,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4776.94,6499.81 5048.07,6499.81" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8834.72,10994.7 9126.04,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4988.15,10994.7 5694.15,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1235.65,4250.34 1332.65,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1870.55,4250.34 1967.56,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2577.73,4250.34 2853.39,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4306.76,4250.34 4965.78,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5306.65,4250.34 5965.66,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6073.37,4250.34 6349.02,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8850.39,4250.34 9126.04,4250.34" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="3941.27,10994.7 4647.27,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5817.52,10994.7 6108.83,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8850.39,8747.27 9126.04,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6073.37,8747.27 6349.02,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5306.65,8747.27 5965.66,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4306.76,8747.27 4965.78,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2577.73,8747.27 2853.39,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1870.55,8747.27 1967.56,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1235.65,8747.27 1332.65,8747.27" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="3111.9,10994.7 3817.9,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2065.02,10994.7 2771.02,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1235.65,10994.7 1941.65,10994.7" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8867.58,2101.42 9126.04,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1235.65,6499.81 1332.63,6499.81" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6511.24,2101.42 7229.66,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5708.25,2101.42 6394.47,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4716.83,2101.42 5013.59,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="3865.73,2101.42 4588.03,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2847.74,2101.42 3151.14,2101.42" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1853.94,6499.81 1950.93,6499.81" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8854.92,6499.81 9126.04,6499.81" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6199.04,6499.81 6890.59,6499.81" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5388.94,6499.81 6080.49,6499.81" />
-<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2541.49,6499.81 2812.62,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1966.52,2101.42 2711.46,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4773.4,6499.81 5045.44,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8831.18,10994.7 9124.61,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4984.6,10994.7 5691.91,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1232.1,4250.34 1329.78,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1867.01,4250.34 1964.68,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2574.19,4250.34 2809.55,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4303.22,4250.34 4964.35,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5303.11,4250.34 5963.42,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6069.82,4250.34 6340.59,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8846.84,4250.34 9124.61,4250.34" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="3937.72,10994.7 4603.43,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5813.97,10994.7 6100.41,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8846.84,8747.27 9124.61,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6069.82,8747.27 6340.59,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5303.11,8747.27 5963.42,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4303.22,8747.27 4964.35,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2574.19,8747.27 2809.55,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1867.01,8747.27 1964.68,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1232.1,8747.27 1329.78,8747.27" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="3108.35,10994.7 3815.66,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2061.47,10994.7 2727.18,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1232.1,10994.7 1939.41,10994.7" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8864.04,2101.42 9124.61,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1232.1,6499.81 1329.77,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6507.69,2101.42 7228.83,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5704.71,2101.42 6393.63,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="4713.29,2101.42 5005.16,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="3862.19,2101.42 4587.2,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2844.2,2101.42 3142.71,2101.42" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="1850.4,6499.81 1948.07,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="8851.37,6499.81 9124.61,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="6195.5,6499.81 6889.75,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="5385.4,6499.81 6078.25,6499.81" />
+<polyline class="TextLineSegment" fill="none" stroke="#000001" stroke-width="7.80" stroke-linejoin="miter" stroke-miterlimit="2" points="2537.95,6499.81 2768.78,6499.81" />
 <path class="NoteDot" transform="matrix(0.857143,0,0,0.857143,5073.2,11616.9)" d="M0,0 C0,9.268 7.282,16.55 16.55,16.55 C25.818,16.55 33.1,9.268 33.1,0 C33.1,-9.268 25.818,-16.55 16.55,-16.55 C7.282,-16.55 0,-9.268 0,0"/>
 <path class="NoteDot" transform="matrix(0.857143,0,0,0.857143,1320.7,9369.47)" d="M0,0 C0,9.268 7.282,16.55 16.55,16.55 C25.818,16.55 33.1,9.268 33.1,0 C33.1,-9.268 25.818,-16.55 16.55,-16.55 C7.282,-16.55 0,-9.268 0,0"/>
 <path class="NoteDot" transform="matrix(0.857143,0,0,0.857143,1320.7,4872.54)" d="M0,0 C0,9.268 7.282,16.55 16.55,16.55 C25.818,16.55 33.1,9.268 33.1,0 C33.1,-9.268 25.818,-16.55 16.55,-16.55 C7.282,-16.55 0,-9.268 0,0"/>

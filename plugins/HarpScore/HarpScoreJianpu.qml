@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.14"
+    version: "0.2.17"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.14", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.17", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -337,7 +337,8 @@ MuseScore {
             tl.lineWidth = 0.08;
         }
         tl.offset = Qt.point(0.6, y);
-        createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline", float: fl});
+        createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline", float: fl,
+                           startTick: startTick, endTick: startTick + Math.max(1, length)});
         return tl;
     }
 
@@ -533,11 +534,16 @@ MuseScore {
                 segs[i].slurUoff4 = Qt.point(0, -1.6);
             }
         });
+        curScore.doLayout(frac(0), frac(-1));
+        raiseTies();
         centreArticulations();
         curScore.doLayout(frac(0), frac(-1));
         raiseOctaveLines();
+        fitUnderlines();
         placeChordNames();
         placeDynamics();
+        placeHairpins();
+        placeTrills();
         raiseSystemMarks();
         report.lineResidual = worst;
         report.lineResidualByKind = worstBy;
@@ -586,7 +592,7 @@ MuseScore {
     // Chord row's own ink above it and lower it just enough to keep a small
     // gap (J10: close to x/X and the underlines, but clear of them).
     function placeChordNames() {
-        var gap = 0.25, ink = {}, names = [], moved = 0;
+        var gap = 0.4, ink = {}, names = [], moved = 0;
         inkTexts.forEach(function (c) {
             if (c.kind === "chordName") names.push(c);
             else (ink[c.key] = ink[c.key] || []).push(c.el);
@@ -665,6 +671,107 @@ MuseScore {
         report.dynamicsWithoutInk = alone;
         report.dynamicsBesideChordNames = beside;
         makeRoomForDynamics(byKey);
+    }
+
+    // Hairpins (J32): MuseScore places them for the hidden five-line staff,
+    // through the octave dots and underlines. Hang each system's segment
+    // just under its own staff's lowest ink over the hairpin's time range.
+    function placeHairpins() {
+        var hairpins = [], sp = curScore.spanners, gap = 0.35, moved = 0;
+        for (var i = 0; i < sp.length; i++)
+            if (sp[i].type === Element.HAIRPIN && numberedStaffSet[Math.floor(sp[i].track / 4)] && sp[i].visible)
+                hairpins.push(sp[i]);
+        if (!hairpins.length) return;
+        var inks = [];
+        inkTexts.forEach(function (c) { inks.push({staffIdx: Number(c.key.split(":")[0]), el: c.el, tick: c.el.parent.tick}); });
+        createdLines.forEach(function (c) {
+            if (c.kind !== "underline") return;
+            var segs = c.line.spannerSegments;
+            for (var k = 0; k < segs.length; k++) inks.push({staffIdx: c.staffIdx, el: segs[k], tick: c.startTick});
+        });
+        hairpins.forEach(function (h) {
+            var segs = h.spannerSegments;
+            for (var k = 0; k < segs.length; k++) segs[k].autoplace = false;
+        });
+        curScore.doLayout(frac(0), frac(-1));
+        for (var pass = 0; pass < 2; pass++) {
+            hairpins.forEach(function (h) {
+                var staffIdx = Math.floor(h.track / 4), a = h.spannerTick.ticks, e = a + h.spannerTicks.ticks;
+                var segs = h.spannerSegments;
+                for (var k = 0; k < segs.length; k++) {
+                    var lb = inkBox(segs[k]), lowest = null;
+                    inks.forEach(function (o) {
+                        if (o.staffIdx !== staffIdx || o.tick < a || o.tick > e || !o.el.visible) return;
+                        var b = inkBox(o.el);
+                        if (b.r < lb.l || b.l > lb.r) return;
+                        if (Math.abs(b.b - lb.t) > 8) return;   // another system
+                        if (lowest === null || b.b > lowest) lowest = b.b;
+                    });
+                    if (lowest === null) continue;
+                    var delta = (lowest + gap) - lb.t;
+                    if (Math.abs(delta) < 0.01) continue;
+                    segs[k].offset = Qt.point(segs[k].offset.x, segs[k].offset.y + delta);
+                    if (pass === 0) moved++;
+                }
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.hairpinSegmentsPlaced = moved;
+    }
+
+    // Trill lines sit above their notes: over a numbered staff, above the
+    // digits, stacks, articulations, ties and ⑧ lines in their time range.
+    function placeTrills() {
+        var trills = [], sp = curScore.spanners, gap = 0.3, moved = 0;
+        for (var i = 0; i < sp.length; i++)
+            if (sp[i].type === Element.TRILL && numberedStaffSet[Math.floor(sp[i].track / 4)] && sp[i].visible)
+                trills.push(sp[i]);
+        if (!trills.length) return;
+        var inks = [];
+        inkTexts.forEach(function (c) { inks.push({staffIdx: Number(c.key.split(":")[0]), el: c.el, tick: c.el.parent.tick}); });
+        numberedChords.forEach(function (c) {
+            var t = c.chord.parent.tick;
+            if (c.staccato) inks.push({staffIdx: c.staffIdx, el: c.staccato, tick: t});
+            for (var j = 0; j < c.chord.articulations.length; j++) inks.push({staffIdx: c.staffIdx, el: c.chord.articulations[j], tick: t});
+        });
+        createdLines.forEach(function (c) {
+            if (c.kind !== "octave") return;
+            var segs = c.line.spannerSegments;
+            for (var k = 0; k < segs.length; k++) inks.push({staffIdx: c.staffIdx, el: segs[k], tick: c.startTick, span: true});
+        });
+        createdTies.forEach(function (t) {
+            var segs = t.spannerSegments;
+            for (var k = 0; k < segs.length; k++) inks.push({staffIdx: Math.floor(t.track / 4), el: segs[k], tick: t.spannerTick.ticks, span: true});
+        });
+        trills.forEach(function (h) {
+            var segs = h.spannerSegments;
+            for (var k = 0; k < segs.length; k++) segs[k].autoplace = false;
+        });
+        curScore.doLayout(frac(0), frac(-1));
+        for (var pass = 0; pass < 2; pass++) {
+            trills.forEach(function (h) {
+                var staffIdx = Math.floor(h.track / 4), a = h.spannerTick.ticks, e = a + h.spannerTicks.ticks;
+                var segs = h.spannerSegments;
+                for (var k = 0; k < segs.length; k++) {
+                    var lb = inkBox(segs[k]), top = null;
+                    inks.forEach(function (o) {
+                        if (o.staffIdx !== staffIdx || !o.el.visible) return;
+                        if (!o.span && (o.tick < a || o.tick > e)) return;
+                        var b = inkBox(o.el);
+                        if (b.r < lb.l || b.l > lb.r) return;
+                        if (Math.abs(b.t - lb.b) > 9) return;   // another system
+                        if (top === null || b.t < top) top = b.t;
+                    });
+                    if (top === null) continue;
+                    var delta = (top - gap) - lb.b;
+                    if (Math.abs(delta) < 0.01) continue;
+                    segs[k].offset = Qt.point(segs[k].offset.x, segs[k].offset.y + delta);
+                    if (pass === 0) moved++;
+                }
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.trillSegmentsPlaced = moved;
     }
 
     // Where a dynamic would touch the next staff's ink, add just that much space
@@ -835,6 +942,75 @@ MuseScore {
             curScore.doLayout(frac(0), frac(-1));
         }
         report.systemMarksRaised = raised;
+    }
+
+    // J05/J08: an underline runs from its first digit's ink to its last
+    // digit's ink. The fixed end offset overshoots where the last note sits
+    // close to the barline (dense 32nd/64th runs) and crosses it.
+    function fitUnderlines() {
+        var byTick = {};
+        inkTexts.forEach(function (c) {
+            if (c.kind !== "digit" && c.kind !== "rest" && c.kind !== "rhythm") return;
+            var k = c.key.split(":")[0] + "@" + c.el.parent.tick;
+            (byTick[k] = byTick[k] || []).push(c.el);
+        });
+        var fitted = 0;
+        for (var pass = 0; pass < 2; pass++) {
+            createdLines.forEach(function (c) {
+                if (c.kind !== "underline" || c.float) return;
+                var segs = c.line.spannerSegments;
+                if (segs.length !== 1) return;
+                var seg = segs[0], lb = inkBox(seg);
+                var first = byTick[c.staffIdx + "@" + c.startTick], last = byTick[c.staffIdx + "@" + (c.endTick - 1)] || byTick[c.staffIdx + "@" + c.endTick];
+                if (!first || !last) return;
+                var near = function (list) {   // same row as the line
+                    return list.filter(function (t) { var b = inkBox(t); return Math.abs(b.b - lb.t) < 2.2; });
+                };
+                first = near(first); last = near(last);
+                if (!first.length || !last.length) return;
+                var l = Math.min.apply(null, first.map(function (t) { return inkBox(t).l; }));
+                var r = Math.max.apply(null, last.map(function (t) { return inkBox(t).r; }));
+                var dl = (l - 0.05) - lb.l, dr = (r + 0.05) - lb.r;
+                if (Math.abs(dl) < 0.01 && Math.abs(dr) < 0.01) return;
+                seg.offset = Qt.point(seg.offset.x + dl, seg.offset.y);
+                seg.userOff2 = Qt.point(seg.userOff2.x + dr - dl, seg.userOff2.y);
+                if (pass === 0) fitted++;
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.underlinesFitted = fitted;
+    }
+
+    // J21: a tie's ends sit just above its digits. The fixed end offsets
+    // assume one digit; over a stack (chord on one harmonica) the arc would
+    // cut through the upper digits, so lift it above the stack's top.
+    function raiseTies() {
+        var tops = {};
+        inkTexts.forEach(function (c) {
+            if (c.kind !== "digit" && c.kind !== "dash") return;
+            var k = c.key.split(":")[0] + "@" + c.el.parent.tick;
+            var b = inkBox(c.el);
+            if (!(k in tops) || b.t < tops[k].t) tops[k] = b;
+        });
+        var raised = 0;
+        for (var pass = 0; pass < 2; pass++) {
+            createdTies.forEach(function (tie) {
+                var staffIdx = Math.floor(tie.track / 4);
+                var segs = tie.spannerSegments;
+                if (!segs.length) return;
+                var start = tops[staffIdx + "@" + tie.spannerTick.ticks];
+                if (!start) return;
+                var lb = inkBox(segs[0]);
+                if (Math.abs(lb.b - start.t) > 4) return;   // another system
+                var delta = (start.t - 0.15) - lb.b;
+                if (delta >= -0.01) return;
+                for (var k = 0; k < segs.length; k++)
+                    segs[k].offset = Qt.point(segs[k].offset.x, segs[k].offset.y + delta);
+                if (pass === 0) raised++;
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.tiesRaised = raised;
     }
 
     function centreArticulations() {

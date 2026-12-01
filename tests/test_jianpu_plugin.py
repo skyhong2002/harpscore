@@ -212,6 +212,15 @@ class CoreRules(unittest.TestCase):
         digits = sorted(i["y"] for i in q["items"] if i["kind"] == "digit")
         self.assertAlmostEqual(digits[0], -1.15 - 2 * 0.36)  # three dots in the gap
 
+    def test_four_note_stack_stays_compact(self):
+        # A chord on one harmonica: four digits at 0.6 around the centre.
+        p = self.plan([ev(0, 1920, "G5", chord=["C6", "E6", "G6"])])
+        digits = sorted(i["y"] for i in p["items"] if i["kind"] == "digit")
+        self.assertEqual(len(digits), 4)
+        self.assertAlmostEqual(digits[0] + digits[-1], 0, places=6)
+        self.assertLessEqual(digits[-1] - digits[0], 3 * 1.55 + 1e-6)
+        self.assertTrue(all(i["size"] == 12 * 0.6 for i in p["items"] if i["kind"] == "digit"))
+
     def test_chord_symbol_text_uses_real_accidentals(self):
         cases = {"G7": "G7", "F#dim7": "F\u266F\u00B07", "Bbm": "B\u266Dm", "C7b9": "C7\u266D9",
                  "Dsus4": "Dsus4", "<sym>x</sym>": "x", "": ""}
@@ -384,6 +393,10 @@ class PluginFiles(unittest.TestCase):
         # time instead of being skipped.
         self.assertIn("fl = floatAnchor(cursor, staffIdx, at);", text)
         self.assertIn("placeFloating();", text)
+        # J05/J21/J32: underlines fit their digits; hairpins, trills and ties
+        # are placed against the overlay.
+        for call in ("fitUnderlines();", "placeHairpins();", "placeTrills();", "raiseTies();"):
+            self.assertIn(call, text)
         self.assertIn('roles[curScore.nstaves - 1] === "chord"', text)
 
 

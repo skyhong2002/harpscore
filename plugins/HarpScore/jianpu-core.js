@@ -148,9 +148,14 @@ function planMeasure(measure, role, profile) {
         } else {
             voices = [null];
         }
-        var stacked = voices.length > 1, scale = stacked ? 0.75 : 1;
+        // J16: two pitches stack at 0.75 around the single-note centre;
+        // three or more (a chord on one harmonica) use 0.6 and a tighter
+        // step so the stack stays within the staff's own space.
+        var nv = voices.length, stacked = nv > 1, scale = !stacked ? 1 : nv === 2 ? 0.75 : 0.6;
+        var step = nv > 2 ? 1.55 : 2.3, low = (nv - 1) * step / 2;
         var prevDur = ei > 0 ? events[ei - 1].dur : 0;
         ev.stacked = stacked;
+        ev.stackBottom = stacked ? low : 0;
 
         // J16/J08b: octave dots that fall between stacked digits (the upper
         // digit's low dots, the lower digit's high dots) need room; open
@@ -167,7 +172,7 @@ function planMeasure(measure, role, profile) {
 
         voices.forEach(function (note, vi) {
             // Stacked digits straddle the single-note centre (J16).
-            var y = stacked ? 1.15 - 2.3 * vi - lift[vi] : 0;
+            var y = stacked ? low - step * vi - lift[vi] : 0;
             var glyph = "0", octv = 0;
             if (pitched) {
                 if (chord) {
@@ -230,14 +235,14 @@ function planMeasure(measure, role, profile) {
                 if (stacked && octv < 0 && vi > 0) {
                     // Upper digit's low dots: centred in the gap above the
                     // next digit down, not pushed down by the underlines.
-                    dotY = y + 1.28 + j * STACK_DOT_STEP;
+                    dotY = y + step / 2 + 0.13 + j * STACK_DOT_STEP;
                 } else if (stacked && octv > 0 && vi < voices.length - 1) {
                     // Lower digit's high dots: in the same gap, going up.
-                    dotY = y - 1.02 - j * STACK_DOT_STEP;
+                    dotY = y - step / 2 + 0.13 - j * STACK_DOT_STEP;
                 } else if (stacked && octv < 0 && level) {
                     // Bottom digit's low dots: below the stack's lowest
                     // underline with the single-note clearance (J08b).
-                    dotY = 2.35 + (level - 1) * 0.4 + 0.68 + j * STACK_DOT_STEP;
+                    dotY = low + 1.2 + (level - 1) * 0.4 + 0.68 + j * STACK_DOT_STEP;
                 }
                 items.push(text(t, "octaveDot", "•", ax + (OCTAVE_DOT_X[glyph] || 0.5) * scale,
                                 dotY, 5 * scale, {family: FONT_MARK}));
@@ -306,8 +311,9 @@ function planMeasure(measure, role, profile) {
             if (run.length) runs.push(run);
             runs.forEach(function (r) {
                 var a = r[0].tick, e = r.length > 1 ? r[r.length - 1].tick : a + 1;
-                var stackedRun = !chord && r.some(function (ev) { return ev.stacked; });
-                lines.push({start: a, end: e, level: lv, y: (stackedRun ? 2.35 : 1.32) + (lv - 1) * 0.4});
+                // Under a stack the line sits below its lowest digit.
+                var bottom = chord ? 0 : Math.max.apply(null, r.map(function (ev) { return ev.stackBottom || 0; }));
+                lines.push({start: a, end: e, level: lv, y: (bottom ? bottom + 1.2 : 1.32) + (lv - 1) * 0.4});
             });
         }
     }
