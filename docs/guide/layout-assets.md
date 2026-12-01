@@ -24,6 +24,8 @@ summary: 依編制與記譜方式查找樣式及聲部骨架。
 
 樣式用於套用排版設定；聲部骨架用於建立對應的樂器與譜表。兩者都不能取代來源核對、編曲與新曲的實際驗證。簡譜版由[簡譜轉換插件](../engraving/jianpu-plugin.md)從五線譜版產生，部距與字形由插件設定。
 
+[公開網站的下載頁](https://skyhong2002.github.io/harpscore/download/#templates)另提供二重奏、四重奏與五重奏的空白 `.mscz`。網站建置會把五線譜聲部骨架和對應的樣式包進每份模板，預設為 C 大調與 4/4 拍。下載後可在 MuseScore 開啟並另存，輸入音符後再用外掛套用和弦節奏或轉成簡譜。
+
 [簡譜字形樣板](../../layouts/summer/numbered-glyphs.xml)只供查考手工版的設定。原始資產的來源與雜湊見[來源紀錄](../../layouts/summer/provenance.json)，後續衍生組合仍須另查其製作與驗證範圍。
 
 選定資產後，依 [版式驗證](tryout.md) 在正常 MuseScore 視窗檢查參考與當次作品的代表段落，再推進全曲。

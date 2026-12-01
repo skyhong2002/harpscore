@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 import zipfile
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('package', ROOT/'scripts/package.py')
@@ -175,6 +176,32 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(any(n.startswith('pieces/entertainer/scores/') for n in z.namelist()))
             self.assertTrue(any(n.startswith('pieces/entertainer/events/') for n in z.namelist()))
             self.assertFalse(any('/build/' in n or '/source/' in n for n in z.namelist()))
+
+    def test_direct_ensemble_templates_are_blank_musescore_archives(self):
+        chromatic = "harmonica-c16c"
+        accompaniment = ["bass-harmonica", "concertina"]
+        cases = {
+            "duet": [chromatic] * 2,
+            "quartet": [chromatic] * 2 + accompaniment,
+            "quintet": [chromatic] * 3 + accompaniment,
+        }
+        with zipfile.ZipFile(self.target/'downloads/harpscore-musescore-templates.zip') as bundle:
+            for name, instruments in cases.items():
+                filename = f"templates/harpscore-{name}.mscz"
+                direct = self.target/'downloads'/filename
+                self.assertEqual(bundle.read(filename), direct.read_bytes())
+                with zipfile.ZipFile(direct) as scorefile:
+                    container = ET.fromstring(scorefile.read("META-INF/container.xml"))
+                    self.assertEqual({f.get("full-path") for f in container.findall("rootfiles/rootfile")},
+                                     {f"harpscore-{name}.mscx", "score_style.mss"})
+                    score = ET.fromstring(scorefile.read(f"harpscore-{name}.mscx")).find("Score")
+                    self.assertEqual([part.get("id") for part in score.findall("Part/Instrument")], instruments)
+                    self.assertEqual(len(score.findall("Staff/Measure/voice/Rest")), len(instruments) * 8)
+                    self.assertFalse(score.findall(".//Note"))
+                    self.assertNotIn("The Entertainer", ET.tostring(score, encoding="unicode"))
+                    if accompaniment[-1] in instruments:
+                        self.assertEqual(score.findall("Part/Staff/StaffType")[-1].findtext("lines"), "1")
+                        self.assertEqual(score.findall("Staff")[-2].findtext("Measure/voice/Clef/concertClefType"), "F8vb")
 
 
 if __name__ == '__main__':

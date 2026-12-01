@@ -1,0 +1,46 @@
+---
+import templates from '../../../layouts/ensemble-templates.json';
+import { url } from '../lib/site';
+
+interface Props { includePlugin?: boolean }
+const { includePlugin = false } = Astro.props;
+---
+<section class="template-section" id="templates" aria-labelledby="template-title">
+  <h2 id="template-title">{includePlugin ? '外掛與口琴重奏模板' : '口琴重奏模板'}</h2>
+  <p>下載 .mscz 後可直接用 MuseScore Studio 開啟。各模板已配好聲部，另存後即可開始輸入音符。</p>
+  {includePlugin && (
+    <div class="plugin-download">
+      <strong>HarpScore MuseScore 外掛</strong>
+      <div class="actions">
+        <a href={url('downloads/harpscore-musescore-plugin.zip')} download>下載 ZIP</a>
+        <a href={url('download/')}>安裝說明</a>
+      </div>
+    </div>
+  )}
+  <ul class="template-list">
+    {templates.map(({ id, title, parts }) => (
+      <li>
+        <a href={url(`downloads/templates/harpscore-${id}.mscz`)} download>
+          <strong>{title}</strong>
+          <span class="format">.mscz ↓</span>
+          <span class="parts">{parts}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  {!includePlugin && <p class="template-note">輸入音符後，可用 Ensemble 套用和弦口琴的斜線音頭與朝上音桿，再執行 Jianpu 轉成簡譜。</p>}
+</section>
+
+<style>
+  .template-section { padding-top: clamp(1.5rem, 4vw, 2.9rem); }
+  .template-section h2 { margin: 0; }
+  .template-section p { color: var(--muted); margin: .45rem 0 1.1rem; }
+  .plugin-download { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .45rem 1rem; background: var(--accent-soft); border-radius: var(--radius); padding: .85rem 1.1rem; margin-bottom: .85rem; }
+  .plugin-download a { font-size: .9rem; }
+  .template-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .85rem; margin: 0; padding: 0; }
+  .template-list a { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .3rem .75rem; padding: .85rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: white; text-decoration: none; }
+  .template-list a:hover { border-color: var(--accent); }
+  .parts { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
+  .format { font: .85rem var(--mono); white-space: nowrap; }
+  .template-section .template-note { font-size: .9rem; margin: .9rem 0 0; }
+</style>

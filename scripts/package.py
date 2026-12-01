@@ -1,8 +1,10 @@
 """Package the canonical handbook and portable skill (standard library only)."""
 import argparse
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
+from xml.etree import ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,13 +47,68 @@ def doc_manifest():
 
 def archive(path, files):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as target:
+    write_zip(path, files)
+
+
+def write_zip(output, files):
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
         for name, data in sorted(files.items()):
             item = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             item.compress_type = zipfile.ZIP_DEFLATED
             item.create_system = 3
             item.external_attr = 0o100644 << 16
             target.writestr(item, data)
+
+
+def ensemble_templates(kit):
+    templates = {}
+    for template in json.loads(kit["layouts/ensemble-templates.json"]):
+        layout = "layouts/summer/" + template["layout"]
+        stem = "harpscore-" + template["id"]
+        root = ET.fromstring(kit[layout + ".mscx"])
+        score = root.find("Score")
+        parts = score.findall("Part")
+        staves = score.findall("Staff")
+        frame = staves[0].find("VBox")
+        title = next(text for text in frame.findall("Text") if text.findtext("style") == "title")
+        for text in frame.findall("Text"):
+            if text is not title:
+                frame.remove(text)
+        title.find("text").text = template["title"]
+        frame.find("boxAutoSize").text = "1"
+        ET.SubElement(score, "metaTag", name="workTitle").text = template["title"]
+        for part, staff in zip(parts, staves):
+            part.find("Staff").set("id", staff.get("id"))
+            voice = staff.find("Measure/voice")
+            for tag in ("KeySig", "Tempo"):
+                mark = voice.find(tag)
+                if mark is not None:
+                    voice.remove(mark)
+            instrument = part.find("Instrument")
+            if instrument.get("id") == "bass-harmonica":
+                for tag in ("concertClefType", "transposingClefType"):
+                    voice.find(f"Clef/{tag}").text = "F8vb"
+                instrument.find("clef").text = "F8vb"
+            for bar in range(8):
+                if bar:
+                    voice = ET.SubElement(ET.SubElement(staff, "Measure"), "voice")
+                rest = ET.SubElement(voice, "Rest")
+                ET.SubElement(rest, "durationType").text = "measure"
+                ET.SubElement(rest, "duration").text = "4/4"
+
+        members = {
+            stem + ".mscx": ET.tostring(root, encoding="utf-8", xml_declaration=True),
+            "score_style.mss": kit[layout + ".mss"],
+        }
+        container = ET.Element("container")
+        rootfiles = ET.SubElement(container, "rootfiles")
+        for name in members:
+            ET.SubElement(rootfiles, "rootfile", {"full-path": name})
+        members["META-INF/container.xml"] = ET.tostring(container, encoding="utf-8", xml_declaration=True)
+        output = BytesIO()
+        write_zip(output, members)
+        templates[f"templates/{stem}.mscz"] = output.getvalue()
+    return templates
 
 
 def source_files(target):
@@ -81,8 +138,10 @@ def build(out=None):
         kit.update({p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files_in(folder)})
     canonical = ["SKILL.md", "AGENTS.md"] + [r["path"] for r in docs]
     canonical += [p.relative_to(ROOT).as_posix() for p in files_in("profiles")]
+    templates = ensemble_templates(kit)
     generated = {
         **kit,
+        **{"downloads/" + name: data for name, data in templates.items()},
         "llms.txt": ("# HarpScore " + kit["VERSION"].decode().strip() + "\n\n"
                      "MuseScore Jianpu conversion and engraving for harmonica, with an agent-readable arranging skill.\n\n"
                      "Agent entrypoint: SKILL.md\nContract: docs/guide/agent-contract.md\n"
@@ -104,10 +163,12 @@ def build(out=None):
                if Path(name).parent == Path("plugins/HarpScore") and Path(name).suffix in {".qml", ".js"}},
         },
         "harpscore-musescore-templates.zip": {
-            name: data for name, data in kit.items()
-            if name == "LICENSE" or name.startswith("layouts/") or
-            (name.startswith("pieces/") and (Path(name).parts[2] in {"scores", "events"} or
-                                              Path(name).parts[2:] in [("piece.json",), ("README.md",), ("verification.json",)]))},
+            **templates,
+            **{name: data for name, data in kit.items()
+               if name == "LICENSE" or name.startswith("layouts/") or
+               (name.startswith("pieces/") and (Path(name).parts[2] in {"scores", "events"} or
+                                                 Path(name).parts[2:] in [("piece.json",), ("README.md",), ("verification.json",)]))},
+        },
         "source.zip": source_files(target),
     }
     owned = set(generated) | {"downloads/" + name for name in downloads}

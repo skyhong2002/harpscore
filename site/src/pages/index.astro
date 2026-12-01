@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import EnsembleTemplates from '../components/EnsembleTemplates.astro';
 import { url } from '../lib/site';
 ---
 <Base>
@@ -10,7 +11,7 @@ import { url } from '../lib/site';
         <h1>把口琴五線譜<br />自動排成<em>簡譜</em>。</h1>
         <p class="lead">HarpScore 在 MuseScore 將口琴聲部轉成固定 C 簡譜，依譜面內容安排音符與記號的位置。</p>
         <div class="actions">
-          <a class="button" href={url('download/')}>下載外掛</a>
+          <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>下載外掛</a>
           <a class="button quiet" href={url('jianpu/')}>看譜面對照</a>
         </div>
       </div>
@@ -22,6 +23,7 @@ import { url } from '../lib/site';
       </figure>
     </div>
   </section>
+  <div class="wrap"><EnsembleTemplates includePlugin /></div>
 </Base>
 
 <style>

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import EnsembleTemplates from '../components/EnsembleTemplates.astro';
 import { docHref, REPO, url, VERSION } from '../lib/site';
 
 const downloads = [
@@ -30,6 +31,7 @@ const prompt = `請使用 HarpScore（${REPO}）。先讀 SKILL.md，依需求�
         <li><strong>轉換或補排</strong><p>執行 <code>HarpScore Jianpu: Convert / Rebuild</code>。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。</p></li>
       </ol>
     </section>
+    <EnsembleTemplates />
     <section class="resources" id="agent" aria-labelledby="agent-title">
       <h2 id="agent-title">給 AI agent 使用</h2>
       <div class="agent-grid">

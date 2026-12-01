@@ -1,0 +1,5 @@
+[
+  { "id": "duet", "layout": "Duet", "title": "口琴二重奏", "parts": "兩把半音階口琴" },
+  { "id": "quartet", "layout": "Quartet", "title": "口琴四重奏", "parts": "兩把半音階口琴、低音口琴、和弦口琴" },
+  { "id": "quintet", "layout": "Quintet", "title": "口琴五重奏", "parts": "三把半音階口琴、低音口琴、和弦口琴" }
+]
