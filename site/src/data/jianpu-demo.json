@@ -1,0 +1,26 @@
+{
+  "entertainer-staff-9-12.webp": {
+    "width": 752,
+    "height": 409,
+    "page": 1,
+    "sha256": "cfd1835ece3d8c19a8b8f53f1abe59c577fd3de320da99405b3d25450f018b31"
+  },
+  "entertainer-staff-33-36.webp": {
+    "width": 747,
+    "height": 409,
+    "page": 2,
+    "sha256": "c63fd6fda44e7053a38e737cfd1cba9753be59a534005882f759ec5fc55e0fbb"
+  },
+  "entertainer-numbered-9-12.webp": {
+    "width": 1152,
+    "height": 307,
+    "page": 1,
+    "sha256": "5307ea3f49e80436ae0963f8c7d6ae3bbaad872ddbadba140d06b2688746ca8d"
+  },
+  "entertainer-numbered-33-36.webp": {
+    "width": 1152,
+    "height": 282,
+    "page": 2,
+    "sha256": "25cefff01629eae23570d416dce6cfacc82737ac2a9628e141fccd4b377a561d"
+  }
+}

@@ -5,16 +5,16 @@ import { REPO, VERSION, url } from '../lib/site';
 interface Props {
   title?: string;
   description?: string;
-  current?: 'docs' | 'rules' | 'pieces' | 'brief';
+  current?: 'docs' | 'rules' | 'pieces' | 'brief' | 'download' | 'jianpu';
 }
 
-const { title, description = '給 AI agent 的口琴編曲與簡譜 skill：規則、偏好、MuseScore 範例與驗證流程。', current } = Astro.props;
-const fullTitle = title ? `${title} · HarpScore` : 'HarpScore · 給 AI agent 的口琴編譜 skill';
+const { title, description = '把口琴五線譜轉成固定 C 簡譜的 MuseScore 外掛。自動排版、同小節譜面對照、可編輯譜與 HarpScore 編曲 skill。', current } = Astro.props;
+const fullTitle = title ? `${title} · HarpScore` : 'HarpScore · MuseScore 口琴簡譜自動排版';
 const nav = [
-  { id: 'docs', href: url('docs/'), label: '手冊' },
-  { id: 'rules', href: url('rules/'), label: '規則索引' },
+  { id: 'jianpu', href: url('jianpu/'), label: '簡譜對照' },
   { id: 'pieces', href: url('pieces/'), label: '曲目展示' },
-  { id: 'brief', href: url('brief/'), label: '需求產生器' },
+  { id: 'docs', href: url('docs/'), label: '文件' },
+  { id: 'download', href: url('download/'), label: '下載' },
 ];
 ---
 <!doctype html>
@@ -40,7 +40,6 @@ const nav = [
           {nav.map((item) => (
             <a href={item.href} aria-current={item.id === current ? 'page' : undefined}>{item.label}</a>
           ))}
-          <a href={REPO} class="external">GitHub</a>
         </nav>
       </div>
     </header>
@@ -50,14 +49,14 @@ const nav = [
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <div>
-          <strong>HarpScore {VERSION}</strong>
-          <p>程式與原創文件採 MIT。樂曲與譜面圖片另見<a href={url('images/summer/NOTICE.md')}>範例來源</a>與<a href={url('images/arrangements/NOTICE.md')}>作品預覽說明</a>。獨立專案，非 MuseScore 官方網站。</p>
+          <strong>HarpScore <small>v{VERSION}</small></strong>
+          <p>口琴編曲、簡譜排版與驗證。程式和原創文件採 MIT。另見<a href={url('images/jianpu/NOTICE.md')}>首頁譜例來源</a>、<a href={url('images/summer/NOTICE.md')}>範例來源</a>與<a href={url('images/arrangements/NOTICE.md')}>作品預覽授權</a>。</p>
         </div>
         <ul>
-          <li><a href={url('SKILL.md')}>SKILL.md</a></li>
-          <li><a href={url('llms-full.txt')}>llms-full.txt</a></li>
-          <li><a href={url('downloads/harpscore-skill.zip')}>下載 skill</a></li>
-          <li><a href={url('downloads/source.zip')}>下載原始碼</a></li>
+          <li><a href={url('download/')}>外掛與 skill</a></li>
+          <li><a href={url('rules/')}>規則索引</a></li>
+          <li><a href={url('brief/')}>需求產生器</a></li>
+          <li><a href={REPO}>GitHub</a></li>
           <li><a href={url('docs/maintaining/')}>維護與發布</a></li>
           <li><a href={`${REPO}/blob/main/CONTRIBUTING.md`}>參與貢獻</a></li>
         </ul>

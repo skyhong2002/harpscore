@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.17"
+    version: "0.2.25"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,13 +24,23 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.17", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.25", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
+    property bool spacingOnly: false
+    property bool curvesOnly: false
+    property bool partSpacingOnly: false
+    property bool chordTypographyOnly: false
+    property bool octaveDotsOnly: false
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
 
     function isOverlay(el) {
         return el && String(el.color) === overlayColor;
+    }
+
+    function isStaccatoText(el) {
+        return el.type === Element.STAFF_TEXT && isOverlay(el)
+                && plainText(el.text) === "x" && Math.abs(el.fontSize - 8) < 0.08;
     }
 
     function frac(ticks) { return fractionFromTicks(ticks); }
@@ -304,6 +314,8 @@ MuseScore {
         t.placement = Placement.ABOVE;
         t.offset = Qt.point(item.x, item.y);
         t.color = overlayColor;
+        if (item.kind === "chordName" && /[♯♭]/.test(item.text))
+            t.text = Core.chordSymbolMarkup(item.text);
         return t;
     }
 
@@ -403,6 +415,141 @@ MuseScore {
     property var timeSigTexts: []
     property var numberedStaffSet: ({})
 
+    function measureWidthDemands() {
+        var columns = {}, numbered = {}, overlay = [];
+        function add(el, seg) {
+            if (!el || !el.visible) return;
+            var box = inkBox(el);
+            if (!(box.r > box.l)) return;
+            var barTick = seg.parent.tick.ticks;
+            var bar = columns[barTick] || (columns[barTick] = {});
+            var column = bar[seg.tick] || (bar[seg.tick] = {l: box.l, r: box.r});
+            column.l = Math.min(column.l, box.l);
+            column.r = Math.max(column.r, box.r);
+        }
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            for (var i = 0; i < seg.annotations.length; i++) {
+                var label = seg.annotations[i];
+                if (label.type !== Element.STAFF_TEXT || !isOverlay(label) || !label.visible) continue;
+                numbered[Math.floor(label.track / 4)] = true;
+                if (!/^\d+\/\d+/.test(plainText(label.text))) overlay.push({el: label, seg: seg});
+            }
+        }
+        if (!overlay.length) return null;
+        overlay.forEach(function (item) { add(item.el, item.seg); });
+        var nativeTracks = [];
+        for (var staff = 0; staff < curScore.nstaves; staff++) {
+            if (numbered[staff] || !curScore.staves[staff].show) continue;
+            for (var voice = 0; voice < 4; voice++) nativeTracks.push(staff * 4 + voice);
+        }
+        if (nativeTracks.length) {
+            for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+                if (seg.segmentType !== Segment.ChordRest) continue;
+                nativeTracks.forEach(function (track) {
+                    var item = seg.elementAt(track);
+                    if (!item || !item.visible) return;
+                    if (item.type === Element.REST) add(item, seg);
+                    if (item.type !== Element.CHORD) return;
+                    for (var n = 0; n < item.notes.length; n++) {
+                        add(item.notes[n], seg);
+                        add(item.notes[n].accidental, seg);
+                    }
+                });
+                for (var i = 0; i < seg.annotations.length; i++) {
+                    var mark = seg.annotations[i];
+                    if (mark.type === Element.HARMONY && !numbered[Math.floor(mark.track / 4)]) add(mark, seg);
+                }
+            }
+        }
+        var demands = {};
+        Object.keys(columns).forEach(function (tick) {
+            var bar = columns[tick];
+            // Reserve both barline margins, plus a gap for every column.
+            demands[tick] = Object.keys(bar).reduce(function (width, at) {
+                return width + bar[at].r - bar[at].l + 0.65;
+            }, 4);
+        });
+        return demands;
+    }
+
+    // J03a: estimate the printed width required by each bar. Parts that
+    // share a tick also share its horizontal column.
+    function balanceMeasureWidths() {
+        var tag = "jianpuAutoStretch", prior = curScore.metaTag(tag), saved = {};
+        try { saved = JSON.parse(prior || "{}") || {}; } catch (e) {}
+        for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
+            var old = saved[bar.tick.ticks];
+            if (old && Math.abs(bar.userStretch - old[1]) < 0.00005) bar.userStretch = old[0];
+        }
+        curScore.doLayout(frac(0), frac(-1));
+
+        var demands = measureWidthDemands();
+        if (!demands) {
+            report.measureWidthsAdjusted = 0;
+            return;
+        }
+
+        function systemKey(system) {
+            var first = system.firstMeasure, last = system.lastMeasure;
+            return first && last ? first.tick.ticks + ":" + last.tick.ticks : "";
+        }
+        function systemKeys() { return Array.prototype.map.call(curScore.systems, systemKey); }
+
+        var original = systemKeys(), changed = [];
+        for (var i = 0; i < curScore.systems.length; i++) {
+            var system = curScore.systems[i];
+            var end = system.lastMeasure;
+            if (!end) continue;
+            var bars = [];
+            for (var m = system.firstMeasure; m && m.tick.ticks <= end.tick.ticks; m = m.nextMeasure)
+                bars.push(m);
+            // The generated multimeasure-rest box has no numbered columns.
+            if (bars.some(function (m) { return m.isMMRestStart || !!m.mmRest; })) continue;
+            var specs = bars.map(function (m) {
+                return {ink: demands[m.tick.ticks], width: m.bbox.width, stretch: m.userStretch};
+            });
+            var stretches = Core.measureStretchPlan(specs), edits = [];
+            bars.forEach(function (m, index) {
+                var next = stretches[index], base = specs[index].stretch;
+                if (!(Math.abs(next - base) > 0.00005)) return;
+                m.userStretch = next;
+                edits.push({measure: m, base: base, next: next});
+            });
+            if (edits.length) changed.push({key: original[i], edits: edits});
+        }
+        function restore(row) {
+            row.edits.forEach(function (edit) { edit.measure.userStretch = edit.base; });
+        }
+        if (changed.length) {
+            curScore.doLayout(frac(0), frac(-1));
+            var keys = systemKeys();
+            if (keys.join("|") !== original.join("|")) {
+                changed = changed.filter(function (row) {
+                    if (keys.indexOf(row.key) >= 0) return true;
+                    restore(row);
+                    return false;
+                });
+                curScore.doLayout(frac(0), frac(-1));
+                if (systemKeys().join("|") !== original.join("|")) {
+                    changed.forEach(restore);
+                    changed = [];
+                    curScore.doLayout(frac(0), frac(-1));
+                }
+            }
+        }
+        // Keep the original stretch so a rebuild does not compound the
+        // allocation. Treat any subsequently changed stretch as the new base.
+        var applied = {}, count = 0;
+        changed.forEach(function (row) {
+            row.edits.forEach(function (edit) {
+                applied[edit.measure.tick.ticks] = [edit.base, edit.next];
+                count++;
+            });
+        });
+        if (count || prior) curScore.setMetaTag(tag, count ? JSON.stringify(applied) : "");
+        report.measureWidthsAdjusted = count;
+    }
+
     // Native spacing follows durations, so dense runs (32nd/64th notes,
     // septuplets) put 12 pt digits on top of each other. After layout, find
     // neighbours in the same row whose ink overlaps or nearly touches and
@@ -478,9 +625,29 @@ MuseScore {
         return bases;
     }
 
+    // An isolated last bar keeps its natural width. A complete phrase
+    // spanning several bars gets ordinary horizontal justification.
+    function justifyLongEnding() {
+        var systems = curScore.systems;
+        for (var i = systems.length - 1; i >= 0; i--) {
+            var first = systems[i].firstMeasure, last = systems[i].lastMeasure;
+            if (!first || !last) continue;
+            var count = 0;
+            for (var bar = first; bar && bar.tick.ticks <= last.tick.ticks; bar = bar.nextMeasure)
+                count++;
+            if (count >= 4) {
+                curScore.style.setValue("lastSystemFillLimit", 0.35);
+                curScore.doLayout(frac(0), frac(-1));
+            }
+            return;
+        }
+    }
+
     function finishLines() {
+        balanceMeasureWidths();
         spreadCrowdedText();
         curScore.doLayout(frac(0), frac(-1));
+        justifyLongEnding();
         placeFloating();
         var worst = 0, missing = 0, worstBy = {};
         // Correct twice (the first correction is rebased by the next
@@ -535,16 +702,19 @@ MuseScore {
             }
         });
         curScore.doLayout(frac(0), frac(-1));
-        raiseTies();
-        centreArticulations();
-        curScore.doLayout(frac(0), frac(-1));
-        raiseOctaveLines();
         fitUnderlines();
+        clearDigitUnderlines();
+        separateOctaveDots(false);
+        centreArticulations();
+        raiseOctaveLines();
         placeChordNames();
         placeDynamics();
         placeHairpins();
         placeTrills();
+        placeTimeSignatures();
         raiseSystemMarks();
+        separateNumberedStaves();
+        clearNumberedCurves(true);
         report.lineResidual = worst;
         report.lineResidualByKind = worstBy;
         if (missing) warn(missing + " lines had no digit anchor and kept their default height");
@@ -560,6 +730,219 @@ MuseScore {
         var tb = t.bbox;
         return {l: t.pagePos.x + tb.x, r: t.pagePos.x + tb.x + tb.width,
                 t: t.pagePos.y + tb.y, b: t.pagePos.y + tb.y + tb.height};
+    }
+
+    function numberedUnderlines(use) {
+        var spans = curScore.spanners;
+        for (var i = 0; i < spans.length; i++) {
+            var line = spans[i], start = line.startElement;
+            if (line.type !== Element.TEXTLINE || !line.visible || String(line.lineColor) !== overlayColor
+                    || line.beginText || !start || !start.parent || !start.parent.parent) continue;
+            var segments = line.spannerSegments;
+            if (segments.length !== 1) continue;
+            use(Math.floor(line.track / 4) + ":" + start.parent.parent.tick.ticks, segments[0]);
+        }
+    }
+
+    // Adjacent levels move together. Lowering only the line that touches
+    // a numeral could otherwise bring two rhythm lines together.
+    function clearDigitUnderlines() {
+        curScore.doLayout(frac(0), frac(-1));
+        var digits = {}, byBar = {}, shifted = 0, gap = 0.17;
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            for (var i = 0; i < seg.annotations.length; i++) {
+                var el = seg.annotations[i];
+                if (el.type !== Element.STAFF_TEXT || !el.visible || !isOverlay(el)
+                        || !/^[0-7]$/.test(plainText(el.text)) || Math.abs(el.fontSize - 7) < 0.08) continue;
+                var key = Math.floor(el.track / 4) + ":" + seg.parent.tick.ticks;
+                (digits[key] = digits[key] || []).push(inkBox(el));
+            }
+        }
+        numberedUnderlines(function (key, segment) {
+            if (!digits[key]) return;
+            var box = inkBox(segment), deficit = 0;
+            digits[key].forEach(function (digit) {
+                if (digit.r <= box.l || digit.l >= box.r) return;
+                if ((digit.t + digit.b) / 2 >= box.t) return;   // another voice below the line
+                deficit = Math.max(deficit, digit.b + gap - box.t);
+            });
+            (byBar[key] = byBar[key] || []).push({el: segment, box: box, deficit: deficit, used: false});
+        });
+        Object.keys(byBar).forEach(function (key) {
+            var lines = byBar[key];
+            lines.forEach(function (first) {
+                if (first.used) return;
+                var cluster = [first], extra = first.deficit;
+                first.used = true;
+                for (var i = 0; i < cluster.length; i++) {
+                    var a = cluster[i].box;
+                    lines.forEach(function (line) {
+                        var b = line.box;
+                        if (line.used || a.r <= b.l || b.r <= a.l || Math.abs(a.t - b.t) > 1.2) return;
+                        line.used = true;
+                        cluster.push(line);
+                        extra = Math.max(extra, line.deficit);
+                    });
+                }
+                if (extra < 0.01) return;
+                cluster.forEach(function (line) {
+                    line.el.offset = Qt.point(line.el.offset.x, line.el.offset.y + extra);
+                    shifted++;
+                });
+            });
+        });
+        if (shifted) curScore.doLayout(frac(0), frac(-1));
+        report.rhythmLinesSeparated = shifted;
+    }
+
+    function separateOctaveDots(updateExistingMarks) {
+        curScore.doLayout(frac(0), frac(-1));
+        var underlines = {}, changed = 0, inspected = 0, centred = 0, adjustedRows = [];
+        var gap = 0.24, dotGap = 0.16;
+        numberedUnderlines(function (key, segment) {
+            (underlines[key] = underlines[key] || []).push(inkBox(segment));
+        });
+
+        function move(el, x, y) {
+            if (Math.abs(x) < 0.005 && Math.abs(y) < 0.005) return false;
+            el.offset = Qt.point(el.offset.x + x, el.offset.y + y);
+            return true;
+        }
+        function middle(b) { return (b.t + b.b) / 2; }
+        function centre(b) { return (b.l + b.r) / 2; }
+        function overlap(a, b) { return a.l < b.r && a.r > b.l; }
+        function placeColumn(notes, dots, lines, accidentals) {
+            notes.sort(function (a, b) { return middle(a.box) - middle(b.box); });
+            // Keep the bottom digit aligned with its rhythm lines. Stack
+            // the other digits and their pitch dots on that same ink axis.
+            var axis = centre(notes[notes.length - 1].box);
+            var gaps = notes.map(function () { return []; });
+            gaps.push([]);
+            dots.forEach(function (dot) {
+                var i = 0;
+                while (i < notes.length && middle(dot.box) > middle(notes[i].box)) i++;
+                gaps[i].push(dot);
+            });
+            var shifts = notes.map(function () { return 0; });
+            function height(list) {
+                return list.reduce(function (sum, dot) { return sum + dot.box.b - dot.box.t; }, 0)
+                        + Math.max(0, list.length - 1) * dotGap;
+            }
+            for (var i = 1; i < notes.length; i++) {
+                if (!gaps[i].length) continue;
+                var needed = height(gaps[i]) + 2 * gap - (notes[i].box.t - notes[i - 1].box.b);
+                if (needed > 0.005)
+                    for (var k = 0; k < i; k++) shifts[k] -= needed;
+            }
+            accidentals.forEach(function (mark) {
+                var note = notes.findIndex(function (n) {
+                    var scale = n.el.fontSize / 12;
+                    return !n.grace && Math.abs(mark.offset.x - n.el.offset.x + 0.65) < 0.12
+                            && Math.abs(mark.offset.y - n.el.offset.y + 1.25 * scale) < 0.12;
+                });
+                if (note >= 0) move(mark, axis - centre(notes[note].box), shifts[note]);
+            });
+            notes.forEach(function (note, index) {
+                var dx = axis - centre(note.box);
+                move(note.el, dx, shifts[index]);
+                if (Math.abs(dx) >= 0.005) centred++;
+            });
+            gaps.forEach(function (list, index) {
+                if (!list.length) return;
+                list.sort(function (a, b) { return middle(a.box) - middle(b.box); });
+                var top;
+                if (index === 0) {
+                    top = notes[0].box.t + shifts[0] - gap - height(list);
+                } else if (index === notes.length) {
+                    var last = notes[index - 1];
+                    var bottom = last.box.b;
+                    if (!last.grace) lines.forEach(function (line) {
+                        var x = centre(last.box);
+                        if (line.l < x && line.r > x && line.t >= middle(last.box) && line.b < last.box.b + 2.5)
+                            bottom = Math.max(bottom, line.b);
+                    });
+                    top = bottom + gap;
+                } else {
+                    var a = notes[index - 1].box.b + shifts[index - 1];
+                    var b = notes[index].box.t + shifts[index];
+                    top = (a + b - height(list)) / 2;
+                }
+                list.forEach(function (dot) {
+                    if (move(dot.el, axis - centre(dot.box), top - dot.box.t)) changed++;
+                    inspected++;
+                    top += dot.box.b - dot.box.t + dotGap;
+                });
+            });
+        }
+
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            var rows = {};
+            for (var i = 0; i < seg.annotations.length; i++) {
+                var el = seg.annotations[i];
+                if (!el.visible) continue;
+                var label = el.type === Element.STAFF_TEXT && isOverlay(el) ? plainText(el.text) : "";
+                var isDigit = /^[1-7]$/.test(label);
+                if (!isDigit && !/^[•♭♯♮𝄪𝄫]$/u.test(label) && el.type !== Element.DYNAMIC) continue;
+                var staff = Math.floor(el.track / 4);
+                var row = rows[staff] || (rows[staff] = {notes: [], dots: [], accidentals: [], marks: []});
+                if (isDigit) row.notes.push({el: el, box: inkBox(el), label: label, grace: Math.abs(el.fontSize - 7) < 0.08});
+                else if (label === "•") row.dots.push(el);
+                else if (label && label !== "x") row.accidentals.push(el);
+                else row.marks.push(el);
+            }
+            Object.keys(rows).forEach(function (staff) {
+                var row = rows[staff];
+                if (!row.notes.length) return;
+                var columns = [];
+                row.notes.forEach(function (note) {
+                    var c = columns.find(function (column) {
+                        return column.grace === note.grace && Math.abs(column.x - centre(note.box)) < 0.7;
+                    });
+                    if (!c) {
+                        c = {x: centre(note.box), grace: note.grace, notes: [], dots: []};
+                        columns.push(c);
+                    }
+                    note.column = c;
+                    c.notes.push(note);
+                });
+                row.dots.forEach(function (dot) {
+                    var box = inkBox(dot), best = null, cost = Infinity;
+                    row.notes.forEach(function (note) {
+                        var scale = note.el.fontSize / 12;
+                        if (Math.abs(dot.fontSize - (note.grace ? 3.5 : 5 * scale)) > 0.08) return;
+                        var x = note.grace ? 0.25 : Core.OCTAVE_DOT_X[note.label] * scale;
+                        var error = Math.abs(dot.offset.x - note.el.offset.x - x);
+                        var distance = error * 4 + Math.abs(middle(box) - middle(note.box));
+                        if (error < 0.65 && distance < cost) { cost = distance; best = note; }
+                    });
+                    if (best) best.column.dots.push({el: dot, box: box});
+                });
+                var key = staff + ":" + seg.parent.tick.ticks, before = changed;
+                columns.forEach(function (c) {
+                    if (c.dots.length || c.notes.length > 1)
+                        placeColumn(c.notes, c.dots, underlines[key] || [], row.accidentals);
+                });
+                if (!updateExistingMarks || changed === before) return;
+                adjustedRows.push(row);
+            });
+        }
+        if (changed || centred) curScore.doLayout(frac(0), frac(-1));
+        var movedMarks = 0;
+        adjustedRows.forEach(function (row) {
+            var dots = row.dots.map(inkBox);
+            row.marks.forEach(function (mark) {
+                var box = inkBox(mark), dy = 0;
+                dots.forEach(function (dot) {
+                    if (!overlap(box, dot) || box.t > dot.b + gap || box.b < dot.t - gap) return;
+                    dy = Math.max(dy, dot.b + gap - box.t);
+                });
+                if (move(mark, 0, dy)) movedMarks++;
+            });
+        });
+        if (movedMarks) curScore.doLayout(frac(0), frac(-1));
+        report.octaveDotsChecked = inspected;
+        report.octaveDotsMoved = changed;
+        report.stackedDigitsCentred = centred;
     }
 
     function besideChordName(d, names, inks) {
@@ -583,6 +966,7 @@ MuseScore {
         // Left stays inside the bar: never across its opening barline.
         var left = best.l - gap - w, barline = d.measure.pagePos.x + 0.3;
         var target = left >= barline && free(left) ? left : best.r + gap;
+        if (!free(target)) return false;
         el.offset = Qt.point(el.offset.x + target - box.l, el.offset.y + dy);
         return true;
     }
@@ -644,7 +1028,6 @@ MuseScore {
                 if (d.chord && names[d.key]) {
                     var row = (byKey[d.key] || []).concat(d.prevKey ? byKey[d.prevKey] || [] : []);
                     if (besideChordName(d, names[d.key], row)) {
-                        d.beside = true;
                         if (pass === 0) beside++;
                         return;
                     }
@@ -654,10 +1037,9 @@ MuseScore {
                 var lowest = null;
                 (byKey[d.key] || []).forEach(function (t) {
                     var tb = t.bbox, tl = t.pagePos.x + tb.x;
-                    if (!t.visible || tl > right || tl + tb.width < left) return;
+                    var sameBeat = t.type === Element.STAFF_TEXT && t.parent.tick === el.parent.tick;
+                    if (!t.visible || (!sameBeat && (tl > right || tl + tb.width < left))) return;
                     var bottom = t.pagePos.y + tb.y + tb.height;
-                    // Only this system: ink far above or below is another one.
-                    if (Math.abs(bottom - (el.pagePos.y + b.y)) > 8) return;
                     if (lowest === null || bottom > lowest) lowest = bottom;
                 });
                 if (lowest === null) { if (pass === 0) alone++; return; }
@@ -670,7 +1052,7 @@ MuseScore {
         report.dynamicsPlaced = placed;
         report.dynamicsWithoutInk = alone;
         report.dynamicsBesideChordNames = beside;
-        makeRoomForDynamics(byKey);
+
     }
 
     // Hairpins (J32): MuseScore places them for the hidden five-line staff,
@@ -774,31 +1156,88 @@ MuseScore {
         report.trillSegmentsPlaced = moved;
     }
 
-    // Where a dynamic would touch the next staff's ink, add just that much space
-    // above the next staff; other staves keep the compact distance (J10, J32).
-    function makeRoomForDynamics(byKey) {
-        var need = {};
-        numberedDynamics.forEach(function (d) {
-            if (d.beside) return;
-            var el = d.el, b = el.bbox, parts = d.key.split(":");
-            var below = Number(parts[0]) + 1;
-            if (below >= curScore.nstaves) return;
-            var left = el.pagePos.x + b.x, right = left + b.width, bottom = el.pagePos.y + b.y + b.height;
-            (byKey[below + ":" + parts[1]] || []).forEach(function (t) {
-                var tb = t.bbox, tl = t.pagePos.x + tb.x, top = t.pagePos.y + tb.y;
-                if (!t.visible || tl > right + 0.2 || tl + tb.width < left - 0.2) return;
-                if (top < bottom - 8 || top > bottom + 4) return;   // another system
-                var overlap = bottom + 0.3 - top;
-                if (overlap > 0 && overlap > (need[below] || 0)) need[below] = overlap;
-            });
-        });
-        report.extraStaffSpace = {};
-        for (var k in need) {
-            var add = Math.ceil(need[k] * 10) / 10;
-            curScore.staves[Number(k)].staffUserdist = add;
-            report.extraStaffSpace[Number(k) + 1] = add;
-        }
+    // Measure actual ink on each rendered system. An up spacer belongs to
+    // the lower staff on that system only, so dense passages do not expand
+    // the corresponding staff gap throughout the piece.
+    function separateNumberedStaves() {
         curScore.doLayout(frac(0), frac(-1));
+        var systems = Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
+        var boxes = systems.map(function () { return {}; });
+        var ends = systems.map(function (system) {
+            var last = system.lastMeasure;
+            return last.tick.ticks + last.ticks.ticks;
+        });
+        function systemAt(tick) {
+            var lo = 0, hi = systems.length;
+            while (lo < hi) {
+                var mid = Math.floor((lo + hi) / 2);
+                if (ends[mid] <= tick)
+                    lo = mid + 1;
+                else hi = mid;
+            }
+            return lo;
+        }
+        function add(index, staff, el) {
+            if (!boxes[index] || !numberedStaffSet[staff] || !el || !el.visible) return;
+            var box = inkBox(el);
+            if (box.r > box.l && box.b > box.t)
+                (boxes[index][staff] = boxes[index][staff] || []).push(box);
+        }
+        inkTexts.forEach(function (c) {
+            add(systemAt(c.el.parent.tick), Number(c.key.split(":")[0]), c.el);
+        });
+        numberedDynamics.forEach(function (d) {
+            add(systemAt(d.el.parent.tick), Number(d.key.split(":")[0]), d.el);
+        });
+        numberedChords.forEach(function (c) {
+            var index = systemAt(c.chord.parent.tick);
+            add(index, c.staffIdx, c.staccato);
+            for (var i = 0; i < c.chord.articulations.length; i++) add(index, c.staffIdx, c.chord.articulations[i]);
+        });
+        var lines = createdLines.map(function (c) { return c.line; }).concat(createdTies);
+        for (var i = 0; i < curScore.spanners.length; i++) {
+            var line = curScore.spanners[i];
+            if (line.type === Element.HAIRPIN || line.type === Element.TRILL || line.type === Element.SLUR) lines.push(line);
+        }
+        lines.forEach(function (line) {
+            var index = systemAt(line.spannerTick.ticks), staff = Math.floor(line.track / 4);
+            var segments = line.spannerSegments;
+            for (var i = 0; i < segments.length; i++) add(index + i, staff, segments[i]);
+        });
+        var inserted = 0, cursor = curScore.newCursor();
+        systems.forEach(function (system, index) {
+            for (var staff = 1; staff < curScore.nstaves; staff++) {
+                var upper = boxes[index][staff - 1], lower = boxes[index][staff];
+                if (!upper || !lower) continue;
+                var extra = 0;
+                upper.forEach(function (a) {
+                    lower.forEach(function (b) {
+                        if (b.r + 0.15 < a.l || b.l - 0.15 > a.r) return;
+                        extra = Math.max(extra, a.b + 0.6 - b.t);
+                    });
+                });
+                if (extra < 0.1) continue;
+                if (widenNumberedStaffGap(system, staff, extra, cursor)) inserted++;
+            }
+        });
+        report.systemStaffGapsAdjusted = inserted;
+        if (inserted) curScore.doLayout(frac(0), frac(-1));
+    }
+
+    function widenNumberedStaffGap(system, staff, extra, cursor) {
+        var measure = system.firstMeasure;
+        var spacer = measure.vspacerUp(staff);
+        if (!spacer) {
+            cursor.staffIdx = staff;
+            cursor.voice = 0;
+            cursor.rewindToTick(measure.tick.ticks);
+            if (!cursor.segment || cursor.tick !== measure.tick.ticks) return false;
+            spacer = newElement(Element.SPACER);
+            cursor.add(spacer);
+        }
+        var gap = system.bbox(staff).y - system.bbox(staff - 1).y;
+        spacer.space = Math.max(spacer.space, gap + Math.ceil(extra * 10) / 10);
+        return spacer;
     }
 
     // J08a: staccato, accent and similar marks centred over their digit,
@@ -809,33 +1248,38 @@ MuseScore {
     // the first segment's ink against everything under it on that staff
     // and raise the whole line where they would touch.
     function raiseOctaveLines() {
-        var gap = 0.3, raised = 0;
-        var tops = [];
+        var gap = 0.4, raised = 0, tops = {};
+        var systems = Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
+        var starts = systems.map(function (s) { return s.firstMeasure.tick.ticks; });
+        function add(staff, el, tick) {
+            if (el && el.visible) (tops[staff] = tops[staff] || []).push({el: el, tick: tick});
+        }
         numberedChords.forEach(function (c) {
-            var els = [];
-            if (c.staccato) els.push(c.staccato);
-            for (var j = 0; j < c.chord.articulations.length; j++)
-                if (c.chord.articulations[j].visible) els.push(c.chord.articulations[j]);
-            els.forEach(function (e) { tops.push({staffIdx: c.staffIdx, el: e}); });
+            var tick = c.chord.parent.tick;
+            add(c.staffIdx, c.staccato, tick);
+            for (var i = 0; i < c.chord.articulations.length; i++) add(c.staffIdx, c.chord.articulations[i], tick);
         });
         inkTexts.forEach(function (c) {
-            if (c.kind !== "chordName") tops.push({staffIdx: Number(c.key.split(":")[0]), el: c.el});
+            if (c.kind !== "chordName") add(Number(c.key.split(":")[0]), c.el, c.el.parent.tick);
         });
         for (var pass = 0; pass < 2; pass++) {
             createdLines.forEach(function (c) {
                 if (c.kind !== "octave") return;
+                var first = starts.findIndex(function (tick) { return tick > c.startTick; });
+                first = first < 0 ? starts.length - 1 : first - 1;
                 var segs = c.line.spannerSegments;
                 for (var i = 0; i < segs.length; i++) {
-                    var lb = inkBox(segs[i]), lowest = null;
-                    tops.forEach(function (t) {
-                        if (t.staffIdx !== c.staffIdx || !t.el.visible) return;
-                        var b = inkBox(t.el);
-                        if (b.r < lb.l || b.l > lb.r) return;
-                        if (b.b < lb.t || b.t > lb.b + 4) return;   // above it, or another system
-                        if (lowest === null || b.t < lowest) lowest = b.t;
+                    var lower = Math.max(c.startTick, starts[first + i]);
+                    var upper = Math.min(c.endTick, starts[first + i + 1] || Infinity);
+                    var lb = inkBox(segs[i]), top = null;
+                    (tops[c.staffIdx] || []).forEach(function (item) {
+                        if (item.tick < lower || item.tick >= upper) return;
+                        var b = inkBox(item.el);
+                        if (item.tick !== lower && (b.r < lb.l || b.l > lb.r)) return;
+                        if (top === null || b.t < top) top = b.t;
                     });
-                    if (lowest === null) continue;
-                    var delta = (lowest - gap) - lb.b;
+                    if (top === null) continue;
+                    var delta = top - gap - lb.b;
                     if (delta >= -0.005) continue;
                     segs[i].offset = Qt.point(segs[i].offset.x, segs[i].offset.y + delta);
                     if (pass === 0) raised++;
@@ -844,6 +1288,28 @@ MuseScore {
             curScore.doLayout(frac(0), frac(-1));
         }
         report.octaveLinesRaised = raised;
+    }
+
+    function placeTimeSignatures() {
+        var byBar = {};
+        inkTexts.forEach(function (item) {
+            (byBar[item.key] = byBar[item.key] || []).push(item.el);
+        });
+        timeSigTexts.forEach(function (item) {
+            var el = item.el, bar = el.parent.parent;
+            var box = inkBox(el), top = box.b;
+            var parts = (byBar[item.staffIdx + ":" + bar.tick.ticks] || []).slice();
+            var prev = bar.prevMeasure;
+            if (prev && prev.pagePos.x < bar.pagePos.x)
+                parts = parts.concat(byBar[item.staffIdx + ":" + prev.tick.ticks] || []);
+            parts.forEach(function (other) {
+                var ink = inkBox(other);
+                if (ink.l < box.r + 0.25 && ink.r > box.l - 0.25 && ink.t < box.b + 0.25)
+                    top = Math.min(top, ink.t - 0.25);
+            });
+            if (top < box.b) el.offset = Qt.point(el.offset.x, el.offset.y + top - box.b);
+        });
+        curScore.doLayout(frac(0), frac(-1));
     }
 
     // Tempo and rehearsal marks above a numbered staff (J14): let MuseScore
@@ -885,7 +1351,7 @@ MuseScore {
             return m ? m.tick.ticks : 0;
         };
         inkTexts.forEach(function (c) { obstacles.push({key: c.key, el: c.el}); });
-        timeSigTexts.forEach(function (c) { obstacles.push({key: c.staffIdx + ":0", el: c.el}); });
+        timeSigTexts.forEach(function (c) { obstacles.push({key: c.staffIdx + ":" + c.el.parent.parent.tick.ticks, el: c.el}); });
         numberedChords.forEach(function (c) {
             var key = c.staffIdx + ":" + barOf(c.chord.parent.tick);
             if (c.staccato) obstacles.push({key: key, el: c.staccato});
@@ -981,77 +1447,443 @@ MuseScore {
         report.underlinesFitted = fitted;
     }
 
-    // J21: a tie's ends sit just above its digits. The fixed end offsets
-    // assume one digit; over a stack (chord on one harmonica) the arc would
-    // cut through the upper digits, so lift it above the stack's top.
-    function raiseTies() {
-        var tops = {};
-        inkTexts.forEach(function (c) {
-            if (c.kind !== "digit" && c.kind !== "dash") return;
-            var k = c.key.split(":")[0] + "@" + c.el.parent.tick;
-            var b = inkBox(c.el);
-            if (!(k in tops) || b.t < tops[k].t) tops[k] = b;
+    // J21/J27: native ties and phrasing slurs still see the hidden
+    // noteheads during MuseScore's layout. Check the visible numbered ink
+    // across each rendered segment, including both ends and continuations.
+    function clearNumberedCurves(reserveStackSpace, adjustedArticulations) {
+        curScore.doLayout(frac(0), frac(-1));
+        var openingLast = openingPageEnd(), pageCount = curScore.pages.length;
+        var originalPages = reserveStackSpace ? numberedPageEnds() : [];
+        var systems = Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
+        var ends = systems.map(function (s) {
+            return s.lastMeasure.tick.ticks + s.lastMeasure.ticks.ticks;
         });
-        var raised = 0;
-        for (var pass = 0; pass < 2; pass++) {
-            createdTies.forEach(function (tie) {
-                var staffIdx = Math.floor(tie.track / 4);
-                var segs = tie.spannerSegments;
-                if (!segs.length) return;
-                var start = tops[staffIdx + "@" + tie.spannerTick.ticks];
-                if (!start) return;
-                var lb = inkBox(segs[0]);
-                if (Math.abs(lb.b - start.t) > 4) return;   // another system
-                var delta = (start.t - 0.15) - lb.b;
-                if (delta >= -0.01) return;
-                for (var k = 0; k < segs.length; k++)
-                    segs[k].offset = Qt.point(segs[k].offset.x, segs[k].offset.y + delta);
-                if (pass === 0) raised++;
+        var glyphs = systems.map(function () { return {}; });
+        var above = systems.map(function () { return {}; });
+        var parts = systems.map(function () { return {}; });
+        var stacks = systems.map(function () { return {}; });
+        var noteMarks = systems.map(function () { return {}; });
+        var numbered = {}, ties = [], curves = [];
+        function systemAt(tick) {
+            var lo = 0, hi = ends.length;
+            while (lo < hi) {
+                var mid = Math.floor((lo + hi) / 2);
+                if (ends[mid] <= tick) lo = mid + 1;
+                else hi = mid;
+            }
+            return lo;
+        }
+        function add(row, staff, el) {
+            if (!el.visible || !row) return;
+            (row[staff] = row[staff] || []).push(el);
+        }
+        function crosses(a, b, margin) {
+            return a.l < b.r && a.r > b.l && a.t < b.b + margin && a.b > b.t - margin;
+        }
+        function eachSegment(line, apply) {
+            var first = systemAt(line.spannerTick.ticks), staff = Math.floor(line.track / 4);
+            var segments = line.spannerSegments;
+            for (var j = 0; j < segments.length && first + j < systems.length; j++) {
+                if (segments[j].visible) apply(segments[j], first + j, staff, j);
+            }
+        }
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            var index = systemAt(seg.tick), row = glyphs[index];
+            var digits = {};
+            for (var j = 0; j < seg.annotations.length; j++) {
+                var el = seg.annotations[j];
+                var staff = Math.floor(el.track / 4);
+                if (el.type === Element.DYNAMIC) add(parts[index], staff, el);
+                if (el.type === Element.TEMPO_TEXT || el.type === Element.REHEARSAL_MARK
+                        || el.type === Element.SYSTEM_TEXT || (el.type === Element.STAFF_TEXT && !isOverlay(el)))
+                    add(above[index], staff, el);
+                if (el.type !== Element.STAFF_TEXT || !el.visible || !isOverlay(el)) continue;
+                if (/^\d+\/\d+/.test(plainText(el.text))) {
+                    add(above[index], staff, el);
+                    continue;
+                }
+                numbered[staff] = true;
+                add(row, staff, el);
+                if (adjustedArticulations && plainText(el.text) === "•") add(noteMarks[index], staff, el);
+                // A stack prints separately centred digits (or tied dashes)
+                // at the same beat. Grace notes sit to the left of the column.
+                if (reserveStackSpace && row && /^[1-7–·]$/.test(plainText(el.text))) {
+                    var column = digits[staff] || (digits[staff] = []);
+                    var pos = el.offset;
+                    if (column.some(function (other) {
+                        return Math.abs(pos.x - other.x) < 0.2 && Math.abs(pos.y - other.y) >= 0.75;
+                    })) stacks[index][staff] = true;
+                    column.push(pos);
+                }
+            }
+            if (seg.segmentType !== Segment.ChordRest) continue;
+            for (var track = 0; track < curScore.ntracks; track++) {
+                var chord = seg.elementAt(track);
+                if (!chord || chord.type !== Element.CHORD) continue;
+                var staff = Math.floor(track / 4);
+                for (var j = 0; j < chord.articulations.length; j++)
+                    add(row, staff, chord.articulations[j]);
+                for (var n = 0; n < chord.notes.length; n++) {
+                    var note = chord.notes[n];
+                    if (note.tieForward && note.tieForward.visible) ties.push(note.tieForward);
+                }
+            }
+        }
+        if (adjustedArticulations) adjustedArticulations.forEach(function (mark) {
+            add(noteMarks[systemAt(mark.tick)], mark.staff, mark.el);
+        });
+        var spanners = curScore.spanners;
+        var changedDirection = false;
+        for (var i = 0; i < spanners.length; i++) {
+            var line = spanners[i], staff = Math.floor(line.track / 4);
+            if (!line.visible || !numbered[staff]) continue;
+            if (line.type === Element.SLUR) {
+                if (line.spannerTrack2 >= 0 && Math.floor(line.spannerTrack2 / 4) !== staff) continue;
+                if (line.slurDirection !== Direction.UP) {
+                    line.slurDirection = Direction.UP;
+                    changedDirection = true;
+                }
+                curves.push(line);
+            } else if (line.type === Element.TEXTLINE || line.type === Element.HAIRPIN || line.type === Element.TRILL) {
+                var topLine = line.type === Element.TRILL
+                        || (line.type === Element.TEXTLINE && plainText(line.beginText).indexOf("⑧") >= 0);
+                eachSegment(line, function (segment, index, staff) {
+                    add(topLine ? above[index] : parts[index], staff, segment);
+                });
+            }
+        }
+        curves = curves.concat(ties).filter(function (line) {
+            var staff = Math.floor(line.track / 4);
+            return numbered[staff] && (line.spannerTrack2 < 0 || Math.floor(line.spannerTrack2 / 4) === staff);
+        });
+        if (changedDirection) curScore.doLayout(frac(0), frac(-1));
+        var raised = {}, checked = 0, gap = 0.32, residual = 0;
+        for (var pass = 0; pass < 4; pass++) {
+            var moved = false;
+            residual = 0;
+            checked = 0;
+            curves.forEach(function (line, index) {
+                eachSegment(line, function (segment, systemIndex, staff, j) {
+                    var box = inkBox(segment), top = Infinity;
+                    if (!(box.r > box.l)) return;
+                    (glyphs[systemIndex][staff] || []).forEach(function (el) {
+                        var ink = inkBox(el);
+                        if (ink.r <= box.l || ink.l >= box.r || !(ink.b > ink.t)) return;
+                        if (ink.t < top) top = ink.t;
+                    });
+                    if (!isFinite(top)) return;
+                    checked++;
+                    var delta = box.b + gap - top;
+                    residual = Math.max(residual, delta);
+                    if (pass === 3 || delta < 0.02) return;
+                    segment.offset = Qt.point(segment.offset.x, segment.offset.y - delta);
+                    raised[index + ":" + j] = line.type === Element.SLUR ? "slur" : "tie";
+                    moved = true;
+                });
             });
+            if (!moved) break;
             curScore.doLayout(frac(0), frac(-1));
         }
-        report.tiesRaised = raised;
+        var types = Object.keys(raised).map(function (key) { return raised[key]; });
+        report.slurSegmentsRaised = types.filter(function (type) { return type === "slur"; }).length;
+        report.tieSegmentsRaised = types.filter(function (type) { return type === "tie"; }).length;
+        report.curveSegmentsChecked = checked;
+        report.curveClearanceResidual = residual;
+        if (residual > 0.05) warn("Curve clearance residual " + residual.toFixed(3) + " sp");
+
+        // Stack the local octave and meter marks above the arc where their
+        // boxes actually meet. Include these marks when checking the space
+        // to the preceding numbered staff.
+        var occupied = systems.map(function () { return {}; });
+        curves.forEach(function (line) {
+            eachSegment(line, function (segment, index, staff) {
+                add(occupied[index], staff, segment);
+            });
+        });
+        var lifted = 0;
+        above.forEach(function (row, index) {
+            Object.keys(row).forEach(function (staff) {
+                var area = (occupied[index][staff] || []).concat(noteMarks[index][staff] || []);
+                if (!area.length) return;
+                // A tempo mark or rehearsal mark must also clear a meter
+                // or octave line that was lifted in front of it.
+                row[staff].sort(function (a, b) {
+                    function priority(el) {
+                        return el.type === Element.TEXTLINE_SEGMENT || isOverlay(el) ? 0 : 1;
+                    }
+                    return priority(a) - priority(b);
+                });
+                var boxes = area.map(inkBox);
+                row[staff].forEach(function (el) {
+                    var box = inkBox(el), top = box.b;
+                    boxes.forEach(function (other) {
+                        if (crosses(box, other, gap)) top = Math.min(top, other.t - gap);
+                    });
+                    if (top >= box.b - 0.02) return;
+                    var dy = top - box.b;
+                    el.offset = Qt.point(el.offset.x, el.offset.y + dy);
+                    boxes.push({l: box.l, r: box.r, t: box.t + dy, b: top});
+                    add(occupied[index], staff, el);
+                    lifted++;
+                });
+            });
+        });
+        if (lifted) curScore.doLayout(frac(0), frac(-1));
+        var cursor = curScore.newCursor(), widened = 0, stackGaps = [];
+        // Layout can replace the system wrappers after a page is rebuilt.
+        var laidOut = Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
+        laidOut.forEach(function (system) {
+            var index = systemAt(system.firstMeasure.tick.ticks);
+            for (var staff = 1; staff < curScore.nstaves; staff++) {
+                if (!numbered[staff] || !numbered[staff - 1]) continue;
+                var aroundStack = stacks[index][staff] || stacks[index][staff - 1];
+                var lower = occupied[index][staff] || [];
+                var upper = (glyphs[index][staff - 1] || []).concat(parts[index][staff - 1] || [], occupied[index][staff - 1] || []);
+                var extra = 0;
+                lower.forEach(function (item) {
+                    var box = inkBox(item);
+                    upper.forEach(function (el) {
+                        var ink = inkBox(el);
+                        if (crosses(ink, box, gap)) extra = Math.max(extra, ink.b + gap - box.t);
+                    });
+                });
+                if (adjustedArticulations) {
+                    var upperMarks = noteMarks[index][staff - 1] || [];
+                    var lowerMarks = noteMarks[index][staff] || [];
+                    lowerMarks.forEach(function (item) {
+                        var box = inkBox(item);
+                        upper.forEach(function (el) {
+                            var ink = inkBox(el);
+                            if (crosses(ink, box, gap)) extra = Math.max(extra, ink.b + gap - box.t);
+                        });
+                    });
+                    var lowerInk = (glyphs[index][staff] || []).concat(above[index][staff] || [], lower).map(inkBox);
+                    upperMarks.forEach(function (item) {
+                        var box = inkBox(item);
+                        lowerInk.forEach(function (ink) {
+                            if (crosses(box, ink, gap)) extra = Math.max(extra, box.b + gap - ink.t);
+                        });
+                    });
+                }
+                var stackExtra = 0;
+                if (aroundStack) {
+                    // Reserve a little more between parts where ink faces
+                    // the stacked row, using a minimum so reruns don't add space.
+                    var allLower = lower.concat(glyphs[index][staff] || [], above[index][staff] || []);
+                    var allUpper = upper.concat(above[index][staff - 1] || []);
+                    var upperInk = allUpper.map(inkBox);
+                    allLower.forEach(function (el) {
+                        var box = inkBox(el);
+                        upperInk.forEach(function (ink) {
+                            if (ink.r <= box.l || ink.l >= box.r || ink.b <= ink.t || box.b <= box.t) return;
+                            stackExtra = Math.max(stackExtra, ink.b + 1.05 - box.t);
+                        });
+                    });
+                }
+                if (Math.max(extra, stackExtra) < 0.08) continue;
+                var previous = system.firstMeasure.vspacerUp(staff);
+                var gapBefore = system.bbox(staff).y - system.bbox(staff - 1).y;
+                var oldSpace = previous ? previous.space : 0;
+                var spacer = widenNumberedStaffGap(system, staff, Math.max(extra, stackExtra), cursor);
+                if (!spacer) continue;
+                if (stackExtra > extra) {
+                    var required = extra >= 0.08 ? gapBefore + Math.ceil(extra * 10) / 10 : oldSpace;
+                    stackGaps.push({spacer: spacer, tick: system.firstMeasure.tick.ticks,
+                                    base: Math.max(oldSpace, required)});
+                } else {
+                    widened++;
+                }
+            }
+        });
+        if (widened || stackGaps.length) curScore.doLayout(frac(0), frac(-1));
+        report.curveNeighborMarksRaised = lifted;
+        report.curveStaffGapsWidened = widened;
+        if (pageCount < curScore.pages.length && openingLast > openingPageEnd())
+            keepOpeningPage(openingLast, pageCount);
+        report.stackedStaffGapsWidened = fitStackPadding(originalPages, stackGaps);
     }
 
-    function centreArticulations() {
-        // Turning autoplace off changes an articulation's base (a hidden
-        // staccato no longer stacks it), so measure and correct twice.
-        for (var pass = 0; pass < 2; pass++) {
-            centreArticulationsOnce(pass);
+    function numberedPageEnds() {
+        return Array.prototype.map.call(curScore.pages, function (page) {
+            for (var i = page.systems.length - 1; i >= 0; i--) {
+                var last = page.systems[i].lastMeasure;
+                if (last) return last.tick.ticks;
+            }
+            return -1;
+        });
+    }
+
+    // Reclaim a little inter-system space when newly cleared note marks
+    // displace a system. Keep the change only if all page breaks are restored.
+    function keepArticulationPagination(originalPages) {
+        if (curScore.pages.length <= originalPages.length) return;
+        var style = curScore.style, minimum = Number(style.value("minSystemDistance"));
+        for (var step = 1; step <= 5; step++) {
+            var candidate = minimum - step / 10;
+            if (candidate < 4) break;
+            style.setValue("minSystemDistance", candidate);
             curScore.doLayout(frac(0), frac(-1));
+            var actual = numberedPageEnds();
+            if (actual.length === originalPages.length && actual.every(function (end, i) {
+                return end === originalPages[i];
+            })) {
+                report.systemDistanceRecovered = step / 10;
+                return;
+            }
         }
+        style.setValue("minSystemDistance", minimum);
+        curScore.doLayout(frac(0), frac(-1));
     }
 
-    function centreArticulationsOnce(pass) {
-        var moved = 0;
-        numberedChords.forEach(function (c) {
-            var arts = [];
-            if (c.staccato) arts.push(c.staccato);   // nearest the digit
+    // Keep the original page breaks when optional breathing room would
+    // push a system onto a page of its own. Preserve required clearance.
+    function fitStackPadding(originalPages, stackGaps) {
+        var retained = stackGaps.length;
+        if (!retained) return 0;
+        var actual = numberedPageEnds();
+        for (var page = 0; page < originalPages.length; page++) {
+            if (actual[page] === originalPages[page]) continue;
+            var start = page ? originalPages[page - 1] : -1;
+            var edits = stackGaps.filter(function (edit) {
+                return edit.tick > start && edit.tick <= originalPages[page];
+            });
+            if (!edits.length) break;
+            edits.forEach(function (edit) {
+                if (edit.base > 0) edit.spacer.space = edit.base;
+                else removeElement(edit.spacer);
+            });
+            retained -= edits.length;
+            curScore.doLayout(frac(0), frac(-1));
+            actual = numberedPageEnds();
+            if (actual[page] !== originalPages[page]) break;
+        }
+        return retained;
+    }
+
+    function openingPageEnd() {
+        if (!curScore.pages.length) return -1;
+        var systems = curScore.pages[0].systems;
+        for (var i = systems.length - 1; i >= 0; i--) {
+            var last = systems[i].lastMeasure;
+            if (last) return last.tick.ticks;
+        }
+        return -1;
+    }
+
+    // A small rise on the opening system can push a single system past
+    // the following explicit page break. Give it room from the unused
+    // title-frame space if the original opening page can still fit.
+    function keepOpeningPage(last, pageCount) {
+        var frame = curScore.firstMeasure.prev;
+        if (!frame || frame.type !== Element.VBOX || !frame.boxAutoSize) return;
+        var height = frame.boxHeight, labels = [];
+        for (var i = 0; i < frame.elements.length; i++) {
+            var element = frame.elements[i];
+            if (element.type === Element.LAYOUT_BREAK) continue;
+            if (element.type !== Element.TEXT) return;
+            if (element.visible) labels.push(element);
+        }
+        if (!labels.length) return;
+        function labelsClear() {
+            var boxes = labels.map(inkBox);
+            return !boxes.some(function (a, i) {
+                return boxes.slice(i + 1).some(function (b) {
+                    return a.l < b.r && a.r > b.l && a.t < b.b + 0.3 && a.b > b.t - 0.3;
+                });
+            });
+        }
+        for (var amount = 0.5; amount <= Math.min(2, height - 1); amount += 0.5) {
+            frame.boxHeight = height - amount;
+            curScore.doLayout(frac(0), frac(-1));
+            if (curScore.pages.length === pageCount && openingPageEnd() === last && labelsClear()) {
+                report.curveOpeningFrameTrim = amount;
+                return;
+            }
+        }
+        frame.boxHeight = height;
+        curScore.doLayout(frac(0), frac(-1));
+    }
+
+    function existingArticulationRows() {
+        var rows = [];
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            if (seg.segmentType !== Segment.ChordRest) continue;
+            var staves = {};
+            for (var j = 0; j < seg.annotations.length; j++) {
+                var el = seg.annotations[j];
+                if (!el.visible || el.type !== Element.STAFF_TEXT || !isOverlay(el)) continue;
+                if (!/^[0-7xX]$/.test(plainText(el.text))) continue;
+                var staff = Math.floor(el.track / 4);
+                var row = staves[staff] || (staves[staff] = {staffIdx: staff, seg: seg, arts: []});
+                if (isStaccatoText(el)) row.arts.push(el);
+            }
+            Object.keys(staves).forEach(function (staff) {
+                var row = staves[staff], first = row.staffIdx * 4;
+                for (var voice = 0; voice < 4; voice++) {
+                    var chord = seg.elementAt(first + voice);
+                    if (!chord || chord.type !== Element.CHORD) continue;
+                    for (var j = 0; j < chord.articulations.length; j++)
+                        if (chord.articulations[j].visible) row.arts.push(chord.articulations[j]);
+                }
+                if (row.arts.length) rows.push(row);
+            });
+        }
+        return rows;
+    }
+
+    function centreArticulations(existing) {
+        var rows = existing ? existingArticulationRows() : numberedChords.map(function (c) {
+            var arts = c.staccato ? [c.staccato] : [];
             for (var j = 0; j < c.chord.articulations.length; j++)
                 if (c.chord.articulations[j].visible) arts.push(c.chord.articulations[j]);
-            if (!arts.length) return;
-            var seg = c.chord.parent, ref = digitRef(seg, c.staffIdx);
+            return {seg: c.chord.parent, staffIdx: c.staffIdx, arts: arts};
+        });
+        // Turning autoplace off changes an articulation's base (a hidden
+        // staccato no longer stacks it), so measure and correct twice.
+        var moved = 0, updated = [];
+        for (var pass = 0; pass < 2; pass++) {
+            var adjusted = centreArticulationsOnce(rows, existing, updated);
+            if (pass === 0) moved = adjusted;
+            if (!adjusted) break;
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.articulationsCentred = moved;
+        return updated;
+    }
+
+    function centreArticulationsOnce(rows, existing, updated) {
+        var moved = 0;
+        rows.forEach(function (row) {
+            if (!row.arts.length) return;
+            var ann = row.seg.annotations, first = row.staffIdx * 4, ref, ink = [];
+            for (var k = 0; k < ann.length; k++) {
+                var el = ann[k];
+                if (el.type !== Element.STAFF_TEXT || !el.visible || !isOverlay(el)
+                        || el.track < first || el.track >= first + 4 || isStaccatoText(el)) continue;
+                var label = plainText(el.text), box = inkBox(el);
+                if (!ref && /^[0-7xX–]$/.test(label) && Math.abs(el.fontSize - 7) >= 0.08) ref = box;
+                if (/^[0-7xX–•♭♯♮𝄪𝄫]$/u.test(label)) ink.push(box);
+            }
             if (!ref) return;
-            // The digit's ink centre: StaffText pagePos is not the glyph
-            // centre in MuseScore 4.7, so use its bounding box.
-            var centre = ref.pagePos.x + ref.bbox.x + ref.bbox.width / 2;
-            var top = ref.pagePos.y + ref.bbox.y, ann = seg.annotations, first = c.staffIdx * 4;
-            for (var k = 0; k < ann.length; k++)
-                if (ann[k].type === Element.STAFF_TEXT && isOverlay(ann[k]) && ann[k].track >= first && ann[k].track < first + 4
-                        && !(c.staccato && plainText(ann[k].text) === "x"))
-                    top = Math.min(top, ann[k].pagePos.y + ann[k].bbox.y);
+            var centre = (ref.l + ref.r) / 2;
+            // Include the whole stack after dot spacing. A raised upper
+            // numeral needs clearance even when its own dot is below it.
+            var top = ink.reduce(function (y, b) { return Math.min(y, b.t); }, ref.t);
             var floor = top - 0.3;
-            for (var i = 0; i < arts.length; i++) {
-                var a = arts[i], b = a.bbox;
-                var dx = centre - (a.pagePos.x + b.x + b.width / 2);
-                var dy = floor - (a.pagePos.y + b.y + b.height);
+            if (existing) row.arts.sort(function (a, b) { return inkBox(b).b - inkBox(a).b; });
+            for (var i = 0; i < row.arts.length; i++) {
+                var a = row.arts[i], b = inkBox(a);
+                var dx = centre - (b.l + b.r) / 2;
+                var dy = existing ? Math.min(0, floor - b.b) : floor - b.b;
+                floor = b.t + dy - 0.15;
+                if (Math.abs(dx) < 0.005 && Math.abs(dy) < 0.01) continue;
                 a.autoplace = false;
                 a.offset = Qt.point(a.offset.x + dx, a.offset.y + dy);
-                floor -= b.height + 0.15;   // a second mark stacks above
+                if (existing) updated.push({el: a, staff: row.staffIdx, tick: row.seg.tick});
                 moved++;
             }
         });
-        if (pass === 0) report.articulationsCentred = moved;
+        return moved;
     }
 
     // Numbered-edition spacing by ensemble size, from the validated
@@ -1059,28 +1891,37 @@ MuseScore {
     // quartet and larger 6.1). Vertical spread stays off: staff editions
     // often enable it, and a short page would then stretch the one-line
     // numbered staves apart to fill the page.
-    function applyStyle(numberedStaves, chordAtBottom) {
+    function applyStyle(numberedStaves, chordAtBottom, fullQuintet, rebuild) {
         var s = curScore.style;
         var dist = numberedStaves >= 4 ? 6.1 : 7.6;
         var dense = numberedStaves >= 4;
+        // A five-part numbered score can justify its systems up to the
+        // regular-page gap without stretching a partial last page to the footer.
+        if (fullQuintet && !rebuild) s.setValue("spatium", 1.2 * 1200 / 25.4);
         var values = {
             minMeasureWidth: 26, measureSpacing: 2.0, minNoteDistance: 0.55,
             barNoteDistance: 2.2, noteBarDistance: 2.5, spacingDensity: 1.5,
-            smallNoteMag: 0.6, lastSystemFillLimit: 0, startBarlineSingle: true,
+            // Keep the ending at its natural width when the final system is short.
+            smallNoteMag: 0.6, lastSystemFillLimit: 1, startBarlineSingle: true,
             tieMaxShoulderHeight: 1.2, tieMidWidth: 0.15,
-            staffDistance: dist, akkoladeDistance: dist,
-            // Chord names hang under a bottom Chord staff, where MuseScore's
-            // system spacing does not see them: leave room for that lane.
-            minSystemDistance: (dense ? 5.4 : 7) + (chordAtBottom ? 3 : 0),
-            maxSystemDistance: (dense ? 8.9 : 10) + (chordAtBottom ? 3 : 0),
             enableVerticalSpread: false, maxPageFillSpread: 0,
             minStaffSpread: 6.5, maxStaffSpread: 6.5, maxAkkoladeDistance: 6.5,
             minSystemSpread: 8.5, maxSystemSpread: 32,
-            staffUpperBorder: 7, staffLowerBorder: 7,
             dynamicsFontSize: dense ? 9 : 10,
             showHeader: true, oddHeaderC: "$:workTitle:", evenHeaderC: "$:workTitle:",
             oddHeaderR: "", evenHeaderL: ""
         };
+        // These defaults are for the first conversion. A rebuild can follow
+        // a verified spacing adjustment and should keep that edition's gaps.
+        if (!rebuild) {
+            values.staffDistance = dist;
+            values.akkoladeDistance = dist;
+            // A bottom Chord staff needs clearance below its chord names.
+            values.minSystemDistance = (dense ? 5.4 : 7) + (chordAtBottom ? 3 : 0);
+            values.maxSystemDistance = fullQuintet ? 18 : (dense ? 8.9 : 10) + (chordAtBottom ? 3 : 0);
+            values.staffUpperBorder = 7;
+            values.staffLowerBorder = 7;
+        }
         for (var k in values) {
             try { s.setValue(k, values[k]); } catch (e) { warn("style " + k + ": " + e); }
         }
@@ -1228,7 +2069,7 @@ MuseScore {
     // The numbered staff type, on the bar-1 staff-type change: reuse one that
     // exists (e.g. HarpScore Ensemble's one-line Chord rhythm staff, which is
     // visible and has stems) instead of leaving it in charge.
-    function configureStaff(staffIdx) {
+    function configureStaff(staffIdx, rebuild) {
         var st = staffTypeChange(staffIdx);
         if (!st) {
             st = newElement(Element.STAFFTYPE_CHANGE);
@@ -1250,12 +2091,28 @@ MuseScore {
         staff.staffBarlineSpanTo = 0;
         // Connect barlines through the system (J14), except below the last staff.
         staff.staffBarlineSpan = staffIdx < curScore.nstaves - 1 ? 1 : 0;
-        // Staff-edition extra space (e.g. chord symbols above) does not apply.
-        staff.staffUserdist = 0;
+        // Staff-edition extra space does not apply to a newly numbered staff.
+        if (!rebuild) staff.staffUserdist = 0;
     }
 
     // Chord symbols of a numbered chord part, centred directly under the
     // x/X digit at the prototype's label baseline (J10).
+    function tightenExistingChordAccidentals() {
+        var updated = 0;
+        for (var segment = curScore.firstSegment(); segment; segment = segment.next) {
+            for (var i = 0; i < segment.annotations.length; i++) {
+                var el = segment.annotations[i];
+                if (el.type !== Element.STAFF_TEXT || !el.visible || !isOverlay(el)) continue;
+                var raw = String(el.text || ""), label = Core.chordSymbolText(raw);
+                if (!/^[A-G]/.test(label) || !/[♯♭]/.test(label) || raw.indexOf("FreeSans") >= 0) continue;
+                el.text = Core.chordSymbolMarkup(label);
+                updated++;
+            }
+        }
+        curScore.doLayout(frac(0), frac(-1));
+        report.chordAccidentalsTightened = updated;
+    }
+
     function chordNames(staffIdx, measure) {
         var items = [], first = staffIdx * 4;
         for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
@@ -1286,7 +2143,7 @@ MuseScore {
         var info = {staff: staffIdx + 1, role: role, removed: clearOverlays(staffIdx), measures: 0, items: 0, lines: 0, octaveLines: 0};
         currentDynamic = 80;
         anchorVoiceFor[staffIdx] = freeAnchorVoice(staffIdx);
-        configureStaff(staffIdx);
+        configureStaff(staffIdx, info.removed > 0);
         var cursor = curScore.newCursor();
         var lastSig = "", run = null;
         var closeRun = function () {
@@ -1427,10 +2284,53 @@ MuseScore {
         report.pageBreaksToLines = changed;
     }
 
+    // Use rendered system boundaries, since dense bars can wrap earlier than
+    // the line breaks inherited from the staff edition.
+    function paginateQuintet() {
+        curScore.doLayout(frac(0), frac(-1));
+        var ends = [];
+        var firstPageCount = 0;
+        var pages = curScore.pages;
+        for (var p = 0; p < pages.length; p++) {
+            var systems = pages[p].systems;
+            for (var i = 0; i < systems.length; i++) {
+                var end = systems[i].lastMeasure;
+                if (!end) continue;   // a standalone title frame
+                ends.push(end);
+                if (p === 0) firstPageCount++;
+            }
+        }
+        var first = Math.min(firstPageCount || 5, 5);
+        for (var index = 0; index < ends.length - 1; index++) {
+            var row = index + 1;
+            var kind = row >= first && (row - first) % 5 === 0 ? LayoutBreak.PAGE : LayoutBreak.LINE;
+            var measure = ends[index];
+            var elements = measure.elements;
+            var line = null;
+            for (var j = 0; j < elements.length; j++) {
+                if (elements[j].type === Element.LAYOUT_BREAK && elements[j].layoutBreakType === LayoutBreak.LINE) {
+                    line = elements[j];
+                    break;
+                }
+            }
+            if (line) {
+                line.layoutBreakType = kind;
+            } else {
+                var pageBreak = newElement(Element.LAYOUT_BREAK);
+                pageBreak.layoutBreakType = kind;
+                measure.add(pageBreak);
+            }
+        }
+    }
+
     function measureLengths() {
         var out = [];
         for (var m = curScore.firstMeasure; m; m = m.nextMeasure) out.push(m.ticks.ticks);
         return out;
+    }
+
+    function writeReport() {
+        reportFile.write(JSON.stringify(report, null, 1));
     }
 
     onRun: {
@@ -1444,6 +2344,22 @@ MuseScore {
             var before = measureLengths();
             report.measureTicks = before;   // as MuseScore loaded the score
             curScore.startCmd("HarpScore jianpu");
+            if (spacingOnly || curvesOnly || partSpacingOnly || chordTypographyOnly || octaveDotsOnly) {
+                if (spacingOnly) balanceMeasureWidths();
+                else if (chordTypographyOnly) tightenExistingChordAccidentals();
+                else if (octaveDotsOnly) {
+                    var originalPages = numberedPageEnds();
+                    clearDigitUnderlines();
+                    separateOctaveDots(true);
+                    var adjustedArticulations = centreArticulations(true);
+                    clearNumberedCurves(false, adjustedArticulations);
+                    if (adjustedArticulations.length) keepArticulationPagination(originalPages);
+                }
+                else clearNumberedCurves(partSpacingOnly);
+                curScore.endCmd();
+                writeReport();
+                return;
+            }
             var numbered = 0;
             for (var r = 0; r < curScore.parts.length; r++)
                 if (curScore.parts[r].show && Core.roleForPart(curScore.parts[r].instrumentId,
@@ -1462,12 +2378,14 @@ MuseScore {
             }
             if (report.staves.length) {
                 var rebuild = report.staves.some(function (st) { return st.removed > 0; });
+                var fullQuintet = report.staves.length === 5 && curScore.nstaves === 5;
                 if (!rebuild) pageBreaksToLines();
                 // J14: part names on the first system only.
                 for (var q = 0; q < curScore.parts.length; q++)
                     if (curScore.parts[q].shortName) curScore.setInstrumentAbbreviature(curScore.parts[q], fraction(0, 1), "");
-                applyStyle(report.staves.length, roles[curScore.nstaves - 1] === "chord");
+                applyStyle(report.staves.length, roles[curScore.nstaves - 1] === "chord", fullQuintet, rebuild);
                 finishLines();
+                if (fullQuintet && !rebuild) paginateQuintet();
                 if (!meta.chromatic) curScore.setMetaTag("jianpuChromaticUnpointedC", "C" + (Math.floor(profile.unpointed.melody / 12) - 1));
                 if (!meta.bass) curScore.setMetaTag("jianpuBassUnpointedC", "C" + (Math.floor(profile.unpointed.bass / 12) - 1));
             }
@@ -1482,6 +2400,6 @@ MuseScore {
             report.errors.push(String(e) + (e.stack ? " " + e.stack : ""));
             try { curScore.endCmd(true); } catch (e2) {}
         }
-        reportFile.write(JSON.stringify(report, null, 1));
+        writeReport();
     }
 }

@@ -1,11 +1,11 @@
 ---
 name: harpscore
-description: Create and revise playable harmonica arrangements and readable Jianpu in MuseScore. Use for harmonica orchestration, numbered notation, engraving corrections, and instrument-specific tone, articulation and playback sampling.
+description: Automatically engrave harmonica Jianpu from native MuseScore scores, verify rendering and playback, and create playable harmonica arrangements. Use for Jianpu conversion, layout repair, ensemble arranging, or harmonica-specific performance and sound.
 ---
 
 # HarpScore
 
-An agent-readable arranging and engraving skill. Read rules, inspect the actual selected reference and the requested score's rendering, then apply the verified layout to the complete requested work. This repository is not an audio-to-score service.
+HarpScore converts native MuseScore harmonica staves to fixed-C Jianpu, fits the visible marks and spacing, and supplies tools to verify the result. The agent skill also covers playable harmonica arranging, including instrumental roles, profiles and rendering checks.
 
 ## Load only the needed references
 
@@ -35,7 +35,7 @@ For solo with piano, keep the wind's full melody and score the piano as a grand 
 
 Keep phrases intact in beginner duets; do not hand off mechanically every four bars. Extend Bass notes into unnecessary tiny rests without flattening grooves such as 3+3+2. Chord carries varied rhythmic and string-ostinato roles; its symbols follow harmonic time independently of its attacks. Review full written values, audible playback and selective accent contrast under V17–V19. Keep redundant reading advice and production notes off the score (V20).
 
-The Jianpu plugin handles digits, octave dots, underlines, stacked and octave (⑧) double stops, ties, articulations, Chord x/X and symbols, dynamics and spacing, and its `verify` proves playback is unchanged. Do not hand-edit its overlay (it is replaced on the next run); fix the native notes or the plugin instead. Still decide by hand: bars per system and page breaks (J12–J13, J24), hairpins and expression text, dense tuplet brackets, and anything listed under the plugin's known limits. Preserve fixed-C versus movable-do choice.
+The Jianpu plugin handles digits, octave dots, underlines, stacked and octave (⑧) double stops, ties, articulations, Chord x/X and symbols, dynamics and spacing. Use `verify` to compare native musical events. Apply notation or layout fixes to the native notes or the plugin so the next rebuild carries them forward. Inspect system and page breaks (J12–J13, J24), the placement of hairpins and expression text, dense tuplet brackets and the known limits in the plugin guide. Preserve fixed-C versus movable-do choice.
 
 For the skyhong profile, keep the number of systems consistent across ordinary full pages of the same edition. Choose the target for the notation and instrumentation; this does not require equal bars per system. Only verified space needs from unusual notation justify fewer systems on an ordinary page. Title and incomplete final pages are separate cases. Check actual page-by-page system counts and document exceptions under V21.
 

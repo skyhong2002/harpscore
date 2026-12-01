@@ -588,5 +588,17 @@
       "Quartet": "c8908027f157bf96d11aec3a52ab85a28905de733e4dbee98b8acab000143392",
       "Quartet_Numbered": "5353d77c70b932d6654b7fe5c39245f80e1d58b997ef3e9967a88d44372a128b"
     }
+  },
+  "chord_staff_notation_20261202": {
+    "scope": "Quartet staff edition only. Single-line Chord rhythm with slash heads and upward stems (A07a).",
+    "score_sha256": "0e88de32a092df582b52a9290b155d3c1a5f22a6d2e98f816ab44fce397a1c80",
+    "staff_midi_sha256": "1c9f3ecde0dac6c19c282763d84050c8533e728ba1c325f051867670806c38d6",
+    "previous_staff_midi_sha256": "1c9f3ecde0dac6c19c282763d84050c8533e728ba1c325f051867670806c38d6",
+    "native_music_matches_previous": true,
+    "renderer": "MuseScore Studio 4.7.7",
+    "website_passages": [
+      "9–12",
+      "33–36"
+    ]
   }
 }

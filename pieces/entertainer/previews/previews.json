@@ -29,10 +29,10 @@
  },
  "Quartet": {
   "file": "Quartet.png",
-  "score_xml_sha256": "454e9d8d4b399f50b0bb2d35f306b25d7050a64bdc61d577b52ce50b4bc0bb8c",
+  "score_xml_sha256": "5bc62312757496f5e16269b71e3180080f22d59ac2d614806b520f3d2ceb4031",
   "style_sha256": "652634de9372c14de8b2f0607ef368ba527bea6e947ea84d9c17a5e6c142c57e",
-  "source_png_sha256": "03b10183320731735b735a925df7b9363852d334bb83d5617be8a520174284f7",
-  "renderer": "MuseScore Studio 4.7.7 command-line PNG export, page 1 (part names per D124/D128)"
+  "source_png_sha256": "ed4aa6a7acd9a12b9434bf9f64d3c04c66c5872571d36174fb70be595f5ea080",
+  "renderer": "MuseScore Studio 4.7.7 command-line PNG export, page 1 (Chord slash noteheads, A07a)"
  },
  "Quartet_Numbered": {
   "file": "Quartet_Numbered.png",

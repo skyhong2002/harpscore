@@ -1,13 +1,22 @@
 # HarpScore
 
-**An agent skill for thoughtful harmonica arranging and readable Jianpu in MuseScore.**
+**MuseScore 口琴簡譜自動排版與編曲 skill。**
 
-HarpScore 的 Harp 呼應 harmonica，Score 致敬 MuseScore。這是一份讓 AI agent 讀取、試做並驗證的口琴編譜能力包；網站是同一份規則的人類閱讀與下載入口。
+HarpScore 在 MuseScore 把口琴五線譜轉成固定 C 簡譜。外掛依字形與線段的位置排齊疊音、斷奏、八度點和減時線，並處理密集小節、聲部間距、連線、和弦代號與口琴＋鋼琴混排。配套的 AI agent skill 收錄口琴配器、演奏和譜面驗證規則。
 
-- Website: https://skyhong2002.github.io/harpscore/
+- [自動簡譜與同小節譜面對照](https://skyhong2002.github.io/harpscore/)
+- [下載 MuseScore 外掛與 agent skill](https://skyhong2002.github.io/harpscore/download/)
 - Agent entrypoint: [SKILL.md](SKILL.md)
 - Working contract: [AGENTS.md](AGENTS.md)
 - Rules, preferences and decisions: [docs/](docs/)
+
+## 在 MuseScore 轉成簡譜
+
+1. 下載外掛 ZIP，把 `harpscore` 資料夾複製到 MuseScore 的插件目錄，重新開啟 MuseScore 後在「管理插件」啟用。
+2. 開啟口琴五線譜，另存後執行 `HarpScore Jianpu: Convert / Rebuild`。尚未指定口琴樂器時先執行 Ensemble。
+3. 放大檢查密集段落。命令列工具可比較原生音樂事件，既有簡譜可用個別版面工具補排。
+
+本次測試以 MuseScore Studio 4.7.7 補排 23 首、194 頁。逐頁量測斷奏小 x 和八度點，並比對補排前後的 MIDI。安裝方式、可用指令和測試範圍見[外掛手冊](docs/engraving/jianpu-plugin.md)。
 
 ## Give this to your agent
 
@@ -58,7 +67,6 @@ layouts/              共用版式、聲部設定、字形樣板與來源紀錄
 pieces/<id>/          每首展示作品：piece.json、來源、生成腳本、MSCZ、事件、預覽與驗證紀錄
 plugins/HarpScore/    MuseScore 插件：口琴重奏設定與簡譜轉換
 tools/                插件的安裝、批次轉換與播放比對工具
-plugins/              MuseScore 插件：簡譜轉換、口琴重奏樂器、幾何讀取
 scripts/package.py    產生 llms 文件與下載包
 site/                 Astro 網站，直接讀取 docs/ 與 pieces/
 ```

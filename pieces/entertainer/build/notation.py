@@ -83,6 +83,8 @@ def native(piece,chord=False):
     pitches=piece['pitches'];n=el('Chord' if pitches else 'Rest')
     if piece['dots']:put(n,'dots',piece['dots'])
     put(n,'durationType',piece['kind'])
+    if chord and pitches:
+        put(n,'StemDirection','up')
     if piece.get('articulation')=='staccato' and not piece['tie_in']:
         art=put(n,'Articulation');put(art,'subtype','articStaccatoAbove')
         put(art,'direction','up')
@@ -93,6 +95,7 @@ def native(piece,chord=False):
         note=put(n,'Note');put(note,'pitch',midi(pitch));put(note,'tpc',tpc(pitch))
         put(note,'veloType','user');put(note,'velocity',piece['velocity'])
         if chord:
+            put(note,'head','slash')
             put(note,'fixed',1);put(note,'fixedLine',0);put(note,'visible',int(i==0))
             if len(pitch)==3:
                 acc=put(note,'Accidental');put(acc,'subtype','sharp' if '#' in pitch else 'flat');put(acc,'visible',0)

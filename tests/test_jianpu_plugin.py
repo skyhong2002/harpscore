@@ -42,7 +42,9 @@ vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
   : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
+  : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars)
   : c.fn === 'chordText' ? ctx.chordSymbolText(c.text)
+  : c.fn === 'chordMarkup' ? ctx.chordSymbolMarkup(ctx.chordSymbolText(c.text))
   : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
 process.stdout.write(JSON.stringify(out));
 """
@@ -84,6 +86,26 @@ def texts(plan, kind=None):
 class CoreRules(unittest.TestCase):
     def plan(self, events, role="melody", **sig):
         return run_core([{"measure": measure(events, **sig), "role": role}])[0]
+
+    def test_sparse_measure_gives_space_to_the_dense_measure(self):
+        bars = [
+            {"width": 36, "ink": 11, "stretch": 1},
+            {"width": 28, "ink": 25, "stretch": 1},
+            {"width": 36, "ink": 22, "stretch": 1},
+        ]
+        sparse, dense, adequate = run_core([{"fn": "stretch", "bars": bars}])[0]
+        self.assertLess(sparse, 1)
+        self.assertGreater(dense, 1)
+        self.assertEqual(adequate, 1)
+
+    def test_stretch_preserves_a_balanced_row_or_row_with_no_room_to_give(self):
+        cases = [
+            [{"width": 20, "ink": 10, "stretch": 0.8}, {"width": 40, "ink": 20, "stretch": 1.2}],
+            [{"width": 20, "ink": 21, "stretch": 0.8}, {"width": 22, "ink": 32, "stretch": 1.2}],
+            [{"width": 42, "ink": 12, "stretch": 0.8}],
+        ]
+        self.assertEqual(run_core([{"fn": "stretch", "bars": bars} for bars in cases]),
+                         [[0.8, 1.2], [0.8, 1.2], [0.8]])
 
     def test_fixed_c_octaves_follow_sounding_pitch(self):
         # J01/J01a: chromatic C5 is the unpointed 1; C6 has one dot above,
@@ -227,6 +249,14 @@ class CoreRules(unittest.TestCase):
         got = run_core([{"fn": "chordText", "text": t} for t in cases])
         self.assertEqual(got, list(cases.values()))
 
+    def test_chord_accidentals_use_the_compact_face(self):
+        cases = ["B b m", "F # dim7", "D/F #", "G7"]
+        got = run_core([{"fn": "chordMarkup", "text": text} for text in cases])
+        flat = '<font face="FreeSans"/>♭<font face="Avenir Next"/>'
+        sharp = '<font face="FreeSans"/>♯<font face="Avenir Next"/>'
+        letters = '<font face="Avenir Next"/>'
+        self.assertEqual(got, [f"{letters}B{flat}m", f"{letters}F{sharp}°7", f"{letters}D/F{sharp}", "G7"])
+
     def test_all_voices_are_numbered(self):
         # Same rhythm in two voices: one stack of digits per attack.
         m = measure([ev(0, 1920, "G5")]); m["voices"] = [m["events"], [ev(0, 1920, "D5")]]
@@ -328,8 +358,20 @@ class NumberedBrackets(unittest.TestCase):
 class PluginFiles(unittest.TestCase):
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
+        modes = {
+            "HarpScoreJianpuSpacing.qml": "spacingOnly",
+            "HarpScoreJianpuCurves.qml": "curvesOnly",
+            "HarpScoreJianpuPartSpacing.qml": "partSpacingOnly",
+            "HarpScoreJianpuChordTypography.qml": "chordTypographyOnly",
+            "HarpScoreJianpuOctaveDots.qml": "octaveDotsOnly",
+        }
         for qml in (ROOT / "plugins" / "HarpScore").glob("*.qml"):
             text = qml.read_text()
+            if qml.name in modes:
+                self.assertNotIn("{", text[:text.index("HarpScoreJianpu {")], qml.name)
+                self.assertIn(f"{modes[qml.name]}: true", text, qml.name)
+                self.assertNotIn("onRun:", text, qml.name)
+                continue
             head = text[:text.index("MuseScore {")]
             self.assertNotIn("{", head, qml.name)
             self.assertIn('import "jianpu-core.js" as Core', text, qml.name)
@@ -367,10 +409,10 @@ class PluginFiles(unittest.TestCase):
         self.assertIn("staff.staffBarlineSpanTo = 0;", text)
         # The staff edition's page breaks become line breaks on first run.
         self.assertIn("if (!rebuild) pageBreaksToLines();", text)
-        # D130: numbered Chord dynamics sit beside the chord name, left
-        # first, and never get extra staff space.
+        # D130: try the slot beside the chord name, then clear the adjacent
+        # staff only on the system where ink overlaps.
         self.assertIn("besideChordName(d, names[d.key], row)", text)
-        self.assertIn("if (d.beside) return;", text)
+        self.assertIn("measure.vspacerUp(staff)", text)
         # D131/J08c: numbered staccato is a small x; the native dot stays
         # for playback, hidden.
         self.assertIn('id === 623 || id === 624', text)
@@ -395,8 +437,13 @@ class PluginFiles(unittest.TestCase):
         self.assertIn("placeFloating();", text)
         # J05/J21/J32: underlines fit their digits; hairpins, trills and ties
         # are placed against the overlay.
-        for call in ("fitUnderlines();", "placeHairpins();", "placeTrills();", "raiseTies();"):
+        for call in ("fitUnderlines();", "clearDigitUnderlines();", "separateOctaveDots(false);",
+                     "placeHairpins();", "placeTrills();", "clearNumberedCurves(true);"):
             self.assertIn(call, text)
+        self.assertLess(text.index("separateOctaveDots(false);"), text.index("centreArticulations();"))
+        self.assertLess(text.index("separateOctaveDots(true);"), text.index("centreArticulations(true);"))
+        self.assertLess(text.index("centreArticulations(true);"),
+                        text.index("clearNumberedCurves(false, adjustedArticulations);"))
         self.assertIn('roles[curScore.nstaves - 1] === "chord"', text)
 
 

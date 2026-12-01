@@ -103,7 +103,7 @@
       "bars": 152,
       "pickup": false,
       "staves": 4,
-      "sha256": "c8908027f157bf96d11aec3a52ab85a28905de733e4dbee98b8acab000143392",
+      "sha256": "0e88de32a092df582b52a9290b155d3c1a5f22a6d2e98f816ab44fce397a1c80",
       "license": "Public Domain composition; MIT adaptation",
       "musical_content": "The Entertainer: complete rag with all repeats and endings",
       "events": "events/Quartet.json",
@@ -132,7 +132,7 @@
       "ensemble": "quartet",
       "label": "四重奏",
       "preview": "previews/Quartet_Numbered.png",
-      "image": "images/entertainer-quartet.webp",
+      "image": "images/entertainer-quartet-numbered.webp",
       "converted_from": "scores/HarpScore_Quartet.mscz"
     }
   ],

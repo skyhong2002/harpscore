@@ -31,7 +31,7 @@ test('internal links resolve in the built site', { skip: !existsSync(join(DIST, 
 });
 
 test('downloads and agent files are published', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
-  for (const file of ['SKILL.md', 'llms.txt', 'llms-full.txt', 'downloads/harpscore-skill.zip', 'downloads/source.zip']) {
+  for (const file of ['SKILL.md', 'llms.txt', 'llms-full.txt', 'downloads/harpscore-musescore-plugin.zip', 'downloads/harpscore-skill.zip', 'downloads/source.zip']) {
     assert.ok(existsSync(join(DIST, file)), file);
   }
 });

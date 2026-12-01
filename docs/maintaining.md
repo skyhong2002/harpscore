@@ -8,7 +8,7 @@ summary: 說明共用規則、可攜式套件與專案發布的維護方式。
 
 ## 定位
 
-HarpScore 的核心是 AI agent 可讀、可遵循、可試做的 skill。網站只是顯示與分發同一份資料；不以行銷頁或一般人類教學取代 agent 的執行規則。
+HarpScore 提供 MuseScore 的自動簡譜與排版外掛，以及 AI agent 可讀、可遵循、可試做的編曲 skill。網站用同小節譜例展示轉換結果，提供外掛、skill 與規範的入口；插件和 agent 使用同一份排版規範。
 
 ## 單一來源
 

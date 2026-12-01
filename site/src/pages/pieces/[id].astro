@@ -1,7 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { NOTATION_LABEL, REPO, pieceFile, pieces, type Piece } from '../../lib/site';
+import { NOTATION_LABEL, REPO, pieceFile, pieces, url, type Piece } from '../../lib/site';
 
 export function getStaticPaths() {
   return pieces().map((piece) => ({ params: { id: piece.id }, props: { piece } }));
@@ -14,8 +14,9 @@ const { Content } = readme ? await render(readme) : { Content: null };
 <Base title={piece.title} description={piece.summary} current="pieces">
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">{piece.composer}</p>
+      <a class="back" href={url('pieces/')}>← 曲目展示</a>
       <h1>{piece.title}</h1>
+      <p class="composer">{piece.composer}</p>
       {piece.summary && <p class="lead">{piece.summary}</p>}
       <dl class="facts">
         {piece.meter && <div><dt>拍號</dt><dd>{piece.meter}</dd></div>}
@@ -29,9 +30,9 @@ const { Content } = readme ? await render(readme) : { Content: null };
     <section class="editions" aria-label="可編輯譜">
       {piece.editions.map((edition) => {
         return (
-          <article>
+          <article class="card">
             {edition.image && (
-              <a class="score" href={pieceFile(piece, edition.image)} aria-label={`放大${edition.label}第一頁`}>
+              <a class="score" href={pieceFile(piece, edition.image)} aria-label={`放大${edition.label}${NOTATION_LABEL[edition.notation] ?? edition.notation}第一頁`}>
                 <img src={pieceFile(piece, edition.image)} alt={`${piece.title} ${edition.label} ${NOTATION_LABEL[edition.notation] ?? edition.notation}第一頁`} loading="lazy" width="1000" height="1414" />
               </a>
             )}
@@ -60,10 +61,13 @@ const { Content } = readme ? await render(readme) : { Content: null };
 </Base>
 
 <style>
-  .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 1.5rem 0 0; }
+  .back { display: inline-block; font-size: .86rem; margin-bottom: .65rem; }
+  .composer { margin: -.6rem 0 1rem; color: var(--muted); font-weight: 650; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 1.5rem 0 0; border-block: 1px solid var(--line); padding-block: 1rem; }
   .facts dt { font-size: 0.78rem; color: var(--faint); letter-spacing: 0.08em; }
   .facts dd { margin: 0; }
-  .editions { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem; margin: 1.5rem 0 2rem; }
+  .editions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.25rem; margin: 1.5rem 0 2rem; }
+  .editions article { padding: .95rem; }
   .editions .score { display: block; aspect-ratio: 210 / 297; }
   .editions .score img { object-fit: contain; object-position: top; width: 100%; height: 100%; }
   .editions h2 { font-size: 1.15rem; margin: 1rem 0 0.3rem; }

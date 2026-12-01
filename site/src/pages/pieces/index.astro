@@ -7,17 +7,20 @@ const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
 <Base title="曲目展示" description="HarpScore 製作的口琴編曲與記譜版本，每份附實際第一頁預覽與可編輯檔。" current="pieces">
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">HarpScore pieces</p>
       <h1>曲目展示</h1>
-      <p class="lead">由 HarpScore 製作的口琴編曲與重製版本。每份版本都有自己的第一頁預覽與可編輯樂譜；編曲候選及尚待聽奏驗收的狀態分別標示。</p>
-      <p class="muted">{all.length} 首曲目 · {editions} 個版本。製作新曲的方法見<a href={url('docs/guide/starting-a-piece/')}>選擇編制與記譜版式</a>。</p>
-      <label class="piece-search">找一首曲子<input type="search" id="piece-search" placeholder="搜尋曲名、作曲家、五線譜或簡譜" /></label>
+      <p class="lead">瀏覽 HarpScore 編製的 {all.length} 首曲目、{editions} 個可編輯樂譜版本。</p>
+      <div class="gallery-tools">
+        <label class="piece-search">找一首曲子<input type="search" id="piece-search" placeholder="搜尋曲名、作曲家或編制" /></label>
+        <label class="piece-search">記譜方式<select id="piece-notation">
+          <option value="">全部</option><option value="numbered">簡譜</option><option value="staff">五線譜</option><option value="numbered-wind-and-staff-piano">口琴簡譜＋鋼琴五線譜</option>
+        </select></label>
+      </div>
       <p id="piece-count" role="status" aria-live="polite">顯示 {all.length} 首曲目</p>
     </header>
     <div class="grid">
       {all.map(piece => {
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
-        return <a class="card piece" href={url(`pieces/${piece.id}/`)} data-piece data-search={[piece.title, piece.composer, ...piece.editions.map(e => `${e.label} ${e.notation === 'numbered' ? '簡譜' : '五線譜'}`)].join(' ').toLocaleLowerCase()}>
+        return <a class="card piece" href={url(`pieces/${piece.id}/`)} data-piece data-notations={piece.editions.map(e => e.notation).join(' ')} data-search={[piece.title, piece.composer, ...piece.editions.map(e => `${e.label} ${e.notation === 'numbered' ? '簡譜' : '五線譜'}`)].join(' ').toLocaleLowerCase()}>
           {cover && <div class="score"><img src={pieceFile(piece, cover.image!)} alt={`${piece.title}・${cover.label}第一頁`} loading="lazy" width="1000" height="1414" /></div>}
           <h2>{piece.title}</h2>
           <p>{piece.composer} · {piece.editions.length} 個版本{piece.bars && ` · ${piece.bars} 小節`}</p>
@@ -32,16 +35,20 @@ const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
 </Base>
 <script>
   const input = document.querySelector<HTMLInputElement>('#piece-search')!;
-  input.addEventListener('input', () => {
+  const notation = document.querySelector<HTMLSelectElement>('#piece-notation')!;
+  function filter() {
     const terms = input.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     let count = 0;
     document.querySelectorAll<HTMLElement>('[data-piece]').forEach(card => {
-      card.hidden = !terms.every(term => card.dataset.search!.includes(term));
+      card.hidden = !terms.every(term => card.dataset.search!.includes(term))
+        || (notation.value !== '' && !card.dataset.notations!.split(' ').includes(notation.value));
       if (!card.hidden) count++;
     });
     document.querySelector('#piece-count')!.textContent = `顯示 ${count} 首曲目`;
     (document.querySelector('#piece-empty') as HTMLElement).hidden = count > 0;
-  });
+  }
+  input.addEventListener('input', filter);
+  notation.addEventListener('change', filter);
 </script>
 <style>
   .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
@@ -52,7 +59,10 @@ const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
   .piece h2 { margin: 0 0 .4rem; font-size: 1.25rem; overflow-wrap: anywhere; }
   .piece .summary { font-size: .85rem; }
   .open { color: var(--accent); margin-top: auto; padding-top: 1rem; font-size: .9rem; }
-  .piece-search { display: grid; gap: .4rem; max-width: 35rem; margin-top: 1.5rem; }
-  input { font: inherit; padding: .7rem; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); width: 100%; }
+  .gallery-tools { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 1.5rem; }
+  .piece-search { display: grid; gap: .4rem; flex: 1 1 13rem; max-width: 30rem; font-size: .91rem; font-weight: 650; }
+  .piece-search:last-child { flex-grow: 0; }
+  input, select { font: inherit; padding: .7rem; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); width: 100%; }
+  #piece-count { color: var(--muted); font-size: .85rem; }
   .collection-note { margin-top: 2.5rem; font-size: .9rem; max-width: 58rem; }
 </style>

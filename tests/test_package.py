@@ -81,6 +81,15 @@ class PackageTests(unittest.TestCase):
         package.build(self.target)
         self.assertEqual(before, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
 
+    def test_musescore_download_contains_only_the_installable_plugin(self):
+        plugins = {f"harpscore/{p.name}": p.read_bytes() for p in package.files_in("plugins/HarpScore")
+                   if p.parent == ROOT / "plugins/HarpScore" and p.suffix in {".qml", ".js"}}
+        with zipfile.ZipFile(self.target/'downloads/harpscore-musescore-plugin.zip') as z:
+            self.assertEqual(set(z.namelist()), {"LICENSE", *plugins})
+            self.assertEqual(z.read("LICENSE"), (ROOT/"LICENSE").read_bytes())
+            for name, raw in plugins.items():
+                self.assertEqual(z.read(name), raw)
+
     def test_jianpu_tool_runs_from_extracted_skill(self):
         with tempfile.TemporaryDirectory() as folder:
             with zipfile.ZipFile(self.target/'downloads/harpscore-skill.zip') as z:

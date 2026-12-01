@@ -84,18 +84,25 @@ def build(out=None):
     generated = {
         **kit,
         "llms.txt": ("# HarpScore " + kit["VERSION"].decode().strip() + "\n\n"
-                     "An agent-readable harmonica arranging and Jianpu skill.\n\n"
+                     "MuseScore Jianpu conversion and engraving for harmonica, with an agent-readable arranging skill.\n\n"
                      "Agent entrypoint: SKILL.md\nContract: docs/guide/agent-contract.md\n"
+                     "Jianpu plugin and verification: docs/engraving/jianpu-plugin.md\n"
                      "Full rules and decisions: llms-full.txt\n"
                      "Layout validation: docs/guide/tryout.md\n"
                      "Profile: profiles/skyhong.json\n"
                      "Repository: https://github.com/skyhong2002/harpscore\n"
-                     "Download: downloads/harpscore-skill.zip\n").encode(),
+                     "MuseScore plugin: downloads/harpscore-musescore-plugin.zip\n"
+                     "Agent skill: downloads/harpscore-skill.zip\n").encode(),
         "llms-full.txt": "\n\n".join(f"# FILE: {name}\n{kit[name].decode()}" for name in canonical).encode(),
     }
     downloads = {
         "harpscore-skill.zip": {"harpscore/" + name: data for name, data in kit.items()},
         "agent-kit.zip": kit,
+        "harpscore-musescore-plugin.zip": {
+            "LICENSE": kit["LICENSE"],
+            **{"harpscore/" + Path(name).name: data for name, data in kit.items()
+               if Path(name).parent == Path("plugins/HarpScore") and Path(name).suffix in {".qml", ".js"}},
+        },
         "harpscore-musescore-templates.zip": {
             name: data for name, data in kit.items()
             if name == "LICENSE" or name.startswith("layouts/") or
@@ -117,7 +124,7 @@ def build(out=None):
     for name, files in downloads.items():
         archive(target / "downloads" / name, files)
     journal.write_text(json.dumps(sorted(owned), indent=2) + "\n")
-    print(f"Packaged {len(docs)} chapters and 4 reproducible downloads in {target}")
+    print(f"Packaged {len(docs)} chapters and {len(downloads)} reproducible downloads in {target}")
 
 
 if __name__ == "__main__":

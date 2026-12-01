@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const catalog = JSON.parse(readFileSync(new URL('../src/data/arrangements.json', import.meta.url), 'utf8'));
 
 test('published pieces have HarpScore production evidence and unique edition previews', () => {
@@ -27,4 +28,15 @@ test('published pieces have HarpScore production evidence and unique edition pre
 test('public catalog does not disclose local provenance paths or include raw imports', () => {
   assert.doesNotMatch(JSON.stringify(catalog), /\/Users\/|\/home\/|file:\/\/|Source_Imported|Library_Catalog/);
   assert.ok(catalog.pieces.every(p => p.license.includes('MIT')));
+});
+
+test('notation comparison publishes both renders of each passage', () => {
+  const assets = JSON.parse(readFileSync(new URL('../src/data/jianpu-demo.json', import.meta.url), 'utf8'));
+  for (const passage of ['9-12', '33-36']) {
+    for (const notation of ['staff', 'numbered']) {
+      const name = `entertainer-${notation}-${passage}.webp`;
+      const file = readFileSync(new URL(`../public/images/jianpu/${name}`, import.meta.url));
+      assert.equal(createHash('sha256').update(file).digest('hex'), assets[name].sha256);
+    }
+  }
 });

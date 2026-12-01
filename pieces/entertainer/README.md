@@ -79,3 +79,7 @@ https://www.mutopiaproject.org/ftp/JoplinS/entertainer/entertainer.ly
 
 三份簡譜版改用 [HarpScore Jianpu 插件](../../docs/engraving/jianpu-plugin.md) 從對應的五線譜版轉出：`build/make_scores.py` 只建五線譜版，`build/make_numbered.py` 執行 `tools/harpscore_jianpu.py convert`（插件轉換、開檔檢查、播放比對）並更新 `piece.json` 雜湊。原本的手工覆層產生程式與二重奏修訂腳本已移除；上方各節記錄的手工版參數（例如四重奏部距 7.5sp）屬歷史。播放資料與五線譜版完全相同；版面細節依插件規則，例如四重奏部距 6.1、Chord 力度在代號旁、斷奏為小 x。頁數：獨奏＋鋼琴 8 頁、二重奏 4 頁、四重奏 8 頁。首頁預覽、SVG 預覽與作品圖片以 MuseScore Studio 4.7.7 重新輸出，範圍記於 `verification.json` 的 `plugin_conversion_20261201`。
 
+## 2026-12-02 和弦口琴五線譜版式
+
+四重奏的和弦口琴依 A07a 採單線節奏譜，使用斜線音頭與向上的音桿。重新輸出可編輯五線譜的預覽與網站對照，並比對修訂前後的原生音樂事件和完整 MIDI。
+

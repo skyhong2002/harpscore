@@ -66,13 +66,16 @@ h3 { font-size: 1.2rem; margin: 2rem 0 0.6rem; }
 .site-header nav a:hover { color: var(--ink); background: var(--paper-deep); }
 .site-header nav a[aria-current='page'] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 600; }
 @media (max-width: 720px) {
+  html { scroll-padding-top: 6rem; }
   .header-inner { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding-top: 0.6rem; padding-bottom: 0.4rem; }
   .site-header nav { margin: 0 -0.75rem; max-width: calc(100% + 1.5rem); }
 }
 
 /* Footer */
-.site-footer { border-top: 1px solid var(--line); margin-top: 5rem; padding: 2.5rem 0 3rem; color: var(--muted); font-size: 0.9rem; }
+.site-footer { border-top: 1px solid var(--line); background: var(--paper-deep); margin-top: 4rem; padding: 2.5rem 0 3rem; color: var(--muted); font-size: 0.9rem; }
 .footer-inner { display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
+.footer-inner strong { color: var(--ink); font-size: 1.3rem; }
+.footer-inner small { color: var(--muted); font: .8rem var(--mono); }
 .footer-inner p { max-width: 36em; margin: 0.3rem 0 0; }
 .footer-inner ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 0.2rem 2rem; }
 
@@ -89,7 +92,7 @@ h3 { font-size: 1.2rem; margin: 2rem 0 0.6rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 
 /* Cards and grids */
-.grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.3rem 1.4rem; }
 .card h3 { margin-top: 0; }
 .card p { margin: 0.3rem 0 0; color: var(--muted); }
@@ -136,5 +139,5 @@ figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
 }
 
 /* Page heads */
-.page-head { padding: 3.5rem 0 1.5rem; }
+.page-head { padding: clamp(2.7rem, 6vw, 4.7rem) 0 2rem; }
 .page-head p.lead { margin: 0; }

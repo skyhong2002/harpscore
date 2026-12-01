@@ -264,6 +264,10 @@ class TemplatesTest(unittest.TestCase):
             r=read_score(self.dest/record['file']);self.assertEqual(len(r.findall('Score/Staff')),4)
             self.assertNotIn('N.C.',E.tostring(r).decode())
             chord=r.findall('Score/Staff')[-1]
+            self.assertEqual(r.findtext('Score/Part/Staff[@id="4"]/StaffType/lines'), '1')
+            self.assertTrue(all(n.findtext('head') == 'slash' and n.findtext('fixedLine') == '0'
+                                for n in chord.findall('.//Note')))
+            self.assertTrue(all(n.findtext('StemDirection') == 'up' for n in chord.findall('.//Chord')))
             for m in chord.findall('Measure'):
                 at=F(0);labels=[];attacks=[]
                 for n in m.find('voice'):

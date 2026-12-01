@@ -416,11 +416,41 @@ function roleForPart(id, names) {
 function chordSymbolText(text) {
     var t = String(text || "").replace(/<[^>]*>/g, "").trim();
     if (!t) return "";
-    return t.replace(/dim7/g, "\u00B07")
+    return t.replace(/(^|\/)([A-G])[ \u00a0]*([#b♯♭])[ \u00a0]*/g, "$1$2$3")
+            .replace(/dim7/g, "\u00B07")
             .replace(/([A-G])#/g, "$1\u266F").replace(/([A-G])b/g, "$1\u266D")
             .replace(/#(\d)/g, "\u266F$1").replace(/b(\d)/g, "\u266D$1");
 }
 
+function chordSymbolMarkup(label) {
+    // MuseScore ships FreeSans. Its accidentals have narrower side
+    // bearings than Avenir Next's fallback, so they sit against the root.
+    var escaped = label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    if (!/[♯♭]/.test(label)) return escaped;
+    var letters = '<font face="Avenir Next"/>';
+    return letters + escaped.replace(/[♯♭]+/g, '<font face="FreeSans"/>$&' + letters);
+}
+
 function timeSigLabel(num, den) {
     return num + "/" + den;
+}
+
+// A bar's share follows its printed columns. The ratio corrects the
+// renderer’s existing width while leaving its rhythmic spacing in place.
+function measureStretchPlan(bars) {
+    if (bars.length < 2 || bars.some(function (bar) { return !(bar.width > 0 && bar.ink > 0 && bar.stretch > 0); }))
+        return bars.map(function (bar) { return bar.stretch; });
+    var width = 0, ink = 0;
+    bars.forEach(function (bar) { width += bar.width; ink += bar.ink; });
+    var ratios = bars.map(function (bar) {
+        return Math.max(bar.ink, width * bar.ink / ink) / bar.width;
+    });
+    if (!ratios.some(function (ratio) { return ratio < 0.92; }) ||
+            !ratios.some(function (ratio) { return ratio > 1.08; }))
+        return bars.map(function (bar) { return bar.stretch; });
+    return bars.map(function (bar, index) {
+        var ratio = ratios[index];
+        if (Math.abs(ratio - 1) < 0.08) return bar.stretch;
+        return Math.max(0.1, Math.min(10, bar.stretch * Math.max(0.55, Math.min(1.8, ratio))));
+    });
 }
