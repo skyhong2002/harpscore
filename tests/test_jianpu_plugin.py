@@ -380,6 +380,10 @@ class PluginFiles(unittest.TestCase):
         # J14/D133: every barline ends where the system's opening barline
         # does; the bottom staff keeps MuseScore's one-line defaults.
         self.assertNotIn("extendLastBarline", text)
+        # Marks with no safe anchor float from the previous chord/rest by
+        # time instead of being skipped.
+        self.assertIn("fl = floatAnchor(cursor, staffIdx, at);", text)
+        self.assertIn("placeFloating();", text)
         self.assertIn('roles[curScore.nstaves - 1] === "chord"', text)
 
 

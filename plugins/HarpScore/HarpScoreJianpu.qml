@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.13"
+    version: "0.2.14"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.13", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.14", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -213,10 +213,7 @@ MuseScore {
         var m = curScore.tick2measure(frac(tick));
         // Irregular bars (actual length != time signature): adding rests can
         // make MuseScore re-fit the bar, which would change playback.
-        if (voice < 0 || m.ticks.ticks !== durationOfSig(m)) {
-            warn("staff " + (staffIdx + 1) + " measure " + m.no + ": no free position at tick " + (tick - m.tick.ticks) + ", mark skipped");
-            return false;
-        }
+        if (voice < 0 || m.ticks.ticks !== durationOfSig(m)) return false;
         for (var guard = 0; guard < 16; guard++) {
             cursor.staffIdx = staffIdx;
             cursor.voice = voice;
@@ -239,8 +236,40 @@ MuseScore {
             }
             markAnchorRests(staffIdx, voice, m);
         }
-        warn("staff " + (staffIdx + 1) + ": could not place an anchor at tick " + tick);
         return false;
+    }
+
+    // No segment and no safe anchor rest at `tick` (irregular bar, every
+    // voice in use, a value that cannot be split): attach to the bar's last
+    // chord/rest before it and place by time after layout (placeFloating).
+    // The music is not touched.
+    property var floatingTexts: []
+
+    function floatAnchor(cursor, staffIdx, tick) {
+        var m = curScore.tick2measure(frac(tick)), prev = null, next = null;
+        for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+            if (seg.segmentType !== Segment.ChordRest) continue;
+            if (seg.tick <= tick) prev = seg; else if (!next) next = seg;
+        }
+        if (!prev || !cursorAt(cursor, staffIdx, prev.tick)) return null;
+        return {tick: tick, prev: cursor.segment, prevTick: prev.tick, next: next, measure: m,
+                nextTick: next ? next.tick : m.tick.ticks + m.ticks.ticks};
+    }
+
+    // Page x of a floating mark's time between its two neighbours.
+    function floatDx(f) {
+        var px = f.prev.pagePos.x;
+        var nx = f.next ? f.next.pagePos.x : f.measure.pagePos.x + f.measure.bbox.width;
+        var span = f.nextTick - f.prevTick;
+        return span > 0 ? (nx - px) * (f.tick - f.prevTick) / span : 0;
+    }
+
+    function placeFloating() {
+        if (!floatingTexts.length) return;
+        for (var pass = 0; pass < 2; pass++) {
+            floatingTexts.forEach(function (f) { f.el.offset = Qt.point(f.x + floatDx(f), f.el.offset.y); });
+            curScore.doLayout(frac(0), frac(-1));
+        }
     }
 
     function durationOfSig(measure) {
@@ -279,7 +308,11 @@ MuseScore {
     }
 
     function addLine(cursor, staffIdx, startTick, length, y, kind) {
-        if (!cursorAt(cursor, staffIdx, startTick)) return null;
+        var fl = null;
+        if (!cursorAt(cursor, staffIdx, startTick)) {
+            fl = floatAnchor(cursor, staffIdx, startTick);
+            if (!fl) { warn("staff " + (staffIdx + 1) + ": no position for a " + (kind || "underline") + " at tick " + startTick + ", skipped"); return null; }
+        }
         // Exact rational positions: inside tuplets a segment's integer tick
         // is rounded, and a spanner anchored off its segment corrupts the bar
         // ("incomplete measure"). Start and end come from real segments.
@@ -304,7 +337,7 @@ MuseScore {
             tl.lineWidth = 0.08;
         }
         tl.offset = Qt.point(0.6, y);
-        createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline"});
+        createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline", float: fl});
         return tl;
     }
 
@@ -447,6 +480,7 @@ MuseScore {
     function finishLines() {
         spreadCrowdedText();
         curScore.doLayout(frac(0), frac(-1));
+        placeFloating();
         var worst = 0, missing = 0, worstBy = {};
         // Correct twice (the first correction is rebased by the next
         // layout, most for ⑧ lines), then measure.
@@ -470,13 +504,18 @@ MuseScore {
                     for (var i = 0; i < segs.length; i++) {
                         var s = segs[i];
                         var di = i === 0 || bases[i] === null ? delta : (bases[i] + c.y) - s.pagePos.y;
+                        // A line whose start had no segment begins at an
+                        // earlier one; move its start to the right time and
+                        // keep its end.
+                        var fdx = (c.float && i === 0) ? floatDx(c.float) : 0;
                         if (pass === 0) {
                             s.autoplace = false;
-                            if (c.kind === "underline") s.userOff2 = Qt.point(2.36, 0);
-                            else if (i === segs.length - 1) s.userOff2 = Qt.point(1.6, 0);
+                            if (c.kind === "underline") s.userOff2 = Qt.point((i === segs.length - 1 ? 2.36 : 0) - fdx, 0);
+                            else if (i === segs.length - 1) s.userOff2 = Qt.point(1.6 - fdx, 0);
+                            else if (fdx) s.userOff2 = Qt.point(-fdx, 0);
                         }
                         if (Math.abs(di) > 0.005 || pass === 0)
-                            s.offset = Qt.point(c.kind === "underline" ? 0.6 : 0, s.offset.y + di);
+                            s.offset = Qt.point((c.kind === "underline" ? 0.6 : 0) + fdx, s.offset.y + di);
                     }
                 } else {
                     worst = Math.max(worst, Math.abs(delta));
@@ -1094,9 +1133,17 @@ MuseScore {
             lastSig = sig;
             if (role === "chord") chordNames(staffIdx, m).forEach(function (it) { plan.items.push(it); });
             plan.items.forEach(function (item) {
-                if (cursorAt(cursor, staffIdx, data.tick + item.tick)) {
+                var at = data.tick + item.tick, fl = null;
+                var ok = cursorAt(cursor, staffIdx, at);
+                if (!ok) {
+                    fl = floatAnchor(cursor, staffIdx, at);
+                    ok = !!fl;
+                    if (!ok) warn("staff " + (staffIdx + 1) + " measure " + m.no + ": no position for " + item.kind + " at tick " + item.tick + ", skipped");
+                }
+                if (ok) {
                     var made = addText(cursor, item);
-                    if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
+                    if (fl) { fl.el = made; fl.x = item.x; floatingTexts.push(fl); info.floated = (info.floated || 0) + 1; }
+                    else if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
                     if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick, kind: item.kind});
                     else timeSigTexts.push({el: made, staffIdx: staffIdx});
                     info.items++;
