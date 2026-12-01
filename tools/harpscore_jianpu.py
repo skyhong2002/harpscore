@@ -44,7 +44,19 @@ ANCHOR_VOICE = 3
 # ------------------------------------------------------------ environment
 
 def default_plugin_root():
-    """MuseScore 4's default user plugin folder (Documents/MuseScore4/Plugins)."""
+    """MuseScore 4's user plugin folder: $HARPSCORE_PLUGIN_ROOT, else the
+    folder set in MuseScore's preferences (macOS), else its default
+    Documents/MuseScore4/Plugins."""
+    if os.environ.get("HARPSCORE_PLUGIN_ROOT"):
+        return Path(os.environ["HARPSCORE_PLUGIN_ROOT"]).expanduser()
+    if platform.system() == "Darwin":
+        try:
+            out = subprocess.run(["defaults", "read", "org.musescore.MuseScore4", "application.paths.myPlugins"],
+                                 capture_output=True, text=True, timeout=10)
+            if out.returncode == 0 and out.stdout.strip():
+                return Path(out.stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            pass
     return Path.home() / "Documents" / "MuseScore4" / "Plugins"
 
 

@@ -15,7 +15,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 ## 安裝與使用
 
-把整個 `plugins/HarpScore` 資料夾複製到 MuseScore 的使用者插件目錄，資料夾名改為 `harpscore`（例如 `Documents/MuseScore4/Plugins/harpscore`）。不能用符號連結，MuseScore 4.7 的掃描不跟隨連結。也可以執行：
+把整個 `plugins/HarpScore` 資料夾複製到 MuseScore 的使用者插件目錄，資料夾名改為 `harpscore`（MuseScore 偏好設定 › 資料夾 › 插件，預設 `Documents/MuseScore4/Plugins/harpscore`）。不能用符號連結，MuseScore 4.7 的掃描不跟隨連結。macOS 的 Documents 受隱私權限保護，無人值守的批次執行可能卡在權限對話框；可把 MuseScore 的資料夾設定到 Documents 以外。也可以執行下面的指令，它會讀 MuseScore 設定的插件資料夾（或環境變數 `HARPSCORE_PLUGIN_ROOT`）：
 
 ```sh
 python3 tools/harpscore_jianpu.py install
