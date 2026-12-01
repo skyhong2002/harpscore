@@ -122,6 +122,26 @@ def hide_rest_dots(root):
     return count
 
 
+def hide_numbered_brackets(root):
+    """Hide brackets that span only numbered staves (J14: numbered systems
+    start with a plain barline). The plugin API has no bracket access; a
+    piano's brace in a mixed score stays."""
+    staves = [s for p in root.iter("Part") for s in p.findall("Staff")]
+    numbered = [s.findtext("StaffType/invisible") == "1" and s.findtext("StaffType/lines") == "1" for s in staves]
+    count = 0
+    for i, staff in enumerate(staves):
+        for br in staff.findall("bracket"):
+            span = int(br.get("span", "1"))
+            if all(numbered[i:i + span]) and br.get("visible") != "0":
+                br.set("visible", "0")
+                count += 1
+    return count
+
+
+def finish_numbered(root):
+    return {"restDotsHidden": hide_rest_dots(root), "bracketsHidden": hide_numbered_brackets(root)}
+
+
 # ------------------------------------------------------------------ verify
 
 def _is_overlay(el):
@@ -313,7 +333,7 @@ def convert(src, dst, mscore=None, plugin_root=None):
     load_error = load_check(mscore, tmp)
     if load_error:
         report.setdefault("errors", []).append("MuseScore cannot open the output: " + load_error)
-    report["restDotsHidden"] = rewrite_mscz(tmp, hide_rest_dots) if tmp.suffix == ".mscz" else 0
+    report.update(rewrite_mscz(tmp, finish_numbered) if tmp.suffix == ".mscz" else {"restDotsHidden": 0, "bracketsHidden": 0})
     report["verify"] = verify(src, tmp)
     # MuseScore may re-fit an inconsistent bar while loading (file says one
     # length, the time signature another). The plugin reports the lengths it

@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.8"
+    version: "0.2.11"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.8", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.11", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -366,6 +366,8 @@ MuseScore {
     // spacing (layouts/summer Quartet/Quintet numbered), 4.4 otherwise.
     property real chordNameY: 4.4
     property var numberedDynamics: []
+    property var timeSigTexts: []
+    property var numberedStaffSet: ({})
 
     // Native spacing follows durations, so dense runs (32nd/64th notes,
     // septuplets) put 12 pt digits on top of each other. After layout, find
@@ -497,6 +499,7 @@ MuseScore {
         raiseOctaveLines();
         placeChordNames();
         placeDynamics();
+        raiseSystemMarks();
         report.lineResidual = worst;
         report.lineResidualByKind = worstBy;
         if (missing) warn(missing + " lines had no digit anchor and kept their default height");
@@ -697,6 +700,104 @@ MuseScore {
         report.octaveLinesRaised = raised;
     }
 
+    // Tempo and rehearsal marks above a numbered staff (J14): let MuseScore
+    // place them (so systems make room), then lift each clear of the
+    // overlay under it, which autoplace cannot see: the time signature
+    // label, digits, octave dots, articulations, ties and ⑧ lines.
+    function raiseSystemMarks() {
+        var marks = [], gap = 0.4, raised = 0;
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
+            var ann = seg.annotations;
+            for (var i = 0; i < ann.length; i++) {
+                var a = ann[i];
+                if ((a.type === Element.TEMPO_TEXT || a.type === Element.REHEARSAL_MARK)
+                        && numberedStaffSet[Math.floor(a.track / 4)] && a.visible) marks.push(a);
+            }
+        }
+        if (!marks.length) return;
+        marks.forEach(function (m) { m.autoplace = true; m.offset = Qt.point(0, 0); });
+        curScore.doLayout(frac(0), frac(-1));
+        // A rehearsal letter on a system's first bar shares the corner with
+        // the bar number, which the plugin API cannot measure: start the
+        // letter after a three-digit number instead (J14).
+        marks.forEach(function (m) {
+            if (m.type !== Element.REHEARSAL_MARK) return;
+            var bar = m.parent ? m.parent.parent : null;
+            if (!bar || bar.type !== Element.MEASURE) return;
+            var prev = bar.prevMeasure;
+            if (prev && prev.pagePos.x < bar.pagePos.x) return;   // not first in its system
+            var dx = (bar.pagePos.x + 4.0) - inkBox(m).l;
+            if (dx > 0) m.offset = Qt.point(m.offset.x + dx, m.offset.y);
+        });
+        curScore.doLayout(frac(0), frac(-1));
+        var obstacles = [];
+        // Keyed by staff and bar: pages share coordinates, so only the
+        // mark's own bar may count.
+        var barOf = function (tick) {
+            var m = curScore.firstMeasure;
+            while (m && m.nextMeasure && m.nextMeasure.tick.ticks <= tick) m = m.nextMeasure;
+            return m ? m.tick.ticks : 0;
+        };
+        inkTexts.forEach(function (c) { obstacles.push({key: c.key, el: c.el}); });
+        timeSigTexts.forEach(function (c) { obstacles.push({key: c.staffIdx + ":0", el: c.el}); });
+        numberedChords.forEach(function (c) {
+            var key = c.staffIdx + ":" + barOf(c.chord.parent.tick);
+            if (c.staccato) obstacles.push({key: key, el: c.staccato});
+            for (var j = 0; j < c.chord.articulations.length; j++)
+                obstacles.push({key: key, el: c.chord.articulations[j]});
+        });
+        createdLines.forEach(function (c) {
+            if (c.kind !== "octave") return;
+            var segs = c.line.spannerSegments;
+            if (segs.length) obstacles.push({key: c.staffIdx + ":" + barOf(c.line.spannerTick.ticks), el: segs[0]});
+        });
+        createdTies.forEach(function (t) {
+            var segs = t.spannerSegments;
+            if (segs.length) obstacles.push({key: Math.floor(t.track / 4) + ":" + barOf(t.spannerTick.ticks), el: segs[0]});
+        });
+        // Target page heights, from the overlay under each mark (measured
+        // after autoplace has set its horizontal place).
+        var targets = marks.map(function (m) {
+            var mb = inkBox(m), staffIdx = Math.floor(m.track / 4), top = null;
+            // This system's staff line, from a digit in the mark's bar:
+            // only ink around it counts (systems can sit close).
+            var bar = m.parent ? m.parent.parent : null, base = null;
+            inkTexts.forEach(function (c) {
+                if (base === null && bar && c.key === staffIdx + ":" + bar.tick.ticks
+                        && (c.kind === "digit" || c.kind === "rest" || c.kind === "dash"))
+                    base = c.el.pagePos.y - c.el.offset.y;
+            });
+            if (base === null) return null;
+            var key = staffIdx + ":" + (bar ? bar.tick.ticks : -1);
+            obstacles.forEach(function (o) {
+                if (o.key !== key || !o.el.visible) return;
+                var b = inkBox(o.el);
+                if (b.r < mb.l - 0.3 || b.l > mb.r + 0.3) return;
+                if (b.b < base - 6 || b.t > base + 2) return;
+                if (top === null || b.t < top) top = b.t;
+            });
+            // Close above the system's top row, clear of the overlay on it.
+            // Not where autoplace put it: that can be the previous system.
+            var bottom = base - 2.0;
+            if (top !== null && top - gap < bottom) { bottom = top - gap; raised++; }
+            return bottom;
+        });
+        // Fixed from here on: autoplace would push a mark into the previous
+        // system to clear the hidden native layer. Switching it off rebases
+        // the offset, so correct against the targets after each layout.
+        marks.forEach(function (m) { m.autoplace = false; });
+        curScore.doLayout(frac(0), frac(-1));
+        for (var pass = 0; pass < 2; pass++) {
+            marks.forEach(function (m, k) {
+                if (targets[k] === null) return;
+                var delta = targets[k] - inkBox(m).b;
+                if (Math.abs(delta) > 0.005) m.offset = Qt.point(m.offset.x, m.offset.y + delta);
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        report.systemMarksRaised = raised;
+    }
+
     function centreArticulations() {
         // Turning autoplace off changes an articulation's base (a hidden
         // staccato no longer stacks it), so measure and correct twice.
@@ -743,7 +844,7 @@ MuseScore {
     // quartet and larger 6.1). Vertical spread stays off: staff editions
     // often enable it, and a short page would then stretch the one-line
     // numbered staves apart to fill the page.
-    function applyStyle(numberedStaves) {
+    function applyStyle(numberedStaves, chordAtBottom) {
         var s = curScore.style;
         var dist = numberedStaves >= 4 ? 6.1 : 7.6;
         var dense = numberedStaves >= 4;
@@ -753,7 +854,10 @@ MuseScore {
             smallNoteMag: 0.6, lastSystemFillLimit: 0, startBarlineSingle: true,
             tieMaxShoulderHeight: 1.2, tieMidWidth: 0.15,
             staffDistance: dist, akkoladeDistance: dist,
-            minSystemDistance: dense ? 5.4 : 7, maxSystemDistance: dense ? 8.9 : 10,
+            // Chord names hang under a bottom Chord staff, where MuseScore's
+            // system spacing does not see them: leave room for that lane.
+            minSystemDistance: (dense ? 5.4 : 7) + (chordAtBottom ? 3 : 0),
+            maxSystemDistance: (dense ? 8.9 : 10) + (chordAtBottom ? 3 : 0),
             enableVerticalSpread: false, maxPageFillSpread: 0,
             minStaffSpread: 6.5, maxStaffSpread: 6.5, maxAkkoladeDistance: 6.5,
             minSystemSpread: 8.5, maxSystemSpread: 32,
@@ -817,7 +921,7 @@ MuseScore {
                                            prevKey: prevBar ? staffIdx + ":" + prevBar.tick.ticks : null,
                                            measure: seg.parent});
                 }
-                // Tempo and rehearsal marks keep autoplace.
+                // Tempo and rehearsal marks: raiseSystemMarks().
             }
             if (seg.segmentType !== Segment.ChordRest) continue;
             var el = seg.elementAt(first);
@@ -1004,6 +1108,7 @@ MuseScore {
                     var made = addText(cursor, item);
                     if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
                     if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick, kind: item.kind});
+                    else timeSigTexts.push({el: made, staffIdx: staffIdx});
                     info.items++;
                 }
             });
@@ -1138,6 +1243,7 @@ MuseScore {
                 var role = Core.roleForPart(part.instrumentId, [part.longName, part.shortName, part.partName]);
                 if (!role) continue;
                 roles[part.startTrack / 4] = role;
+                numberedStaffSet[part.startTrack / 4] = true;
                 convertStaff(part.startTrack / 4, role, firstNumbered);
                 firstNumbered = false;
             }
@@ -1147,7 +1253,7 @@ MuseScore {
                 // J14: part names on the first system only.
                 for (var q = 0; q < curScore.parts.length; q++)
                     if (curScore.parts[q].shortName) curScore.setInstrumentAbbreviature(curScore.parts[q], fraction(0, 1), "");
-                applyStyle(report.staves.length);
+                applyStyle(report.staves.length, roles[curScore.nstaves - 1] === "chord");
                 extendLastBarline(roles);
                 finishLines();
                 if (!meta.chromatic) curScore.setMetaTag("jianpuChromaticUnpointedC", "C" + (Math.floor(profile.unpointed.melody / 12) - 1));

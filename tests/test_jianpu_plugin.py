@@ -303,6 +303,19 @@ class LayoutNames(unittest.TestCase):
                 self.assertRegex(name, r"^(C H\.( \d)?|Chord|DB H\.|Piano)$", path.name)
 
 
+class NumberedBrackets(unittest.TestCase):
+    def test_brackets_over_numbered_staves_only_are_hidden(self):
+        root = ET.fromstring("""<museScore><Score>
+          <Part><Staff id="1"><StaffType><lines>1</lines><invisible>1</invisible></StaffType>
+            <bracket type="0" span="2" col="0" visible="1"/></Staff></Part>
+          <Part><Staff id="2"><StaffType><lines>1</lines><invisible>1</invisible></StaffType></Staff></Part>
+          <Part><Staff id="3"><bracket type="1" span="2" col="0" visible="1"/></Staff><Staff id="4"/></Part>
+        </Score></museScore>""")
+        self.assertEqual(tool.hide_numbered_brackets(root), 1)
+        spans = [b.get("visible") for b in root.iter("bracket")]
+        self.assertEqual(spans, ["0", "1"])  # the piano's brace stays
+
+
 class PluginFiles(unittest.TestCase):
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
@@ -361,6 +374,10 @@ class PluginFiles(unittest.TestCase):
         # corrected against that system's digits.
         self.assertIn("raiseOctaveLines();", text)
         self.assertIn("segmentBases(c, segs.length)", text)
+        # J14: tempo and rehearsal marks clear the overlay of their own bar;
+        # a bottom Chord staff's names get room before the next system.
+        self.assertIn("raiseSystemMarks();", text)
+        self.assertIn('roles[curScore.nstaves - 1] === "chord"', text)
 
 
 if __name__ == "__main__":
