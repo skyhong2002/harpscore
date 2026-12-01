@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.11"
+    version: "0.2.12"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.11", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.12", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -1063,6 +1063,10 @@ MuseScore {
         var last = curScore.nstaves - 1;
         if (roles[last] !== "chord") return;
         var dist = Number(curScore.style.value("staffDistance")) || 7.5;
+        // A one-line staff's barline runs from -4 (half spaces) only while
+        // both ends are default; setting the end alone starts it at the line
+        // and leaves a gap below the staff above. Set both.
+        curScore.staves[last].staffBarlineSpanFrom = -4;
         curScore.staves[last].staffBarlineSpanTo = Math.round(2 * dist) - 2;
     }
 

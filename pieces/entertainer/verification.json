@@ -571,21 +571,22 @@
   },
   "plugin_conversion_20261201": {
     "request": "Use the HarpScore Jianpu plugin for the numbered editions and confirm every jianpu rule works on them.",
-    "changed": "Numbered editions converted from the staff editions by plugin 0.2.11 via build/make_numbered.py; hand overlay generator and duet revision script removed. Staff editions rebuilt byte-for-byte unchanged.",
+    "changed": "Numbered editions converted from the staff editions by plugin 0.2.12 via build/make_numbered.py; hand overlay generator and duet revision script removed. Staff editions rebuilt byte-for-byte unchanged.",
     "checks": "verify: native music identical to the staff editions; MuseScore load check passed; no plugin warnings; every page of all three numbered editions rendered and inspected (MuseScore Studio 4.7.7 CLI).",
     "fixed_in_plugin": [
       "brackets over numbered-only staves hidden (J14)",
       "tempo and rehearsal marks lifted clear of the overlay in their own bar, letters moved past three-digit bar numbers (J14)",
-      "system spacing leaves room for chord names under a bottom Chord staff (J10)"
+      "system spacing leaves room for chord names under a bottom Chord staff (J10)",
+      "bottom Chord staff barline continues from the staff above (span from -4 with the extension)"
     ],
     "previews": "First-page PNG previews, SVG page previews and gallery images re-rendered.",
     "scores": {
       "Solo_Piano": "32d5eddd3d6ec82744b2efbf506d7bc7a2a944c01469f37f2eb10f3a246b904d",
-      "Solo_Piano_Numbered": "837fb76fd66abbe6526127ca0316dc3ba5bb1b80ba6d9a2016bf02cfea82c164",
+      "Solo_Piano_Numbered": "531b6b3f1c415fd2c803cd405fa65a6e3d0b0dcd54a5399dad70bb11ad9d7b6d",
       "Duet": "60611855a4e9a1b8c5fe2250961e48d38fef058554d1a58b515b381374d76d9a",
-      "Duet_Numbered": "1314ef06c9c8ebe74d61dfbc3d7e9d0e55562c62c7059d49cd60c9e167cc5901",
+      "Duet_Numbered": "7ede244c1297e6d1593fa0225cad9f9055a111b15d776e93a278ef383b266761",
       "Quartet": "c8908027f157bf96d11aec3a52ab85a28905de733e4dbee98b8acab000143392",
-      "Quartet_Numbered": "23ad9c9a68a2ee323bf5217371b718ef81674b8085a49936ef83957af2cce927"
+      "Quartet_Numbered": "b41b629c50a1225162d95740b951b59270c28ee8b362e2d098adf3215c7ff55c"
     }
   }
 }

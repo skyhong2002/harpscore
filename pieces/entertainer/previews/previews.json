@@ -8,7 +8,7 @@
  },
  "Solo_Piano_Numbered": {
   "file": "Solo_Piano_Numbered.png",
-  "score_xml_sha256": "e96202327ea3fbba90c4015d95b84862fe9daf8a523cb8d7c28033277c87def7",
+  "score_xml_sha256": "251adba66f00d2d8fc7b6f3789f1b03bae2ce73268fa9764b84e16caf6726950",
   "style_sha256": "c193fd0b879e159dea190a283a91e8fc27516704cd7cf5187f6507db3abe5473",
   "source_png_sha256": "1e26282f9e33708a8f89f6a84b79af1040f9435ace67ea495ef8c1396b9fd6d0",
   "renderer": "MuseScore Studio 4.7.7 command-line PNG export, page 1 (HarpScore Jianpu plugin output)"
@@ -22,7 +22,7 @@
  },
  "Duet_Numbered": {
   "file": "Duet_Numbered.png",
-  "score_xml_sha256": "357086e1f821010775c8359709237b7141f9c5a90f4a4657be1ceeb21ba2deb9",
+  "score_xml_sha256": "ca6ac24ef89ee04cc13a1466a6a0bfc0f6caaa8d9dae6a0b8d50c4d62fcee906",
   "style_sha256": "c193fd0b879e159dea190a283a91e8fc27516704cd7cf5187f6507db3abe5473",
   "source_png_sha256": "54e8df483931642527f5a4da7fb7718b075e56567a4962cb65f7ff9e116bc2f3",
   "renderer": "MuseScore Studio 4.7.7 command-line PNG export, page 1 (HarpScore Jianpu plugin output)"
@@ -36,9 +36,9 @@
  },
  "Quartet_Numbered": {
   "file": "Quartet_Numbered.png",
-  "score_xml_sha256": "f413534aea788861ac07d7b5aabb6eb2106d521fc47c95f51d3a46ce35d07afb",
+  "score_xml_sha256": "f591a46f917532661d40e16f9070107361017431f859273cacef58af7479da45",
   "style_sha256": "2081f2fe13324eadd8750fb1ee596449bdbcf167c82caa152a1d89cc73c18000",
-  "source_png_sha256": "cd503c1384fd58aa97102211b607849b47eefd7f198bd6879467f12ef0477d47",
+  "source_png_sha256": "f87eb187fd1f4b8e182626b45b924206086b38bdfd84d6311c1241610652603d",
   "renderer": "MuseScore Studio 4.7.7 command-line PNG export, page 1 (HarpScore Jianpu plugin output)"
  }
 }
