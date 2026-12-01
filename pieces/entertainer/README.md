@@ -74,3 +74,8 @@ https://www.mutopiaproject.org/ftp/JoplinS/entertainer/entertainer.ly
 ## 2026-11-30 聲部名稱
 
 依 D124，半音階口琴聲部在全部六版改名為 C H. 1、C H. 2（獨奏為 C H.），版式骨架同步修改；Chord、DB H. 與 Piano 不變。只改名稱，`verify` 確認音樂事件與前一版完全相同；首頁預覽、內嵌縮圖與作品圖片以 MuseScore Studio 4.7.7 重新輸出，範圍記於 `verification.json` 的 `name_revision_20261130`。
+
+## 2026-12-01 簡譜版改由插件轉換
+
+三份簡譜版改用 [HarpScore Jianpu 插件](../../docs/engraving/jianpu-plugin.md) 從對應的五線譜版轉出：`build/make_scores.py` 只建五線譜版，`build/make_numbered.py` 執行 `tools/harpscore_jianpu.py convert`（插件轉換、開檔檢查、播放比對）並更新 `piece.json` 雜湊。原本的手工覆層產生程式與二重奏修訂腳本已移除；上方各節記錄的手工版參數（例如四重奏部距 7.5sp）屬歷史。播放資料與五線譜版完全相同；版面細節依插件規則，例如四重奏部距 6.1、Chord 力度在代號旁、斷奏為小 x。頁數：獨奏＋鋼琴 8 頁、二重奏 4 頁、四重奏 8 頁。首頁預覽、SVG 預覽與作品圖片以 MuseScore Studio 4.7.7 重新輸出，範圍記於 `verification.json` 的 `plugin_conversion_20261201`。
+

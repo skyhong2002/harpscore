@@ -44,17 +44,18 @@
       "bars": 152,
       "pickup": false,
       "staves": 3,
-      "sha256": "c18f8efa4d9133b90a94960cb8212ef18a44126aaed373cc840e25fa020a6857",
+      "sha256": "837fb76fd66abbe6526127ca0316dc3ba5bb1b80ba6d9a2016bf02cfea82c164",
       "license": "Public Domain composition; MIT adaptation",
       "musical_content": "The Entertainer: complete rag with all repeats and endings",
       "events": "events/Solo_Piano.json",
-      "layout_source": "../../layouts/summer/Solo_Piano_Numbered.mss",
+      "layout_source": "../../plugins/HarpScore",
       "verification_record": "verification.json",
       "id": "Solo_Piano_Numbered",
       "ensemble": "solo-piano",
       "label": "獨奏＋鋼琴",
       "preview": "previews/Solo_Piano_Numbered.png",
-      "image": "images/entertainer-solo-piano.webp"
+      "image": "images/entertainer-solo-piano.webp",
+      "converted_from": "scores/HarpScore_Solo_Piano.mscz"
     },
     {
       "file": "scores/HarpScore_Duet.mscz",
@@ -82,17 +83,18 @@
       "bars": 152,
       "pickup": false,
       "staves": 2,
-      "sha256": "0aa8d3d040d421e59f374a7cbdcc7760c28ed48e3314150a973a9b4e5917e85b",
+      "sha256": "1314ef06c9c8ebe74d61dfbc3d7e9d0e55562c62c7059d49cd60c9e167cc5901",
       "license": "Public Domain composition; MIT adaptation",
       "musical_content": "The Entertainer: complete rag with all repeats and endings",
       "events": "events/Duet.json",
-      "layout_source": "../../layouts/summer/Duet_Numbered.mss",
+      "layout_source": "../../plugins/HarpScore",
       "verification_record": "verification.json",
       "id": "Duet_Numbered",
       "ensemble": "duet",
       "label": "二重奏",
       "preview": "previews/Duet_Numbered.png",
-      "image": "images/entertainer-duet-numbered.webp"
+      "image": "images/entertainer-duet-numbered.webp",
+      "converted_from": "scores/HarpScore_Duet.mscz"
     },
     {
       "file": "scores/HarpScore_Quartet.mscz",
@@ -120,17 +122,18 @@
       "bars": 152,
       "pickup": false,
       "staves": 4,
-      "sha256": "9c53d6772932154c85f438e44c1e0dc9be6ab67a49184855eb6645fdeafebfab",
+      "sha256": "23ad9c9a68a2ee323bf5217371b718ef81674b8085a49936ef83957af2cce927",
       "license": "Public Domain composition; MIT adaptation",
       "musical_content": "The Entertainer: complete rag with all repeats and endings",
       "events": "events/Quartet.json",
-      "layout_source": "../../layouts/summer/Quartet_Numbered.mss",
+      "layout_source": "../../plugins/HarpScore",
       "verification_record": "verification.json",
       "id": "Quartet_Numbered",
       "ensemble": "quartet",
       "label": "四重奏",
       "preview": "previews/Quartet_Numbered.png",
-      "image": "images/entertainer-quartet.webp"
+      "image": "images/entertainer-quartet.webp",
+      "converted_from": "scores/HarpScore_Quartet.mscz"
     }
   ],
   "requested_final_forms": [
