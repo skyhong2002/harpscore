@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.12"
+    version: "0.2.13"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.12", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.13", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
 
     function warn(msg) { report.warnings.push(msg); console.log("HarpScore: " + msg); }
@@ -1056,20 +1056,6 @@ MuseScore {
         return items;
     }
 
-    // The bottom staff has no staff below to connect to. For a chord part,
-    // extend its barline through the chord-symbol row so it matches the
-    // other staves' segment length (one staff distance).
-    function extendLastBarline(roles) {
-        var last = curScore.nstaves - 1;
-        if (roles[last] !== "chord") return;
-        var dist = Number(curScore.style.value("staffDistance")) || 7.5;
-        // A one-line staff's barline runs from -4 (half spaces) only while
-        // both ends are default; setting the end alone starts it at the line
-        // and leaves a gap below the staff above. Set both.
-        curScore.staves[last].staffBarlineSpanFrom = -4;
-        curScore.staves[last].staffBarlineSpanTo = Math.round(2 * dist) - 2;
-    }
-
     function staffTypeChange(staffIdx) {
         var m = curScore.firstMeasure;
         var els = m ? m.elements : [];
@@ -1258,7 +1244,6 @@ MuseScore {
                 for (var q = 0; q < curScore.parts.length; q++)
                     if (curScore.parts[q].shortName) curScore.setInstrumentAbbreviature(curScore.parts[q], fraction(0, 1), "");
                 applyStyle(report.staves.length, roles[curScore.nstaves - 1] === "chord");
-                extendLastBarline(roles);
                 finishLines();
                 if (!meta.chromatic) curScore.setMetaTag("jianpuChromaticUnpointedC", "C" + (Math.floor(profile.unpointed.melody / 12) - 1));
                 if (!meta.bass) curScore.setMetaTag("jianpuBassUnpointedC", "C" + (Math.floor(profile.unpointed.bass / 12) - 1));

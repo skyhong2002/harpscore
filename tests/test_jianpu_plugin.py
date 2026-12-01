@@ -377,8 +377,9 @@ class PluginFiles(unittest.TestCase):
         # J14: tempo and rehearsal marks clear the overlay of their own bar;
         # a bottom Chord staff's names get room before the next system.
         self.assertIn("raiseSystemMarks();", text)
-        # J14: the extended bottom barline keeps the one-line start (-4).
-        self.assertIn("staves[last].staffBarlineSpanFrom = -4;", text)
+        # J14/D133: every barline ends where the system's opening barline
+        # does; the bottom staff keeps MuseScore's one-line defaults.
+        self.assertNotIn("extendLastBarline", text)
         self.assertIn('roles[curScore.nstaves - 1] === "chord"', text)
 
 
