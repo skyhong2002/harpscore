@@ -1,0 +1,161 @@
+{
+  "title": "The Entertainer",
+  "edition": "HarpScore_Duet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "60611855a4e9a1b8c5fe2250961e48d38fef058554d1a58b515b381374d76d9a",
+  "score_sha256": "f4cec8616f1ec7e1a7ee86a92d9700bad47d5288cf5352e8689859d1c811d5b7",
+  "preview_sha256": "b1fd74139966ed611fab2584098804592146e9d649034b868fd60ca974693db1",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "e76cd739755af9b8a2f373b4dc2fce215927b30726082d812f781308a82826f2",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          14,
+          20
+        ],
+        [
+          21,
+          26
+        ],
+        [
+          27,
+          33
+        ],
+        [
+          34,
+          39
+        ],
+        [
+          40,
+          45
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "2e0b02b085eef681a6823083a862d0bbda6ad3800e956d588ddf69786d5e244b",
+      "systems": [
+        [
+          46,
+          51
+        ],
+        [
+          52,
+          57
+        ],
+        [
+          58,
+          63
+        ],
+        [
+          64,
+          69
+        ],
+        [
+          70,
+          76
+        ],
+        [
+          77,
+          83
+        ],
+        [
+          84,
+          90
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "be00f24e65f0b1374efdb3e81367f0bbe73203a8e366004d87a6efb8e796b5cb",
+      "systems": [
+        [
+          91,
+          97
+        ],
+        [
+          98,
+          103
+        ],
+        [
+          104,
+          110
+        ],
+        [
+          111,
+          116
+        ],
+        [
+          117,
+          123
+        ],
+        [
+          124,
+          130
+        ],
+        [
+          131,
+          137
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "0a559e78a432bb840af88c5ad55e24fd0c69cc53ba738b2684de3f36ca2b41e6",
+      "systems": [
+        [
+          138,
+          144
+        ],
+        [
+          145,
+          150
+        ],
+        [
+          151,
+          152
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "title": "Neath Dark Waters (FFXIV)",
+  "edition": "Neath_Dark_Waters_Quintet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "227782d7051b973e5d10b40e0fc82502f6a6b42a9c5adee9602167df4ab7da39",
+  "score_sha256": "43bb0f3298c9aac139b7e0d0c8c5b5f9fe0e86854baceca55c8ba1b7c73b3ac8",
+  "preview_sha256": "3a99d784a11e388b38c6a8a1ae85bed53c3031ec7589a4c17f9141b9d5a605ba",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "9b91095808c06f9add4e75430100d6c9c4cde3632c7cd749d286b3f74e801d8e",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        65,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "93e5df5a2af2527498c375389ec9cf3cc5c0e1a3c45d44573a72bc1e4ec63511",
+      "systems": [
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "7d72df48d1ea4d7b1ada2d280774bb9c5132d1691646b7d071a6271d06da2971",
+      "systems": [
+        [
+          21,
+          24
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          29,
+          32
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "25337a47c940c84fe5d4d57297e6f0743ef32e1dcd89e7a5eae4f91050aac93f",
+      "systems": [
+        [
+          33,
+          36
+        ],
+        [
+          37,
+          40
+        ],
+        [
+          41,
+          44
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "74e8107218f08822dd9e2e9f4b03b930d15dc98a81743fd83ae96be11bf8860b",
+      "systems": [
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

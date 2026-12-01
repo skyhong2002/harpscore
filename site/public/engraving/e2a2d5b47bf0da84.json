@@ -1,0 +1,153 @@
+{
+  "title": "オバアチャン／破壊",
+  "edition": "Grandma_Destruction_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "5aa3e3bf07e7d222572353a33cb88a7c7ad6d4edd4170db1e22d6c245cae6b56",
+  "score_sha256": "e2a2d5b47bf0da848009b4dee818c8f791ca9eaadd38e282669eeb88cd3b4f72",
+  "preview_sha256": "40e1fb4e9cb042705c985952d7be651e835ac3888fbc5b6619d3cc91af3ebe76",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "93538f8a1378c274ccb9ff3df3806de8e458fba22cd4ca695711e82819dc44e4",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "bdf22ca463576479ad2255b2276245f31847e6da51359bcbb9f833e1d382f171",
+      "systems": [
+        [
+          11,
+          15
+        ],
+        [
+          16,
+          19
+        ],
+        [
+          20,
+          23
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "cd1d57df5fe7d3e4e5f1e9d7410e64db68261b6181009275dafb907872b73932",
+      "systems": [
+        [
+          24,
+          27
+        ],
+        [
+          28,
+          31
+        ],
+        [
+          32,
+          34
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "d14f6166cc972a39b2bf1622ad2eed8ec0035603719bab0a24ac3ee51b8dde11",
+      "systems": [
+        [
+          35,
+          38
+        ],
+        [
+          39,
+          42
+        ],
+        [
+          43,
+          46
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "ffdd53e5be734030208fb6b732b14a4af5a3ae359ea883ee8f83f9391d41147b",
+      "systems": [
+        [
+          47,
+          51
+        ],
+        [
+          52,
+          57
+        ],
+        [
+          58,
+          63
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "27c0a9a346732c0d646c997eef947ff3be66301832f052f1002cf8c786f9429a",
+      "systems": [
+        [
+          64,
+          71
+        ],
+        [
+          72,
+          73
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

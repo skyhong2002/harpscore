@@ -1,0 +1,345 @@
+{
+  "title": "What Angel Wakes Me (FFXIV)",
+  "edition": "What_Angel_Wakes_Me_Quintet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "625639ef3d467bb77679b0bfaf79a72926647577eadfeac0c6f87fe29b94526c",
+  "score_sha256": "5a74f8314ba4937cb3b5d961063d66d0e05a95aa5f84570f200c0460fe2d7d28",
+  "preview_sha256": "9e10e4b7b867d676f3df956345d4c94227211b2f787cd0784eb015ff91215a1d",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "dd9b663bbd94b066e7d06635f7619507b2b2eefca04650806ad9917a86507b6f",
+      "systems": [
+        [
+          1,
+          8
+        ],
+        [
+          9,
+          17
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "d165f0b0c72432faaebe3772674aaf2bf19ffc8c447e4fda6be2f56528fceb63",
+      "systems": [
+        [
+          18,
+          23
+        ],
+        [
+          24,
+          29
+        ],
+        [
+          30,
+          35
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "a00292ba06b939f74fb128e3ec18f6314caf29c36fbfe5712e5a3c2fc68789d9",
+      "systems": [
+        [
+          36,
+          41
+        ],
+        [
+          42,
+          47
+        ],
+        [
+          48,
+          53
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "80a498042031f72197bf740b054b043b5b8ba2a8a07c9293bfdec5f44eed2756",
+      "systems": [
+        [
+          54,
+          59
+        ],
+        [
+          60,
+          65
+        ],
+        [
+          66,
+          71
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "d48181e67e70e67da5aa176517c2e8507b3c5020851afe71b42d5e9406e51520",
+      "systems": [
+        [
+          72,
+          77
+        ],
+        [
+          78,
+          83
+        ],
+        [
+          84,
+          89
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "6523401e6607aabe51a21165f178ed3293ebac4628efbaf1c98225039b8783f0",
+      "systems": [
+        [
+          90,
+          95
+        ],
+        [
+          96,
+          101
+        ],
+        [
+          102,
+          106
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "ee3a804c55de063db2c688656d89f80aede4fb7099786521ea4971b80b5880e4",
+      "systems": [
+        [
+          107,
+          111
+        ],
+        [
+          112,
+          116
+        ],
+        [
+          117,
+          122
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "befe1d0a7a4620561be76b1298d54c730a649fbb4bdde03de7ec87d66bbfca13",
+      "systems": [
+        [
+          123,
+          128
+        ],
+        [
+          129,
+          134
+        ],
+        [
+          135,
+          140
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "0372deae41e773aecb4d4b21052d98e6746e2c54173736202c8fd9b36ce8c5e9",
+      "systems": [
+        [
+          141,
+          146
+        ],
+        [
+          147,
+          152
+        ],
+        [
+          153,
+          158
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 10,
+      "png_sha256": "023bad4d37d7673dc91b0348f80ee8064ff0bcf7ee3dc4de69b10aab3976e9e6",
+      "systems": [
+        [
+          159,
+          164
+        ],
+        [
+          165,
+          170
+        ],
+        [
+          171,
+          176
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 11,
+      "png_sha256": "c2682af1274f7ba5b77274e1c6ef9fe08680ace601ec252b15fe3fdccab4694d",
+      "systems": [
+        [
+          177,
+          182
+        ],
+        [
+          183,
+          188
+        ],
+        [
+          189,
+          194
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 12,
+      "png_sha256": "f566de85cccb812f8bde144389b37fe5bdf471ba9d55e0a3ef695254b5013a0a",
+      "systems": [
+        [
+          195,
+          199
+        ],
+        [
+          200,
+          204
+        ],
+        [
+          205,
+          209
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 13,
+      "png_sha256": "c24fe39057ff4c5deeeb4d597c925f202816a96f2260ec07eac78f9ecba4a4fe",
+      "systems": [
+        [
+          210,
+          215
+        ],
+        [
+          216,
+          221
+        ],
+        [
+          222,
+          226
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 14,
+      "png_sha256": "a7e7f3e099d95d847610ff3a83f3052a82be5505b980b883c43b422182fbe85a",
+      "systems": [
+        [
+          227,
+          231
+        ],
+        [
+          232,
+          239
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

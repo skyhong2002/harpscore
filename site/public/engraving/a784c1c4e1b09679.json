@@ -1,0 +1,129 @@
+{
+  "title": "遺サレタ場所／斜光",
+  "edition": "City_Ruins_Quintet_HARMONY_REVIEW.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "f0df9bc5822da3f0fb07c4b69879bcf08065f2684ea32406987df79951cc5c0a",
+  "score_sha256": "a784c1c4e1b0967948891875b7ac0f9dd7372808f21c4023749e00eac45d8889",
+  "preview_sha256": "d4588277e6e9e835a7fd66ac50c0429cb4a2ca234868efdac031732f93553791",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "0211c7749e9ae52a14efc8bd69b73d773a598064391484c8756d69441b69872e",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "8d62dbc0a252ac8ea3b4122afb1dc980c27025d1ae0265c2eb571de7ed37018f",
+      "systems": [
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "f975ab88f54ae75b2f0f75c211bc74f3f9e1c33a642080f6891be40a9b88ae17",
+      "systems": [
+        [
+          21,
+          24
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          29,
+          32
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "8d925aa7a8a3c0fa39187857b05ea5ff2be285d7feff459fdab810c66eba0ee3",
+      "systems": [
+        [
+          33,
+          36
+        ],
+        [
+          37,
+          40
+        ],
+        [
+          41,
+          44
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "90b9d5360df473a407f1c51ff547eb471a7d0cd493e75fc8c2a2dbda28d002fa",
+      "systems": [
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          53
+        ]
+      ],
+      "ink_bounds": [
+        65,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "title": "異形ノ末路",
+  "edition": "End_of_the_Unknown_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "1db75cf85a0d4ca497a557f47e17917b52e449a5ea0bfd5bb043bc422f8088c8",
+  "score_sha256": "f921ad2c4936cf15d441ba38d5f62cb51e93cee7328348231f04556421b01345",
+  "preview_sha256": "cda1a29faa20df586ac5095c230eb5187ed81cbec039d66035e0ae886d65707b",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "d1b5c4d1ec570784ce297f6d83a3dfab303a82ed7cb01c499c645644cb8b0c1f",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          9
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "bd70269ab8aa86fabe0ffc0aa2be015e1ba81db1f56c1ac7e385cb5c321c67c1",
+      "systems": [
+        [
+          10,
+          13
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          15,
+          18
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

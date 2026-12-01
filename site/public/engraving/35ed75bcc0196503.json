@@ -1,0 +1,205 @@
+{
+  "title": "港都夜雨",
+  "edition": "Harbor_Night_Rain.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "71d727dc8c2dc9be2d8b7e6b16cf8b4481b6f8bc3dc71f1b09d079084a0685b6",
+  "score_sha256": "35ed75bcc01965032e7603b69f3346af2e3e7a8d019a9f2c0d1ae7e6aeb98c14",
+  "preview_sha256": "69f5bdd9d086f786d1a2f2509b9f6d3f6ee7153bde8ee71dc985bd32c26822ec",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "0ec70a70a0e7790d683369c929c12263680234fc57e3db8de7d56b1559e93934",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "4e17e5c997cb79086c8c8b5c96a6b10a1b72a560a86d99cc6c269fabadbe259f",
+      "systems": [
+        [
+          9,
+          11
+        ],
+        [
+          12,
+          14
+        ],
+        [
+          15,
+          18
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "4bc98c18397e82046188e012cd37fbff76f6ee3b6df613bc054058f173aec5b4",
+      "systems": [
+        [
+          19,
+          21
+        ],
+        [
+          22,
+          24
+        ],
+        [
+          25,
+          27
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "f3cac395ae1033b49788ad5a40ebba13df4af7189e6ccc916961d891a5fd8cc6",
+      "systems": [
+        [
+          28,
+          30
+        ],
+        [
+          31,
+          33
+        ],
+        [
+          34,
+          36
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "70d8d05f7ea16ec9f275ff4c125f5e4fb731a90fc1eef40f41771b08db3f3b9e",
+      "systems": [
+        [
+          37,
+          39
+        ],
+        [
+          40,
+          42
+        ],
+        [
+          43,
+          45
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "a66270d3fb3fe01c50c25b7dac1b2efc9dabdc800e2f0aa6499694fdeff6e566",
+      "systems": [
+        [
+          46,
+          48
+        ],
+        [
+          49,
+          51
+        ],
+        [
+          52,
+          54
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "216a58b360bfd93c9b470d1307223fec4cf83a0a6136a797b29aceb4f770de7c",
+      "systems": [
+        [
+          55,
+          58
+        ],
+        [
+          59,
+          61
+        ],
+        [
+          62,
+          64
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "6081afc9fca769d1da01ba26e7ab4b9f2256eb1ed58ecc8867e6c6859f94aed4",
+      "systems": [
+        [
+          65,
+          67
+        ],
+        [
+          68,
+          70
+        ],
+        [
+          71,
+          71
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

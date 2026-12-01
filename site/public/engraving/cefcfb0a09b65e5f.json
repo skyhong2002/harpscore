@@ -1,0 +1,85 @@
+{
+  "title": "エミール／犠牲",
+  "edition": "Emil_Sacrifice_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "96b9252e4e6c8a95c4ddaea6f7466c7c2d85d2e17914b473aed6b0c79112e511",
+  "score_sha256": "cefcfb0a09b65e5f3f6a1a6da7519989a4ca2e886ebacce0c1c5c11f49dfa225",
+  "preview_sha256": "63a95181d765b8745c4f8b1a5b083ee707754d389a6589ecce58338c96ea0122",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "7e3c17ea9d15a1d1bfb29ebb0554f1027ecdfeb038906db6aabf427c0b8b6227",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "5e097f36c48a2e16b1c9ab4579e7b1edfca385ee8caf440d4cb23b748d30403e",
+      "systems": [
+        [
+          11,
+          15
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          21,
+          25
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "e2e29067afda8b5e55c13409647f9ced8005b8f5e46174c429f734f34ca6b386",
+      "systems": [
+        [
+          26,
+          30
+        ],
+        [
+          31,
+          32
+        ],
+        [
+          33,
+          35
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

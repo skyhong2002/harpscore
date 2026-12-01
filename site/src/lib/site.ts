@@ -55,6 +55,8 @@ export interface Edition {
   status?: string;
   production_record_sha256?: string;
   preview_sha256?: string;
+  supersedes_sha256?: string;
+  engraving?: { pages: number; report: string };
 }
 
 export interface Piece {
@@ -91,8 +93,18 @@ export function pieces(): Piece[] {
       const entry = overrides.get(piece.id);
       if (!entry) return piece;
       return { ...piece, editions: piece.editions.map(edition => {
-        const current = entry.editions.find(e => e.sha256 === edition.sha256);
-        return current ? { ...edition, image: current.image, preview_sha256: current.preview_sha256, status: current.status } : edition;
+        const current = entry.editions.find(e => e.sha256 === edition.sha256 || (
+          e.engraving && e.supersedes_sha256 === edition.sha256
+        ));
+        return current ? {
+          ...edition,
+          file: current.engraving ? current.file : edition.file,
+          sha256: current.sha256,
+          image: current.image,
+          preview_sha256: current.preview_sha256,
+          status: current.status,
+          engraving: current.engraving,
+        } : edition;
       }) };
     }),
     ...catalog.filter(piece => !examples.some(example => example.id === piece.id))

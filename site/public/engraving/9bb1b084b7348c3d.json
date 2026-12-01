@@ -1,0 +1,201 @@
+{
+  "title": "The Entertainer",
+  "edition": "HarpScore_Solo_Piano.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "32d5eddd3d6ec82744b2efbf506d7bc7a2a944c01469f37f2eb10f3a246b904d",
+  "score_sha256": "9bb1b084b7348c3de111126ec64ffd698ea57a6683c0de05e9a91d778691c0f6",
+  "preview_sha256": "9051584ce35b18d80f0669f1faefa93c403dffd50587db1800c37c549ae3d9e0",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "caa7386bcbed71a5a2dfd3b32897a8964306c3516ad602b8fcef706cc10a6eba",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          18,
+          23
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "281a5e0bdb56989ee692d0f9e566e5b972699f106ddf224e296d612257680108",
+      "systems": [
+        [
+          24,
+          29
+        ],
+        [
+          30,
+          36
+        ],
+        [
+          37,
+          42
+        ],
+        [
+          43,
+          48
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "91198918f92ced6d9bec4701df78664d5b9db4516fc34e6d3dc1c4961057fdb3",
+      "systems": [
+        [
+          49,
+          54
+        ],
+        [
+          55,
+          60
+        ],
+        [
+          61,
+          66
+        ],
+        [
+          67,
+          72
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "19b6afe9566e3cbe15bb0b1af7794566486bca3aba21b9a8b0298fb39adc579e",
+      "systems": [
+        [
+          73,
+          78
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          86,
+          91
+        ],
+        [
+          92,
+          97
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "e8345505917e531ce8a857c94b3c42226a338f326b30954579ff35fca07a78de",
+      "systems": [
+        [
+          98,
+          103
+        ],
+        [
+          104,
+          109
+        ],
+        [
+          110,
+          115
+        ],
+        [
+          116,
+          122
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "06b94026288db8064fae5884ed2aa951b10fe40b694bfe7f8da2d7abc6959f7e",
+      "systems": [
+        [
+          123,
+          129
+        ],
+        [
+          130,
+          135
+        ],
+        [
+          136,
+          142
+        ],
+        [
+          143,
+          149
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "bf7d8ff40f67e6c204d46c9e4ec1d0f743e311a37575d25c810a62464531b0a6",
+      "systems": [
+        [
+          150,
+          152
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    }
+  ]
+}

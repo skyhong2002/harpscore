@@ -1,0 +1,145 @@
+{
+  "title": "出埃及記",
+  "edition": "R12_Exodus_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "f304ebe32ecbfd4d87fe3b2f94006148090d82e154394505c2798d3deec4aadd",
+  "score_sha256": "460dbeac5b1df7253f6a845170e566ccc96f6663fb7b3222092ed9befa1afe2f",
+  "preview_sha256": "95c0e737461c57a9ebdbaadb3fcd240aa84a4557b91a659f1f80d534226e6bf4",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "e8728c72d9b69c039a4d8ed0967f713dd3dc4bf2bcb84ec81a10e6aeff7243bc",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          10,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        62,
+        64,
+        847,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "63f0e303e49196a5003b251b82ce259f0a644b78af893c14b6a945b702c7eaa4",
+      "systems": [
+        [
+          14,
+          17
+        ],
+        [
+          18,
+          21
+        ],
+        [
+          22,
+          25
+        ],
+        [
+          26,
+          29
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        846,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "7bd0ca4a6d5a531136fdfccc0d5346fe6b0eeb9efd1d9f64a0a07e1685e71778",
+      "systems": [
+        [
+          30,
+          33
+        ],
+        [
+          34,
+          37
+        ],
+        [
+          38,
+          41
+        ],
+        [
+          42,
+          45
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "2ccee9834d09052ff92d487ef9622b3dfcbb473759f37126071d7e433ac4cc96",
+      "systems": [
+        [
+          46,
+          49
+        ],
+        [
+          50,
+          53
+        ],
+        [
+          54,
+          57
+        ],
+        [
+          58,
+          61
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "8b8da5aedccb165740c909a921eefb7d0f8bdbaeaa0db50f9267712a14d848b9",
+      "systems": [
+        [
+          62,
+          65
+        ],
+        [
+          66,
+          69
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

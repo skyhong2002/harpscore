@@ -1,0 +1,137 @@
+{
+  "title": "Oblivion",
+  "edition": "Oblivion_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "bfaf56f2f424a0e75131677ef0a9052c33bf48507b66a637a2ed56fb681c97ce",
+  "score_sha256": "b3867c50b6da7f7778cd2ec9f65c8ada5db345d32a3d5e6726d6dd55cb131d28",
+  "preview_sha256": "004d95a23389530fc1ddd9fdce9058d9c08b84b49d1bcd4c18a95668809db50d",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.26",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "b7046f26941da37578c5e0d549fbe1c1735feab9b56a097f3c4f947b89e73cfe",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          11,
+          14
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "a68367cdadb52045d57dee1c1286916f03ff681ecbb97593190c0cdc355bf2c0",
+      "systems": [
+        [
+          15,
+          18
+        ],
+        [
+          19,
+          22
+        ],
+        [
+          23,
+          27
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "26a5577420b49fb2dc0082a1e2a00ca88c60064c6593d5d18f71d5b347eb893c",
+      "systems": [
+        [
+          28,
+          31
+        ],
+        [
+          32,
+          36
+        ],
+        [
+          37,
+          41
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "c038209a1f5d3664564a482c06b2a2b18d9f50905e44f9e75c570e0093b86dcd",
+      "systems": [
+        [
+          42,
+          46
+        ],
+        [
+          47,
+          50
+        ],
+        [
+          51,
+          55
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "7385b2617e96a08599a2cf54b81243d298227238093d7038b83e36968f0499d3",
+      "systems": [
+        [
+          56,
+          60
+        ],
+        [
+          61,
+          65
+        ],
+        [
+          66,
+          70
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

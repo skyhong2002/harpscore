@@ -1,0 +1,293 @@
+{
+  "title": "情熱大陸",
+  "edition": "Jounetsu_Tairiku_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "27c3cb2c197c460c9c7d58af620ced9a6fd29b5acfbbe83f762d333602ff2f10",
+  "score_sha256": "6dea854ca1a752adcd4080335a7124db56c822f3691bf77de8c7755fccaf9df4",
+  "preview_sha256": "779e512df4b26cbf0fc35b965e7adb313ae6054e5ff6c057330dc73be252be10",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "c12d1eda92345603f24c033f3f302b199a83ca974dbf70cef71aa4e058eb79bd",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          12,
+          14
+        ],
+        [
+          15,
+          17
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        65,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "8ed649816c9d2226fd66edc0919c7f9af3f79345bd7c565c453e6fbe17e6f2de",
+      "systems": [
+        [
+          18,
+          20
+        ],
+        [
+          21,
+          23
+        ],
+        [
+          24,
+          26
+        ],
+        [
+          27,
+          30
+        ],
+        [
+          31,
+          33
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "a34c747fb01b6c9b539c9115ad9c60e919e8f708fa95e1eea1182e25d870930c",
+      "systems": [
+        [
+          34,
+          37
+        ],
+        [
+          38,
+          41
+        ],
+        [
+          42,
+          44
+        ],
+        [
+          45,
+          47
+        ],
+        [
+          48,
+          51
+        ]
+      ],
+      "ink_bounds": [
+        65,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "4abaa3806f2c4d4c43fc563e4277e9bb34e6a3ca0d87395a25b19c2a12fc940d",
+      "systems": [
+        [
+          52,
+          55
+        ],
+        [
+          56,
+          59
+        ],
+        [
+          60,
+          63
+        ],
+        [
+          64,
+          67
+        ],
+        [
+          68,
+          71
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "349cb7988b3d3a275509294626d41f8a48c3df40f005a40794ecb994a10064d1",
+      "systems": [
+        [
+          72,
+          75
+        ],
+        [
+          76,
+          79
+        ],
+        [
+          80,
+          83
+        ],
+        [
+          84,
+          87
+        ],
+        [
+          88,
+          91
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "6551e13e11b25d9af4a60ad5f562b399ac6a291b46e4ba67d3ce5e60b4171f50",
+      "systems": [
+        [
+          92,
+          94
+        ],
+        [
+          95,
+          98
+        ],
+        [
+          99,
+          102
+        ],
+        [
+          103,
+          106
+        ],
+        [
+          107,
+          109
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "96e66bb0826840917d55d34cc0af6dddfbe2ded9d147ed5c0966d701c82a3b3c",
+      "systems": [
+        [
+          110,
+          113
+        ],
+        [
+          114,
+          117
+        ],
+        [
+          118,
+          121
+        ],
+        [
+          122,
+          125
+        ],
+        [
+          126,
+          129
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "d8a3922afb4a538deb9d65f90130437d350c58588e001fbe02ec84273e95f2f4",
+      "systems": [
+        [
+          130,
+          132
+        ],
+        [
+          133,
+          136
+        ],
+        [
+          137,
+          139
+        ],
+        [
+          140,
+          143
+        ],
+        [
+          144,
+          146
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "81ee5474b99ec95a7ab6f77238c22eae6255b63ccc1993e3900a18ed3f04695b",
+      "systems": [
+        [
+          147,
+          149
+        ],
+        [
+          150,
+          152
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

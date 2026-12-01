@@ -1,0 +1,269 @@
+{
+  "title": "Octopath Traveler II Main Theme",
+  "edition": "Octopath_Traveler_II_Main_Theme_Quintet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "7ac5b265be66b432e2fd430687a8076656964292e6c94b1a6dfabdf717e3c60f",
+  "score_sha256": "fccaa8e6bc4eb32b723fb1133fcfb9941743f35dd40c2f5f1702a37aa4d7c3d5",
+  "preview_sha256": "27a68c7888c8db24e67940b63ceea0f8742782d5480624535e255b72e6f8d1ad",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "1df396946f3fd222f8d12ece2349fde4e4d569fa0511ec116b7c5f9ddfe62e58",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "ffd77eb4ace96b5f139e6d141637afaef683dcb74ce1c64dfc95aa601325af6f",
+      "systems": [
+        [
+          14,
+          15
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          17,
+          19
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "49821c6c4b04ca6db3d5c10c9aaeab6b97ab80afdd10f5a83ae55a4eb6979eec",
+      "systems": [
+        [
+          20,
+          22
+        ],
+        [
+          23,
+          25
+        ],
+        [
+          26,
+          28
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "00d92b0d8566a33e3b40fc9d2998f8d36f13882911ebccdee50b686c1463290a",
+      "systems": [
+        [
+          29,
+          31
+        ],
+        [
+          32,
+          34
+        ],
+        [
+          35,
+          37
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "3eea9652ff8f0e4278dd2fcf8561a1a44ebb8666ffe87f34fefb92c1b7487109",
+      "systems": [
+        [
+          38,
+          40
+        ],
+        [
+          41,
+          43
+        ],
+        [
+          44,
+          46
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "7827cd604778c66fd03f0288b3c725f53354009e3b3f7abb69d4a8c608061cef",
+      "systems": [
+        [
+          47,
+          50
+        ],
+        [
+          51,
+          54
+        ],
+        [
+          55,
+          57
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "27411d66ea01f1da57af6928d7d0669eb02dbcbf3c789d91d570c63a2c954823",
+      "systems": [
+        [
+          58,
+          61
+        ],
+        [
+          62,
+          65
+        ],
+        [
+          66,
+          69
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "60ac02b5b5725b7141dfd86eb195394c014209228822b08d51557db23a1e76c0",
+      "systems": [
+        [
+          70,
+          73
+        ],
+        [
+          74,
+          77
+        ],
+        [
+          78,
+          81
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "eeda9f31e2ecc95881968a10155aaec745e3e99fd18ed47cf6a0c988c2314d64",
+      "systems": [
+        [
+          82,
+          85
+        ],
+        [
+          86,
+          88
+        ],
+        [
+          89,
+          89
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 10,
+      "png_sha256": "dc8f85ff840840320020348403d69649897f4477d188d0439f117b310b43d2f2",
+      "systems": [
+        [
+          90,
+          92
+        ],
+        [
+          93,
+          93
+        ],
+        [
+          94,
+          98
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 11,
+      "png_sha256": "01bbc426548ff4b34a0741b5b4694e6884604f6b6f86917826bbfb88b516cf5f",
+      "systems": [
+        [
+          99,
+          102
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

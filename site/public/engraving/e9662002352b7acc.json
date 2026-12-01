@@ -1,0 +1,193 @@
+{
+  "title": "Summer (Nature's Crescendo)",
+  "edition": "Summer_Solo_Piano.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "e1086d44c5bafe25514f5e8a9c17b32abd3fb02461d632e12e93132e4c7371c9",
+  "score_sha256": "e9662002352b7acc12ddaac44d347e5a85c3b4a58b624dc18db0ba262cf3ba06",
+  "preview_sha256": "82b8807edc8ef9630814f9f6bac75a59abae195298f13b36245dd787710fe439",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "a25880ec3a23d574bdb240121c309d422a0bb78cbadd3953d5fdf9f024298441",
+      "systems": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          10,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "c017bd1acff0b453b31e704a502d836c4f804a801a8099b468911f05af143c50",
+      "systems": [
+        [
+          14,
+          17
+        ],
+        [
+          18,
+          21
+        ],
+        [
+          22,
+          25
+        ],
+        [
+          26,
+          29
+        ],
+        [
+          30,
+          33
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "956e3d8e4095120434544eab5da25eea57265be17bdc1a59a59557a946610831",
+      "systems": [
+        [
+          34,
+          37
+        ],
+        [
+          38,
+          40
+        ],
+        [
+          41,
+          43
+        ],
+        [
+          44,
+          46
+        ],
+        [
+          47,
+          49
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        79,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "e429808600d50ccc33738c8235c6597bd5960ea07ab8113fd69925727f75068d",
+      "systems": [
+        [
+          50,
+          52
+        ],
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          60
+        ],
+        [
+          61,
+          64
+        ],
+        [
+          65,
+          68
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "39b831c00d42dbc842b3f36b4ab65080b1d14846c80efd775e09c504887f4ed8",
+      "systems": [
+        [
+          69,
+          72
+        ],
+        [
+          73,
+          76
+        ],
+        [
+          77,
+          81
+        ],
+        [
+          82,
+          87
+        ],
+        [
+          88,
+          94
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        77,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "7638eeaeb944f032736166e8f016e6dc57428d8c428354903b8959dad3dda224",
+      "systems": [
+        [
+          95,
+          99
+        ],
+        [
+          100,
+          105
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        88,
+        845,
+        1238
+      ]
+    }
+  ]
+}

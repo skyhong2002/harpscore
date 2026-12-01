@@ -1,0 +1,197 @@
+{
+  "title": "出埃及記",
+  "edition": "R12_Exodus_Staff.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "00e86ec47908786617ffe59bb9082442a3d17c36ab283b51fa9776d54ab46e52",
+  "score_sha256": "1160fb9e3500bdcf2c85d5ff8b8679726972309c27457bc45195ce189f277ba7",
+  "preview_sha256": "b7da305ce0f103cd7823b8f65fa62021f455e1d242411db3317d718d9fee09d4",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "f93bfde030ce66e148b651570748750f94ec962d5ad6ba51071a6522675be3d0",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        847,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "4dacd9222eb1d2713821430c2d231eae099925b7705b91144cf12cbe598b8de6",
+      "systems": [
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "3f899b789fa67834ee43c55dc65af02ff2abc528da912beeb1af52ec0233f6bd",
+      "systems": [
+        [
+          21,
+          23
+        ],
+        [
+          24,
+          26
+        ],
+        [
+          27,
+          29
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "78ffee17ee2739e789adaa3a02cdb7ceebb0dc2efc1ed12f3f32a98a2559396e",
+      "systems": [
+        [
+          30,
+          32
+        ],
+        [
+          33,
+          36
+        ],
+        [
+          37,
+          39
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "e8e8ab4fe191242dbe80c2422a89c63bf16f89db4aa595f21245e1dc3d8eb2c2",
+      "systems": [
+        [
+          40,
+          42
+        ],
+        [
+          43,
+          45
+        ],
+        [
+          46,
+          48
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "f802b28327c7d7d89474b10105a854afb3c9e03e0204da1a06dbf677fe84f0f3",
+      "systems": [
+        [
+          49,
+          51
+        ],
+        [
+          52,
+          54
+        ],
+        [
+          55,
+          58
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "452f102c6b45e97bd75636b235f270215daed4b785bcf5eeeb68aa5343b8dd65",
+      "systems": [
+        [
+          59,
+          60
+        ],
+        [
+          61,
+          61
+        ],
+        [
+          62,
+          65
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "088f2775bad2dcc0e19efb5d127ae68bc3cc93192047565ed484b4414b04e1cb",
+      "systems": [
+        [
+          66,
+          69
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

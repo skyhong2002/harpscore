@@ -1,0 +1,133 @@
+{
+  "title": "遊園施設",
+  "edition": "Amusement_Park_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "9f9568a8213c627c828caec38771d02f34e4de83e348f8a4e864d8cbc92440ad",
+  "score_sha256": "c87c102b74131ebac265e863b83dce78c172706280e42cedf715d7c7d8d79113",
+  "preview_sha256": "d58dd6385ab3e6ae8594dbbf133905a2802ea10bbbb6addd1bc37b5711508bbb",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "e251974976f89dd48734f19159c5be21b4a462667116c7444e750c3c5ba9ac4f",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          12
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "de33a16073882eb2136c1a6e35475ada15405c2febc9e7f200dbf2166338e488",
+      "systems": [
+        [
+          13,
+          17
+        ],
+        [
+          18,
+          22
+        ],
+        [
+          23,
+          27
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "bbcad28aa9f51be276ad9da491e97de74a832f9717727873a6e90e0fb74427f1",
+      "systems": [
+        [
+          28,
+          32
+        ],
+        [
+          33,
+          37
+        ],
+        [
+          38,
+          43
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "8d1ec0af80584080dd14c5eda629d79f40fa691df1ad89878efedca3f98ff28b",
+      "systems": [
+        [
+          44,
+          48
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          55,
+          58
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "2208b64f50220082b68b55b8718444eed4fbade4d32df8d093ff70bc0b1f5afe",
+      "systems": [
+        [
+          59,
+          63
+        ],
+        [
+          64,
+          68
+        ],
+        [
+          69,
+          71
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

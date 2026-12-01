@@ -1,0 +1,261 @@
+{
+  "title": "遊戲似的間奏曲／Intermezzo Giocoso",
+  "edition": "Intermezzo_Giocoso_Staff.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "2cce8139b7937219f13ff76f19ff1c3b85deb5839410e42f3087dfd28e7dec39",
+  "score_sha256": "54c23adbb95dc975f949f8f5d6c01135026506cb91734b89a23e22316679fc01",
+  "preview_sha256": "5c3b0e85477245579759763a44fecc7b06d803b32e8312771c4b2d5107ac879f",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "462652e50b47b2042ba9fb43054124ce80d326fb8e2e098c642fcba4daa56678",
+      "systems": [
+        [
+          1,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          9
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        51,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "7b72ffb3eb855bc9428c54b51079493a7ee1b84aed3a64cb8e42beff6e60bdfe",
+      "systems": [
+        [
+          10,
+          10
+        ],
+        [
+          11,
+          11
+        ],
+        [
+          12,
+          15
+        ],
+        [
+          16,
+          21
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        67,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "f4bbcb72c2c4531068f5a3827ad96bfa0cc4afda76f6ab136c0d6a7ae7811127",
+      "systems": [
+        [
+          22,
+          27
+        ],
+        [
+          28,
+          33
+        ],
+        [
+          34,
+          39
+        ],
+        [
+          40,
+          46
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        53,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "a85b6d921c3f778abefe3bb7816322b1e80d4b47908a884a8c20d06633aea1c0",
+      "systems": [
+        [
+          47,
+          52
+        ],
+        [
+          53,
+          57
+        ],
+        [
+          58,
+          64
+        ],
+        [
+          65,
+          70
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        63,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "2372e71d7f631deb5fe78dcd52a3dfdc441ac2301b5a015fe23c0535a4776457",
+      "systems": [
+        [
+          71,
+          75
+        ],
+        [
+          76,
+          80
+        ],
+        [
+          81,
+          82
+        ],
+        [
+          83,
+          84
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        72,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "cffb1eb7a8a6997c1cf8a8ca95243147d09423077f6d5b1ee6e8468381f503c1",
+      "systems": [
+        [
+          85,
+          87
+        ],
+        [
+          88,
+          89
+        ],
+        [
+          90,
+          93
+        ],
+        [
+          94,
+          99
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        67,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "41fd9a4ff87d205eb46865102094a8dd48ca476f0b05f6e4635e75938acfca5a",
+      "systems": [
+        [
+          100,
+          107
+        ],
+        [
+          108,
+          113
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          120,
+          125
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        51,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "5aca70d49d11ae223c83b8d67739f9a5d7be9ccda9c79b88638b5f52db98fd11",
+      "systems": [
+        [
+          126,
+          131
+        ],
+        [
+          132,
+          138
+        ],
+        [
+          139,
+          144
+        ],
+        [
+          145,
+          151
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        72,
+        858,
+        1251
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "f5299f84ed24922201945eccf627e8b305a5ff1e929ed068038ff7ab6c693ed0",
+      "systems": [
+        [
+          152,
+          156
+        ],
+        [
+          157,
+          161
+        ]
+      ],
+      "ink_bounds": [
+        46,
+        72,
+        858,
+        1251
+      ]
+    }
+  ]
+}

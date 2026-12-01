@@ -1,0 +1,209 @@
+{
+  "title": "萬水千山縱橫",
+  "edition": "Wan_Shui_Qian_Shan.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "3367ab419343f1a51cc81f2f83b8198e880fd60a2d66b116ff131d9ef66a0829",
+  "score_sha256": "5b96e45f57f46284cf5e7e82bd8b34bc77deccc7a97b85de5f7349e337d162bf",
+  "preview_sha256": "12b692dccd2460975ae843541a37cc0ba2cc56bcf576a1e1a75fc39ca62c3798",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "25ae28d5c63b5eb2b381b3b87a512c426c739d6078eb3606f9982829adcdaa1f",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ]
+      ],
+      "ink_bounds": [
+        44,
+        44,
+        866,
+        1242
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "e7ec3abb5b7176b8d1c91bfc8cb97472a025900d79da0a8f67c157ceaa2ce0c3",
+      "systems": [
+        [
+          17,
+          20
+        ],
+        [
+          21,
+          24
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          29,
+          32
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        866,
+        1216
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "9a1caff4f45fc1ecfbf498db5cd76327c03628320d1b4add95418508e0348f6c",
+      "systems": [
+        [
+          33,
+          36
+        ],
+        [
+          37,
+          39
+        ],
+        [
+          40,
+          42
+        ],
+        [
+          43,
+          45
+        ]
+      ],
+      "ink_bounds": [
+        44,
+        43,
+        866,
+        1216
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "3ad147f3b04ccbb70da67054e129c0b0dea206eb1bdf7dfbc5004a42065c270a",
+      "systems": [
+        [
+          46,
+          49
+        ],
+        [
+          50,
+          53
+        ],
+        [
+          54,
+          57
+        ],
+        [
+          58,
+          61
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        866,
+        1216
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "22baa891df6312f0e7bfb73c75eaa18637f8b7263999db82b74cc71fbe7a0ef9",
+      "systems": [
+        [
+          62,
+          65
+        ],
+        [
+          66,
+          69
+        ],
+        [
+          70,
+          73
+        ],
+        [
+          74,
+          77
+        ]
+      ],
+      "ink_bounds": [
+        44,
+        43,
+        866,
+        1216
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "7e54301f3613c0ae9051fc69c12367291f9d33e096571fcb518cd8015aa41c41",
+      "systems": [
+        [
+          78,
+          80
+        ],
+        [
+          81,
+          83
+        ],
+        [
+          84,
+          86
+        ],
+        [
+          87,
+          88
+        ]
+      ],
+      "ink_bounds": [
+        44,
+        43,
+        866,
+        1216
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "194b8123be9909d61b2edfb16fb928ec6b22c30a440fbc3c9c427d7aab0af929",
+      "systems": [
+        [
+          89,
+          92
+        ],
+        [
+          93,
+          96
+        ],
+        [
+          97,
+          100
+        ]
+      ],
+      "ink_bounds": [
+        44,
+        43,
+        866,
+        1216
+      ]
+    }
+  ]
+}

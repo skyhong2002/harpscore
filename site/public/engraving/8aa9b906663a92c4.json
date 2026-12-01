@@ -1,0 +1,341 @@
+{
+  "title": "エミール／絶望",
+  "edition": "Emil_Despair_Quintet_SOURCE_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "ab004491cff94ba9f3a31bbfb46d0777b8f0091657bd81932c09ec4bca19f4e2",
+  "score_sha256": "8aa9b906663a92c4c17a0a555dd200cc7b64f09c6c4788532c5a09646755ad7c",
+  "preview_sha256": "dbf7c986e683b5a03a6dc4ac0c48960a531caf714822a7238505a6d11c46152b",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "ce89d58c6ee8cf99be6072345c8dbe543a2ce86d47d6bdd776681c00fe9b7a30",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          9
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "1d378b25a72ce4726013f613b5c5e741ee488211ab4372afde6f2f6c8747f221",
+      "systems": [
+        [
+          10,
+          14
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          20,
+          23
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "410e7d9f96d778e5b541f91bdae474a017c0e3f0fe970de141c5524bbdf19939",
+      "systems": [
+        [
+          24,
+          28
+        ],
+        [
+          29,
+          33
+        ],
+        [
+          34,
+          38
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "82b75c818da0c8fa02a6567ef660b01a80faf25ede5cfa3ff8122acb9b4a493c",
+      "systems": [
+        [
+          39,
+          43
+        ],
+        [
+          44,
+          48
+        ],
+        [
+          49,
+          52
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "488ad6d6e2c33ae3556985dd62996bbb750b08aae883009bccea2514833ca4cb",
+      "systems": [
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          60
+        ],
+        [
+          61,
+          65
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "ec02590865a01e504e4fae1d3cc89625408c0ab1994f3bbd8786305bf4bb50e1",
+      "systems": [
+        [
+          66,
+          70
+        ],
+        [
+          71,
+          75
+        ],
+        [
+          76,
+          80
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "1072fc88be26ab8c9bbf255f3b8e74fb18435efac39ce05f58767ae395870a76",
+      "systems": [
+        [
+          81,
+          84
+        ],
+        [
+          85,
+          88
+        ],
+        [
+          89,
+          93
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "aa5c5640f67c746ed05a2859a0a05657f8839b2d814ab543a72602eb8b8bf9b8",
+      "systems": [
+        [
+          94,
+          98
+        ],
+        [
+          99,
+          102
+        ],
+        [
+          103,
+          107
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "f27cdf1e56b7e3a7a6c7c08fe74c35325872fc532bc9ba625f8893391e5ad50d",
+      "systems": [
+        [
+          108,
+          111
+        ],
+        [
+          112,
+          115
+        ],
+        [
+          116,
+          119
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 10,
+      "png_sha256": "e8e48f2e67e403cce5e2247d8e6ea88d9873d77065c8261aab8ea92e88ba0c96",
+      "systems": [
+        [
+          120,
+          123
+        ],
+        [
+          124,
+          127
+        ],
+        [
+          128,
+          132
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 11,
+      "png_sha256": "5cdfde8b35f1a6acf9fd6cd11080080429646b1cb2f55aa19b5275db384d746e",
+      "systems": [
+        [
+          133,
+          137
+        ],
+        [
+          138,
+          142
+        ],
+        [
+          143,
+          147
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 12,
+      "png_sha256": "3b6ddbc508f23831e6210675c1cff929df51835b96bdaade9e7fd31d1fb2834d",
+      "systems": [
+        [
+          148,
+          152
+        ],
+        [
+          153,
+          157
+        ],
+        [
+          158,
+          161
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 13,
+      "png_sha256": "8449d65051e135db8b19ae7a2c1c0083ebfcfa30ec416fc47a266e71b411e0ef",
+      "systems": [
+        [
+          162,
+          165
+        ],
+        [
+          166,
+          169
+        ],
+        [
+          170,
+          173
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 14,
+      "png_sha256": "fe0e58ee9690803ce4a05d6c7ee4578df8adfdb054995d3c6430fcaf9582637c",
+      "systems": [
+        [
+          174,
+          177
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

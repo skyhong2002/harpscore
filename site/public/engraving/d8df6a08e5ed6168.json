@@ -1,0 +1,121 @@
+{
+  "title": "Summer (Nature's Crescendo)",
+  "edition": "Summer_Duet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "df3a62d2197f90a7ed5fd3d1a8ccab6bb9a63c281663b6fdba7da188d3c09cf5",
+  "score_sha256": "d8df6a08e5ed61686c90be4e452dfcec4ce270667e494d4b77bd16e04287f92a",
+  "preview_sha256": "e52147fe3cfe8bde6106e891396454082c80382525b79c40d43906747c239cce",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "457181a4e3997087b13bfa5bb0edacec1f2a30e6ddb109ebcff5d436d8285d75",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          18,
+          23
+        ],
+        [
+          24,
+          30
+        ],
+        [
+          31,
+          36
+        ],
+        [
+          37,
+          45
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "61bd03070beab55fdd2413cab770c56618d7c2fc1189815d3cf403dc3d0a8c67",
+      "systems": [
+        [
+          46,
+          52
+        ],
+        [
+          53,
+          57
+        ],
+        [
+          58,
+          62
+        ],
+        [
+          63,
+          68
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          75,
+          80
+        ],
+        [
+          81,
+          87
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "d21a0f4cbe0c9cf37cf082b3b9b4347a8085d4ebc19b5bfda07babc94abc2af3",
+      "systems": [
+        [
+          88,
+          95
+        ],
+        [
+          96,
+          103
+        ],
+        [
+          104,
+          105
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    }
+  ]
+}

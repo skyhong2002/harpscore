@@ -1,0 +1,157 @@
+{
+  "title": "イニシエノウタ／贖罪",
+  "edition": "Ancients_Atonement_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "f9a3d6f7977581ebcb57d8deb5e3c404f9ff450c0950f00830e5ea18a746e681",
+  "score_sha256": "f2950f20d93f68abb686a856352a7dfd407a566c7aada268ee2724546fce62ab",
+  "preview_sha256": "5e51e607e82660acac5d655198f5e25ebb742121a24fe55456951d847037bc4e",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "1123331599443c33e89a800d34d3aa529897b1305780298c55cf2cb6baef4708",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "3e230eeb54007e6af778517e49123f52562e1194d21f4c943adeba6081202d80",
+      "systems": [
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "57cb67b042fb086efe4f642606c377534f87c3ba02ef29e1b5c79ebbd272b971",
+      "systems": [
+        [
+          21,
+          25
+        ],
+        [
+          26,
+          30
+        ],
+        [
+          31,
+          35
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "34fff2debf0204179de299e968ad3ce3ae1a65355abbc9e91caeeaa7b603ab38",
+      "systems": [
+        [
+          36,
+          41
+        ],
+        [
+          42,
+          46
+        ],
+        [
+          47,
+          50
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "e9c2869b99ff84617d34ed857b784c865a1dff4f36deeb644c47373ca77896a7",
+      "systems": [
+        [
+          51,
+          54
+        ],
+        [
+          55,
+          58
+        ],
+        [
+          59,
+          62
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "5b5ea0c7d86ec61f77d88477732ebec62229eefab28587b57d4e676b56aa3a35",
+      "systems": [
+        [
+          63,
+          66
+        ],
+        [
+          67,
+          67
+        ],
+        [
+          68,
+          72
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "title": "港都夜雨",
+  "edition": "Harbor_Night_Rain_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "6c9882512d0935da824a6736b87026c53550950375d46c24879e235d0798e281",
+  "score_sha256": "bc0c651654768970bd04594523e687190f942daeac4d5f283595919f9fd24b7e",
+  "preview_sha256": "88b11619ad1f388d3a0838a60a045f3d289ba2bd92e0c285b5dc9f7544134c23",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "cd4e59d5bbd9fd8e388133c53f7ef9bce3894ecb12bf3e59346ec3670b1a589e",
+      "systems": [
+        [
+          1,
+          3
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          12,
+          15
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "034bfb85d2f47cd7c216474aa0be30dd9d3ad893f35ed5a2da51ed94a6775f74",
+      "systems": [
+        [
+          16,
+          19
+        ],
+        [
+          20,
+          23
+        ],
+        [
+          24,
+          27
+        ],
+        [
+          28,
+          31
+        ],
+        [
+          32,
+          35
+        ]
+      ],
+      "ink_bounds": [
+        61,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "8a4da59f61b28791f7f8390225c6cd10ac65fd7c8c6636cdcf174ffa20fd00c5",
+      "systems": [
+        [
+          36,
+          39
+        ],
+        [
+          40,
+          43
+        ],
+        [
+          44,
+          47
+        ],
+        [
+          48,
+          51
+        ],
+        [
+          52,
+          55
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "cc07e712b2a54a4488dd3349cbd7c5289470aca0ec07fb3cadfd867aa19a5db9",
+      "systems": [
+        [
+          56,
+          59
+        ],
+        [
+          60,
+          63
+        ],
+        [
+          64,
+          67
+        ],
+        [
+          68,
+          71
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

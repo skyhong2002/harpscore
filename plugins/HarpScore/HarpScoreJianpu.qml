@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.25"
+    version: "0.2.26"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.25", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.2.26", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
     property bool spacingOnly: false
     property bool curvesOnly: false
@@ -187,6 +187,7 @@ MuseScore {
     // Per staff: the voice used for anchor rests, or -1 if every voice holds
     // the user's music (never overwrite it).
     property var anchorVoiceFor: ({})
+    property var fermataBars: ({})
 
     function freeAnchorVoice(staffIdx) {
         for (var v = 3; v >= 1; v--) {
@@ -223,7 +224,7 @@ MuseScore {
         var m = curScore.tick2measure(frac(tick));
         // Irregular bars (actual length != time signature): adding rests can
         // make MuseScore re-fit the bar, which would change playback.
-        if (voice < 0 || m.ticks.ticks !== durationOfSig(m)) return false;
+        if (voice < 0 || m.ticks.ticks !== durationOfSig(m) || hasFermata(m)) return false;
         for (var guard = 0; guard < 16; guard++) {
             cursor.staffIdx = staffIdx;
             cursor.voice = voice;
@@ -246,6 +247,25 @@ MuseScore {
             }
             markAnchorRests(staffIdx, voice, m);
         }
+        return false;
+    }
+
+    function hasFermata(measure) {
+        var tick = measure.tick.ticks;
+        if (fermataBars[tick] !== undefined) return fermataBars[tick];
+        // MuseScore restores the tempo at the next active segment after a
+        // fermata. A generated rest and its visible text can end that pause
+        // early, including when the fermata is on a different staff.
+        for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
+            var annotations = seg.annotations;
+            for (var i = 0; i < annotations.length; i++) {
+                if (annotations[i].type === Element.FERMATA) {
+                    fermataBars[tick] = true;
+                    return true;
+                }
+            }
+        }
+        fermataBars[tick] = false;
         return false;
     }
 
@@ -2039,8 +2059,12 @@ MuseScore {
                     el.small = true;
                     for (var i = 0; i < el.notes.length; i++) {
                         var n = el.notes[i];
-                        n.fixed = true;
-                        n.fixedLine = 0;
+                        // Existing fixed lines can encode the diatonic
+                        // intervals MuseScore uses to play trills.
+                        if (!n.fixed) {
+                            n.fixed = true;
+                            n.fixedLine = 0;
+                        }
                         // One transparent anchor per segment keeps spacing.
                         n.visible = (v === 0 && i === 0);
                         n.color = "#00ffffff";
@@ -2335,6 +2359,7 @@ MuseScore {
 
     onRun: {
         try {
+            fermataBars = ({});
             report.score = curScore.scoreName;
             // Octave base of the unpointed 1 from the score itself (J01).
             var meta = {chromatic: curScore.metaTag("jianpuChromaticUnpointedC"),

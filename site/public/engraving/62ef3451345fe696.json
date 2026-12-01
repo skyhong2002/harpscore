@@ -1,0 +1,81 @@
+{
+  "title": "追悼",
+  "edition": "Mourning_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "e81961433213c3f6e3c0a1a1bec30d562a942e9636142ded9e7f648983bc7f21",
+  "score_sha256": "62ef3451345fe6966cae4b13940ab6e5b0cf395e42107b197e1d1359ded4a109",
+  "preview_sha256": "570e15110bb90fe50c95b589f32533a8ee404f89af9fa82b7d075346800d1180",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "10e07a137414ea4a8c368761c6e4316526982c06f25a107e08807c8b1995cff3",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "51452dce316a397a47c2add40b3f324e28fb267072bfa5d802947d76d6ddf686",
+      "systems": [
+        [
+          14,
+          20
+        ],
+        [
+          21,
+          26
+        ],
+        [
+          27,
+          32
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "715e9eceb01740471aaaae4abf483f00845ef64d84eeba37f93245653aec5080",
+      "systems": [
+        [
+          33,
+          33
+        ],
+        [
+          34,
+          38
+        ]
+      ],
+      "ink_bounds": [
+        65,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

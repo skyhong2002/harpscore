@@ -1,0 +1,57 @@
+{
+  "title": "紅薔薇",
+  "edition": "Red_Rose_Normal.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "d468191ee2d85bcb1ce5b070564a34dbb44ae5193618d50e95c2a09c0ebfc0e2",
+  "score_sha256": "e6aca7d5b9ed12ea82bea90423837f897d6eb26d626bcc858a96fd0fbc502d3e",
+  "preview_sha256": "5d05f5a0e08d12a708d20ed6152759b947da05944f2c03b5d46d4b48ee0fc5a5",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "e7f4d97b8f450013195430e65c22b220df306a0343b76646817abedd6feb35b5",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ],
+        [
+          21,
+          23
+        ],
+        [
+          24,
+          26
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        844,
+        1238
+      ]
+    }
+  ]
+}

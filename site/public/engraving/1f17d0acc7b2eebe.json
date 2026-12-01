@@ -1,0 +1,301 @@
+{
+  "title": "Ashes on Fire",
+  "edition": "Ashes_on_Fire.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "c9968ee0bfde9f63d8532171e1cf54bdc397520e7e08f4d2b53bc940ec948886",
+  "score_sha256": "1f17d0acc7b2eebe4e79fa8c60effb968d229eb8ba439e91096a31070cf87026",
+  "preview_sha256": "8ff99a5a427c0dea442a4404dc56667dde7673d58e59a537c91e0c8fcd3fb09b",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "22eb3eb6d5a6089f4701c410f79839108576d9de85a39850266fb324e7066dba",
+      "systems": [
+        [
+          1,
+          7
+        ],
+        [
+          8,
+          12
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "4d256c160dfd6c5e58081f6cb1e2f5f9ecb2b556d95d1495f5685cf8b0fc503a",
+      "systems": [
+        [
+          13,
+          15
+        ],
+        [
+          16,
+          18
+        ],
+        [
+          19,
+          23
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "c847e68a9a1a1b97b7c9932ab6fce98761638dd683fde56a98e3a403593eb616",
+      "systems": [
+        [
+          24,
+          31
+        ],
+        [
+          32,
+          36
+        ],
+        [
+          37,
+          40
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "8f13b31952bded702eb80a662aef959199cdc15ec676d9b96a252c6842fa8e93",
+      "systems": [
+        [
+          41,
+          44
+        ],
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ]
+      ],
+      "ink_bounds": [
+        65,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "9414cf3987acc00f785818717e3a7980874159bbe69b3512634f666632755904",
+      "systems": [
+        [
+          53,
+          58
+        ],
+        [
+          59,
+          62
+        ],
+        [
+          63,
+          66
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "04ab4545808fe6836eeacdd51ba970094dd65e7736f888dc6c33840c87bb1434",
+      "systems": [
+        [
+          67,
+          70
+        ],
+        [
+          71,
+          74
+        ],
+        [
+          75,
+          79
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "2e2a2e1f052e6db4037e96368edb1b4df947d63bcb682d8be0b0cbe39b74a883",
+      "systems": [
+        [
+          80,
+          83
+        ],
+        [
+          84,
+          87
+        ],
+        [
+          88,
+          91
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "dcc4224c6fa8354f1ac137f20478b81a676050a7a039b3ce7fb0516bf064cb85",
+      "systems": [
+        [
+          92,
+          95
+        ],
+        [
+          96,
+          99
+        ],
+        [
+          100,
+          102
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "dac3914260bb230fd6df92127ee2599dffb97983af5556e2f02e26bc5495c544",
+      "systems": [
+        [
+          103,
+          105
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          111,
+          115
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 10,
+      "png_sha256": "85f29ed9b7c69511c6176b9a21ea6dc440b22dccf6d8cdfa7768ed75fb8caa3a",
+      "systems": [
+        [
+          116,
+          119
+        ],
+        [
+          120,
+          123
+        ],
+        [
+          124,
+          127
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 11,
+      "png_sha256": "91ac8dbc1f92bafa03d7308e05ce940ccae67a7b8756b9996b31d7a2c52aab92",
+      "systems": [
+        [
+          128,
+          131
+        ],
+        [
+          132,
+          135
+        ],
+        [
+          136,
+          139
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 12,
+      "png_sha256": "b318b51fee7ee552912898de0141592a8184a18b453dbee55faf04b960b46a42",
+      "systems": [
+        [
+          140,
+          142
+        ],
+        [
+          143,
+          145
+        ],
+        [
+          146,
+          149
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    }
+  ]
+}

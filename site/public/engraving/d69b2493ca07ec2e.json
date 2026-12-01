@@ -1,0 +1,237 @@
+{
+  "title": "台灣幻想曲",
+  "edition": "Taiwan_Fantasy.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "f051951efe0beda853f07cc7680056c7304d94dd9a9df8a5c81d39dde66745d5",
+  "score_sha256": "d69b2493ca07ec2e944c9f07e0db81742ab72562224e140870497d11d90eef1b",
+  "preview_sha256": "9513978419773981cee03f7794f8a91b919add9ae8a9c93323aad3b07bdf6f85",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "a3196f55256f1997b5f9346e36346bfd2cb25c84a2d0e07c68e0b5c73b3b10dd",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          13,
+          16
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        65,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "2d21efbfe3ec40868e95fee413e346140d7b3f2244bb981807a22c290bbdbd90",
+      "systems": [
+        [
+          17,
+          20
+        ],
+        [
+          21,
+          23
+        ],
+        [
+          24,
+          26
+        ],
+        [
+          27,
+          30
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "9f5ad50e3a4df4eceee1b48f609604a1ef4810cb80e20fe1ca9243e87830c35d",
+      "systems": [
+        [
+          31,
+          34
+        ],
+        [
+          35,
+          37
+        ],
+        [
+          38,
+          40
+        ],
+        [
+          41,
+          43
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "3a6d336a399913063775b33f8d277e123a6f30f20822ab02139a1630adc5118a",
+      "systems": [
+        [
+          44,
+          47
+        ],
+        [
+          48,
+          56
+        ],
+        [
+          57,
+          64
+        ],
+        [
+          65,
+          70
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "91f0c025da491aa91c9a954dade801f3ab8a7699508e0a0d345d091f82676d60",
+      "systems": [
+        [
+          71,
+          74
+        ],
+        [
+          75,
+          78
+        ],
+        [
+          79,
+          82
+        ],
+        [
+          83,
+          88
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "24ee4297a34d955981a0a76d98b3138f71767049d6fb43fac92d5322c428bb73",
+      "systems": [
+        [
+          89,
+          94
+        ],
+        [
+          95,
+          102
+        ],
+        [
+          103,
+          108
+        ],
+        [
+          109,
+          112
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "8932ef1934f057ac2d712751242b29aa15cd2dcbf1100ea1e0013a7beafba5c7",
+      "systems": [
+        [
+          113,
+          116
+        ],
+        [
+          117,
+          119
+        ],
+        [
+          120,
+          122
+        ],
+        [
+          123,
+          126
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "e1c3a6a187993c9083d13c5a1f8a897c34ca7a375750869c4bc1c145b133d7c9",
+      "systems": [
+        [
+          127,
+          129
+        ],
+        [
+          130,
+          133
+        ],
+        [
+          134,
+          136
+        ],
+        [
+          137,
+          145
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

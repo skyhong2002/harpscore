@@ -1,0 +1,173 @@
+{
+  "title": "Merry Christmas, Mr. Lawrence",
+  "edition": "Merry_Christmas_Mr_Lawrence_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "ee56a60d0f9bf27f54e0f541cf33cd0a0bcfaf8f42958d44478f05930b38c3b4",
+  "score_sha256": "f27f5bb712b47cea90e9716937b711be161d537b4d8dfa456fe14b03654d81e0",
+  "preview_sha256": "0ff6da7de059d6ccb3bd8a66791699d6cd5d8d38640d174c4c581e8c6f5da34b",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "64503b2dfb12d74852deef2089dedd347f3f70a31e0f45db2674bd20bd129478",
+      "systems": [
+        [
+          1,
+          3
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          12,
+          15
+        ],
+        [
+          16,
+          19
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        954,
+        1330
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "49cf61897d256915092b3bc082f08403dc63169e7b33d0561cfa61de532cb4ce",
+      "systems": [
+        [
+          20,
+          25
+        ],
+        [
+          26,
+          28
+        ],
+        [
+          29,
+          34
+        ],
+        [
+          35,
+          39
+        ],
+        [
+          40,
+          44
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        953,
+        1330
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "f85db3680d95fc365e0caddf0514e58c68b4b5f2e87893348dce61525c7bc487",
+      "systems": [
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ],
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          61
+        ],
+        [
+          62,
+          66
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        953,
+        1330
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "40bdbb866364ae908800d869465c9e0ac2701e67ff9fdcbd6b337ffd1997162d",
+      "systems": [
+        [
+          67,
+          71
+        ],
+        [
+          72,
+          74
+        ],
+        [
+          75,
+          77
+        ],
+        [
+          78,
+          80
+        ],
+        [
+          81,
+          85
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        953,
+        1330
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "92c1e7b45580946d13c6223113da6c3a4d34e30822db1036ebe8defb15e9096a",
+      "systems": [
+        [
+          86,
+          89
+        ],
+        [
+          90,
+          93
+        ],
+        [
+          94,
+          99
+        ],
+        [
+          100,
+          104
+        ]
+      ],
+      "ink_bounds": [
+        43,
+        43,
+        953,
+        1330
+      ]
+    }
+  ]
+}

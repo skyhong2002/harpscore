@@ -1,0 +1,345 @@
+{
+  "title": "Summer (Nature's Crescendo)",
+  "edition": "Summer_Quintet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "b80a15b7c452cb03c7dacb1d1b86c66c0c5d7fe33bbaf41f192713ce5940af55",
+  "score_sha256": "94c474d14d9a5b2d55cb946eddd161257b93c16c7f7fcfb1ca706f3581703ac7",
+  "preview_sha256": "27954832d9ba2252ad9fc887af0974ac4c94d559d740e94a435ba0041d0c5450",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "354d8270757ae8cceebf2537f8156b217ff02dc401603507b4c4450db43a63b4",
+      "systems": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "ed86c3e884e46d34cd6e3d68f5fc16ef81908fcdd8afee71551dabed820277ba",
+      "systems": [
+        [
+          5,
+          7
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          11,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        76,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "8248aee42ba5078febac7308dfaca686399761b6f7cb5b7b81c724199147108a",
+      "systems": [
+        [
+          14,
+          15
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          18,
+          19
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "2b86ff9b993211e4fd9fc31777fdcdc8dae28cc17f6afd38aea169e1584ffa07",
+      "systems": [
+        [
+          20,
+          22
+        ],
+        [
+          23,
+          25
+        ],
+        [
+          26,
+          28
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        80,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "aa2f1c1a67d8bd3d9344a9d4a7b25197073a7f658646dff271c1102d763659ab",
+      "systems": [
+        [
+          29,
+          31
+        ],
+        [
+          32,
+          33
+        ],
+        [
+          34,
+          35
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "e2d6acf12101824e374c5f9854995fad5597cd64a526eaeec66adcf68871e1e3",
+      "systems": [
+        [
+          36,
+          38
+        ],
+        [
+          39,
+          41
+        ],
+        [
+          42,
+          44
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        79,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "8450e8a65b487fa4f17b5b19c1949c704eb17faa877738ea750f13140ef9ca4c",
+      "systems": [
+        [
+          45,
+          46
+        ],
+        [
+          47,
+          48
+        ],
+        [
+          49,
+          50
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "ca9f89b7dac2897b57c42514568ac380ecf9453f43e94109fe33d078b2bf8080",
+      "systems": [
+        [
+          51,
+          52
+        ],
+        [
+          53,
+          54
+        ],
+        [
+          55,
+          56
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "054a8eb367886675cdcd8a09b708bd7d8db55ffcfa09d32ef70dd46cf7892603",
+      "systems": [
+        [
+          57,
+          58
+        ],
+        [
+          59,
+          60
+        ],
+        [
+          61,
+          62
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 10,
+      "png_sha256": "84cbc631184c16ce5847ef9e28e05d1c950c331dda7bf7b3ae4136adb8401e29",
+      "systems": [
+        [
+          63,
+          64
+        ],
+        [
+          65,
+          66
+        ],
+        [
+          67,
+          68
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 11,
+      "png_sha256": "a03e76f1c42920af122e57373ccee9b6372a404a18fae169c33b19b3ca9aeee6",
+      "systems": [
+        [
+          69,
+          71
+        ],
+        [
+          72,
+          74
+        ],
+        [
+          75,
+          77
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        77,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 12,
+      "png_sha256": "37f5da873cdeda6b6f45695daf66aa49e783ebde445602280a3eea9b3eace9d2",
+      "systems": [
+        [
+          78,
+          80
+        ],
+        [
+          81,
+          83
+        ],
+        [
+          84,
+          86
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 13,
+      "png_sha256": "3b3a483021d360058354b31c3f2d6f7538d2b893560c680887d2656d9b3d675d",
+      "systems": [
+        [
+          87,
+          90
+        ],
+        [
+          91,
+          95
+        ],
+        [
+          96,
+          99
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        88,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 14,
+      "png_sha256": "786543102bc8d25484108bb46f6328c85ebd8be095619460edd2f4f57c6a1ae0",
+      "systems": [
+        [
+          100,
+          102
+        ],
+        [
+          103,
+          105
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        85,
+        845,
+        1238
+      ]
+    }
+  ]
+}

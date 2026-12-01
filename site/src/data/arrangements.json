@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-31",
+  "updated": "2026-12-02",
   "scope": "只收錄有 HarpScore 製作紀錄的編曲與重製版本；不收來源譜、單純匯入、行政文件或泛用試作。",
   "pieces": [
     {
@@ -12,38 +12,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "ee56a60d0f9bf27f",
+          "id": "f27f5bb712b47cea",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Merry_Christmas_Mr_Lawrence_Numbered.mscz",
-          "image": "/images/arrangements/ee56a60d0f9bf27f.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Merry_Christmas_Mr_Lawrence_Numbered.mscz",
+          "image": "/images/arrangements/f27f5bb712b47cea.webp",
           "staves": 5,
-          "sha256": "ee56a60d0f9bf27f54e0f541cf33cd0a0bcfaf8f42958d44478f05930b38c3b4",
+          "sha256": "f27f5bb712b47cea90e9716937b711be161d537b4d8dfa456fe14b03654d81e0",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Merry_Christmas_Mr_Lawrence_Numbered.mscz",
-          "preview_png_sha256": "fd0037da6bda1a2ee3662538586f0d9621fa603c6361dde6b0e546f347aa8069",
-          "preview_sha256": "32ef1b8cd70c7dd309e9373fcdaeeb77eeba9d2e92c25814945b363926d86b07",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "64503b2dfb12d74852deef2089dedd347f3f70a31e0f45db2674bd20bd129478",
+          "preview_sha256": "0ff6da7de059d6ccb3bd8a66791699d6cd5d8d38640d174c4c581e8c6f5da34b",
+          "preview_width": 997,
+          "preview_height": 1374,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/f27f5bb712b47cea.json"
+          }
         },
         {
-          "id": "797927258f9f0976",
+          "id": "f376d11eed992319",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Merry_Christmas_Mr_Lawrence.mscz",
-          "image": "/images/arrangements/797927258f9f0976.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Merry_Christmas_Mr_Lawrence.mscz",
+          "image": "/images/arrangements/f376d11eed992319.webp",
           "staves": 5,
-          "sha256": "797927258f9f0976d15e569a0f4608b5688a7b62c5e91607e14ae2832bc81c30",
+          "sha256": "f376d11eed992319c489a1d7cb30416dec5e017ad441197edce0e8624da36b55",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Merry_Christmas_Mr_Lawrence.mscz",
-          "preview_png_sha256": "8dca6b0569d80b10f712c5952375ad0e07206fa2837d6b22e7b069cb608ec0a2",
-          "preview_sha256": "660dcf71becdd44d5851cda2abc80d722bdcd7a5787671cfb4e0923830ee082b",
-          "preview_width": 1522,
-          "preview_height": 2098
+          "preview_png_sha256": "0e8d4337d87c31f290064f4ef4ca96e95bd9efee192612b54c021e09cd2a4e46",
+          "preview_sha256": "2a9b2d8e3de0b1aa0abd0a6af10bd9ea8f877e61605dc2973d0cd4496654c885",
+          "preview_width": 997,
+          "preview_height": 1374,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/f376d11eed992319.json"
+          }
         }
       ]
     },
@@ -57,38 +65,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "505dc79cac8ad467",
+          "id": "7f5767740470642b",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Wan_Shui_Qian_Shan_Numbered.mscz",
-          "image": "/images/arrangements/505dc79cac8ad467.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Wan_Shui_Qian_Shan_Numbered.mscz",
+          "image": "/images/arrangements/7f5767740470642b.webp",
           "staves": 5,
-          "sha256": "505dc79cac8ad467b2f2999917537b2cb6c0975eae39058edc04e7370eb512ff",
+          "sha256": "7f5767740470642b55bd570c3989c84f13121fb1e6b81a80e9bad5c3343f9087",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Wan_Shui_Qian_Shan_Numbered.mscz",
-          "preview_png_sha256": "8aa7ab8c8cc1016e4ac93e99b35e9dca0186f6903ee51579ab73e86d168f7541",
-          "preview_sha256": "39267a900db7c5d1764d2d32e4408a7ab33946d0183bea27888b0f2ade950755",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "03bcb751ec42a470b9757d22ddee975edb8ebf4d36ceb623801131576e0ce95f",
+          "preview_sha256": "1234c07119951f1c233f421832a6b2eda962110ddbefe235df4d5557c42955b3",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/7f5767740470642b.json"
+          }
         },
         {
-          "id": "3367ab419343f1a5",
+          "id": "5b96e45f57f46284",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Wan_Shui_Qian_Shan.mscz",
-          "image": "/images/arrangements/3367ab419343f1a5.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Wan_Shui_Qian_Shan.mscz",
+          "image": "/images/arrangements/5b96e45f57f46284.webp",
           "staves": 5,
-          "sha256": "3367ab419343f1a51cc81f2f83b8198e880fd60a2d66b116ff131d9ef66a0829",
+          "sha256": "5b96e45f57f46284cf5e7e82bd8b34bc77deccc7a97b85de5f7349e337d162bf",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Wan_Shui_Qian_Shan.mscz",
-          "preview_png_sha256": "d63a23011af0c3f84f1f18104aa273408558df9f403a98e76a8b0f77620a1685",
-          "preview_sha256": "1e739380cd5033787b707bfbcc55c02d0784df025e8cc5d6a49094986d68950c",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "25ae28d5c63b5eb2b381b3b87a512c426c739d6078eb3606f9982829adcdaa1f",
+          "preview_sha256": "12b692dccd2460975ae843541a37cc0ba2cc56bcf576a1e1a75fc39ca62c3798",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 7,
+            "report": "/engraving/5b96e45f57f46284.json"
+          }
         }
       ]
     },
@@ -102,38 +118,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "d35e9a98709e7268",
+          "id": "25b2d55c7bb90621",
           "ensemble": "ensemble",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Pirates_of_the_Caribbean_Numbered.mscz",
-          "image": "/images/arrangements/d35e9a98709e7268.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Pirates_of_the_Caribbean_Numbered.mscz",
+          "image": "/images/arrangements/25b2d55c7bb90621.webp",
           "staves": 8,
-          "sha256": "d35e9a98709e7268c98aa7cf1a4f8dd199cfb2911e26a1550583d2430a999c82",
+          "sha256": "25b2d55c7bb90621c4ac3ca17ef2d86d25d3f49891b6be1e8182b5154f924204",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Pirates_of_the_Caribbean_Numbered.mscz",
-          "preview_png_sha256": "c0c696293baa9a5b36336d9a74b69fcc638602c479974ae518731953644bfd2f",
-          "preview_sha256": "bb30ec6274e09cb5ba10182f8c583d7904691e213183aae5b20f75aa6dd6b12b",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "65e6597ba8a1d0dff7a6837194d8f6256771d8dbff9c47ca421b4452f12c70d4",
+          "preview_sha256": "661bedbb2bc373f8310ab9466ec5a0b4d7f9e88d3480ac8fc1c6f1e127c24ef9",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 17,
+            "report": "/engraving/25b2d55c7bb90621.json"
+          }
         },
         {
-          "id": "3bb0c7b3105d51a7",
+          "id": "bf2460c48b89c59d",
           "ensemble": "ensemble",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Pirates_of_the_Caribbean.mscz",
-          "image": "/images/arrangements/3bb0c7b3105d51a7.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Pirates_of_the_Caribbean.mscz",
+          "image": "/images/arrangements/bf2460c48b89c59d.webp",
           "staves": 8,
-          "sha256": "3bb0c7b3105d51a722ab1a0dcaaa34ba87b42a80beb2ae013733ba307183bdb5",
+          "sha256": "bf2460c48b89c59dd48b9b6b16635b65f36e39e60718fae00b8051cf84b52ace",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Pirates_of_the_Caribbean.mscz",
-          "preview_png_sha256": "402194ed6a09c21caab985182c32a222573c310052426eb348e3f1ab86f0b819",
-          "preview_sha256": "9ec5611af3ad36cf96321a79e4b9e213b1f2c79d1a7889a5c4193938cfd75203",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "53e2f4db4bdd070d22f45f38bcd2de2fd58a472b48c8d82d6933e95247b4aa0d",
+          "preview_sha256": "239cec3b6c12c3098045343cd7016596cf5aca4d1d13421f420348e966ce5fad",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 22,
+            "report": "/engraving/bf2460c48b89c59d.json"
+          }
         }
       ]
     },
@@ -147,38 +171,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "f979984af2484251",
+          "id": "317a14d76b26ec6f",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/A_Stormy_Sea_Numbered.mscz",
-          "image": "/images/arrangements/f979984af2484251.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/A_Stormy_Sea_Numbered.mscz",
+          "image": "/images/arrangements/317a14d76b26ec6f.webp",
           "staves": 5,
-          "sha256": "f979984af248425188d2d34167621aa9803d5b31cb402c932189b3f21dc35967",
+          "sha256": "317a14d76b26ec6f227beadd32523b7ef2d380fbde6c1a3902bb2d53d1e59c60",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "A_Stormy_Sea_Numbered.mscz",
-          "preview_png_sha256": "d3d48011bc9530fd7a1765656be39ddb5c8d029a05bf708bf69fd1a56cc75fac",
-          "preview_sha256": "684302186054bdc6fa13fd91d2a48b1c5baa7b79178be55d0afa0563fbbc6708",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "f76aaa1d592421955283c6fbae10f2d53a0390cd8d4c940ff227cd8a7485d119",
+          "preview_sha256": "226207830ef5f5fc32c88ee046936e9906ecdbef8f9b3b86072be2522c7285c7",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 14,
+            "report": "/engraving/317a14d76b26ec6f.json"
+          }
         },
         {
-          "id": "9a8a4367c804e3b5",
+          "id": "7c6cb51ac4f5b0c9",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/A_Stormy_Sea.mscz",
-          "image": "/images/arrangements/9a8a4367c804e3b5.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/A_Stormy_Sea.mscz",
+          "image": "/images/arrangements/7c6cb51ac4f5b0c9.webp",
           "staves": 5,
-          "sha256": "9a8a4367c804e3b526ad2b66db5a814846d4f6876de3fdba8c583f08dadc2ebb",
+          "sha256": "7c6cb51ac4f5b0c9471c48f51862a29976a9bed53d00286e3e89b0e31d806987",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "A_Stormy_Sea.mscz",
-          "preview_png_sha256": "4e487184f03ac568f72f10890f1474b5221c8af6f4e6ab95f5d0fd4c3715c2f5",
-          "preview_sha256": "66aa500f61f37af5cfafa1ab67a4ff5089233d2091743155e0fbb99cab71a0a8",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "f5dd2121eee2c0d7d6cd25924afc9690af73d1921e2f30f8c7dbaad931032a48",
+          "preview_sha256": "f90b74a82e246a937b3646b0b73bfe82609492985b10fa7b9d3a0e5734ef6d44",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 19,
+            "report": "/engraving/7c6cb51ac4f5b0c9.json"
+          }
         }
       ]
     },
@@ -192,38 +224,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "55dbdda9614a8b09",
+          "id": "53b5560ab74216d9",
           "ensemble": "ensemble",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Boundless_Sea_Numbered.mscz",
-          "image": "/images/arrangements/55dbdda9614a8b09.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Boundless_Sea_Numbered.mscz",
+          "image": "/images/arrangements/53b5560ab74216d9.webp",
           "staves": 6,
-          "sha256": "55dbdda9614a8b09580ad4e61f4cae01eacd1236abc79c3798578c7c8751c894",
+          "sha256": "53b5560ab74216d9e2b06fff167df3a295261af7b29690a36da997aab4ae8b2d",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Boundless_Sea_Numbered.mscz",
-          "preview_png_sha256": "8086cfae887ef0a81e9a5ef9938cd7714e2333861f1b978a1982d99e14827c88",
-          "preview_sha256": "09f5ebcf5d744e8f1b6015a589d1f764d1518132cc8597dc5c4f6355a27df966",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "7c7d86bd0a4176b537e35d4943fdbbf26c8429bc0f1d87427f598a8a8d5aa06b",
+          "preview_sha256": "7cb16da9a25d9e799268430833c6dc84a40ee16057b130ac92e2617458a85aca",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 7,
+            "report": "/engraving/53b5560ab74216d9.json"
+          }
         },
         {
-          "id": "8df9fd029b9c8ae4",
+          "id": "b40145677b0ea64a",
           "ensemble": "ensemble",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Boundless_Sea.mscz",
-          "image": "/images/arrangements/8df9fd029b9c8ae4.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Boundless_Sea.mscz",
+          "image": "/images/arrangements/b40145677b0ea64a.webp",
           "staves": 6,
-          "sha256": "8df9fd029b9c8ae4f4ebc7d1f6a035ea427af1ca9c3946c296e93c741dd76365",
+          "sha256": "b40145677b0ea64ae0b8ba1739853ddc04126796c5b44186341039f01cd73ec6",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Boundless_Sea.mscz",
-          "preview_png_sha256": "790df90ecc2ae19ac27196d54d322af5b587127c414a155024cec17dc9d77f70",
-          "preview_sha256": "4d13114f68093720d76297e01267b4a101d7660c4cc7adff01ebee778def4769",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "a22f96692cfd6b8decb319f624893f4fb5d513e31e9d602792bbfac384e28aed",
+          "preview_sha256": "0bdfa78ddfbe4573e7533aa070b80043156860ea02360ab91947f69a1e3d1acf",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 17,
+            "report": "/engraving/b40145677b0ea64a.json"
+          }
         }
       ]
     },
@@ -237,38 +277,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "bfaf56f2f424a0e7",
+          "id": "b3867c50b6da7f77",
           "ensemble": "ensemble",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Oblivion_Numbered.mscz",
-          "image": "/images/arrangements/bfaf56f2f424a0e7.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Oblivion_Numbered.mscz",
+          "image": "/images/arrangements/b3867c50b6da7f77.webp",
           "staves": 7,
-          "sha256": "bfaf56f2f424a0e75131677ef0a9052c33bf48507b66a637a2ed56fb681c97ce",
+          "sha256": "b3867c50b6da7f7778cd2ec9f65c8ada5db345d32a3d5e6726d6dd55cb131d28",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Oblivion_Numbered.mscz",
-          "preview_png_sha256": "d66028a7493847f3c12ec8346c344773974435290e1c685e00e64933e71d9013",
-          "preview_sha256": "709ffd516ff682636ca5ac51cc92d2ad29a902182f92393fc6e2e95650bcac16",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "b7046f26941da37578c5e0d549fbe1c1735feab9b56a097f3c4f947b89e73cfe",
+          "preview_sha256": "004d95a23389530fc1ddd9fdce9058d9c08b84b49d1bcd4c18a95668809db50d",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/b3867c50b6da7f77.json"
+          }
         },
         {
-          "id": "a473b1faac517504",
+          "id": "dffe83181551027f",
           "ensemble": "ensemble",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Oblivion.mscz",
-          "image": "/images/arrangements/a473b1faac517504.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Oblivion.mscz",
+          "image": "/images/arrangements/dffe83181551027f.webp",
           "staves": 7,
-          "sha256": "a473b1faac517504425eff5da00cf00bdc549bbfc384ad6d4ee2890968b80045",
+          "sha256": "dffe83181551027fe44e340b27945c5aafe1818b0f03d6658b50d5d5dfd9cf0a",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Oblivion.mscz",
-          "preview_png_sha256": "a1ae9eb059b14568533f4e56ccfa7ff4009beab45e423688e61d4c534c75e32b",
-          "preview_sha256": "e9b1198c0ee0aee3b1c59a0f9c38a56841cf857079313480c8fe44e3368be478",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "cae82b098ba8dd3b81a63241666535fa76d5417d70052a02eb3a700d022f3236",
+          "preview_sha256": "36b817784b077de4f255e75715599fb8dd6771e69ab9fda7555a12d51522877c",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/dffe83181551027f.json"
+          }
         }
       ]
     },
@@ -282,38 +330,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "642fa9bfc537dad8",
+          "id": "6391ff586b6f8051",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Skeleton_Dance_Numbered.mscz",
-          "image": "/images/arrangements/642fa9bfc537dad8.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Skeleton_Dance_Numbered.mscz",
+          "image": "/images/arrangements/6391ff586b6f8051.webp",
           "staves": 5,
-          "sha256": "642fa9bfc537dad82591f32fd14c4ba7bedaa59019e71f0cd7972be1a9d2e3b4",
+          "sha256": "6391ff586b6f80511221dd9cd57d6a3c6eafa267ac1f7f45e2940d61d8ea0dd7",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Skeleton_Dance_Numbered.mscz",
-          "preview_png_sha256": "b67ca5ed9b9528862a88d84eb369e1d6e4f93a04eed221118488b05aecd2d943",
-          "preview_sha256": "9fac31f7e329660f8c59e2a08639141879963d84f633d77ad36dc306916658d4",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "c804f16ffd2d25193a2a9b5b057258e39115509408096c675731676e7c52bae5",
+          "preview_sha256": "a3c5c0dc5dd98b7879414d4a0aeb26ea2360a332c9cc43fa8be59fb328bcb8f2",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 19,
+            "report": "/engraving/6391ff586b6f8051.json"
+          }
         },
         {
-          "id": "893b249ef7a45a4e",
+          "id": "8700c835a30794d0",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Skeleton_Dance.mscz",
-          "image": "/images/arrangements/893b249ef7a45a4e.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Skeleton_Dance.mscz",
+          "image": "/images/arrangements/8700c835a30794d0.webp",
           "staves": 5,
-          "sha256": "893b249ef7a45a4e726d4accfa25ab7dda31cf47f9c25f0e97ced0dfe037a564",
+          "sha256": "8700c835a30794d0f92155d2dbe81a9da9d734e5a1bd4aad6780bfe607607075",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Skeleton_Dance.mscz",
-          "preview_png_sha256": "a42cf4b8007fd6b6c2342ca7598aee2ac6f816335ea6cc680de0d67c87b2fae5",
-          "preview_sha256": "7f3b1bfffe6a63287395090f29b97a52645580ac70f38cbe376e8a587ce2541a",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "77302216f7d2dd9d923b592a9ef767c9e2acc7b28b21aab9ebe999b721ff83ea",
+          "preview_sha256": "d66f944ada468be9b4da1d36f5ab49e3e8e82ee9a8affdc506f2c168f7799623",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 21,
+            "report": "/engraving/8700c835a30794d0.json"
+          }
         }
       ]
     },
@@ -327,38 +383,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "20de81bc4b310142",
+          "id": "eff237d46c355fb2",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Ashes_on_Fire_Numbered.mscz",
-          "image": "/images/arrangements/20de81bc4b310142.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Ashes_on_Fire_Numbered.mscz",
+          "image": "/images/arrangements/eff237d46c355fb2.webp",
           "staves": 5,
-          "sha256": "20de81bc4b310142255dd78a616979b853a3dd5a2bce16d439c169dc3ad33507",
+          "sha256": "eff237d46c355fb2ed5dd4220b8bbfd78c19e02f51e9a5c45ee0102aeca64072",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Ashes_on_Fire_Numbered.mscz",
-          "preview_png_sha256": "45b079eb7ba51729aa459d27d18163b06439c3597006cdef26fe7e80eff072cc",
-          "preview_sha256": "bbce735115f63ad73a102bfab58f7a178c268a6a6bf4e318d793ff877ee27024",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "befb4703f2595e2a38bc7d34ca304bf5cb48231d3b439046231c02e9d2315221",
+          "preview_sha256": "1f594c216cca0372b61d22ff85a83fa459d00f056034063910d09eb41d3ff561",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/eff237d46c355fb2.json"
+          }
         },
         {
-          "id": "c9968ee0bfde9f63",
+          "id": "1f17d0acc7b2eebe",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Ashes_on_Fire.mscz",
-          "image": "/images/arrangements/c9968ee0bfde9f63.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Ashes_on_Fire.mscz",
+          "image": "/images/arrangements/1f17d0acc7b2eebe.webp",
           "staves": 5,
-          "sha256": "c9968ee0bfde9f63d8532171e1cf54bdc397520e7e08f4d2b53bc940ec948886",
+          "sha256": "1f17d0acc7b2eebe4e79fa8c60effb968d229eb8ba439e91096a31070cf87026",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Ashes_on_Fire.mscz",
-          "preview_png_sha256": "d55a4313c05b5d090460b3b90aaa2937eb4cc03c3a119811387ecf705fc8639b",
-          "preview_sha256": "e019667f0a282116b10e9609bc848785e70be7c428edc0d74ecb6dcbfe328135",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "22eb3eb6d5a6089f4701c410f79839108576d9de85a39850266fb324e7066dba",
+          "preview_sha256": "8ff99a5a427c0dea442a4404dc56667dde7673d58e59a537c91e0c8fcd3fb09b",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 12,
+            "report": "/engraving/1f17d0acc7b2eebe.json"
+          }
         }
       ]
     },
@@ -372,38 +436,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "6c9882512d0935da",
+          "id": "bc0c651654768970",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Harbor_Night_Rain_Numbered.mscz",
-          "image": "/images/arrangements/6c9882512d0935da.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Harbor_Night_Rain_Numbered.mscz",
+          "image": "/images/arrangements/bc0c651654768970.webp",
           "staves": 5,
-          "sha256": "6c9882512d0935da824a6736b87026c53550950375d46c24879e235d0798e281",
+          "sha256": "bc0c651654768970bd04594523e687190f942daeac4d5f283595919f9fd24b7e",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Harbor_Night_Rain_Numbered.mscz",
-          "preview_png_sha256": "c57578452cb677d35624a6725e070e0594c3246723a2e11cdf7a2b708ef80e91",
-          "preview_sha256": "cf4cb3bad03e5a60c38b27e6bc09994e8143dd5c9e370ecdba7329fae1871557",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "cd4e59d5bbd9fd8e388133c53f7ef9bce3894ecb12bf3e59346ec3670b1a589e",
+          "preview_sha256": "88b11619ad1f388d3a0838a60a045f3d289ba2bd92e0c285b5dc9f7544134c23",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 4,
+            "report": "/engraving/bc0c651654768970.json"
+          }
         },
         {
-          "id": "71d727dc8c2dc9be",
+          "id": "35ed75bcc0196503",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Harbor_Night_Rain.mscz",
-          "image": "/images/arrangements/71d727dc8c2dc9be.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Harbor_Night_Rain.mscz",
+          "image": "/images/arrangements/35ed75bcc0196503.webp",
           "staves": 5,
-          "sha256": "71d727dc8c2dc9be2d8b7e6b16cf8b4481b6f8bc3dc71f1b09d079084a0685b6",
+          "sha256": "35ed75bcc01965032e7603b69f3346af2e3e7a8d019a9f2c0d1ae7e6aeb98c14",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Harbor_Night_Rain.mscz",
-          "preview_png_sha256": "bfebb62bdfbc7b5fbd05e80c9f0a08dd78d0455dbd748584fc814443b6e847c4",
-          "preview_sha256": "bb8f55d80e5ec20ab8d4e50eb91d63819c7b02b1bf2508051e5b77109abf56c4",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "0ec70a70a0e7790d683369c929c12263680234fc57e3db8de7d56b1559e93934",
+          "preview_sha256": "69f5bdd9d086f786d1a2f2509b9f6d3f6ee7153bde8ee71dc985bd32c26822ec",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/35ed75bcc0196503.json"
+          }
         }
       ]
     },
@@ -417,38 +489,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "27c3cb2c197c460c",
+          "id": "6dea854ca1a752ad",
           "ensemble": "quartet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Jounetsu_Tairiku_Numbered.mscz",
-          "image": "/images/arrangements/27c3cb2c197c460c.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Jounetsu_Tairiku_Numbered.mscz",
+          "image": "/images/arrangements/6dea854ca1a752ad.webp",
           "staves": 4,
-          "sha256": "27c3cb2c197c460c9c7d58af620ced9a6fd29b5acfbbe83f762d333602ff2f10",
+          "sha256": "6dea854ca1a752adcd4080335a7124db56c822f3691bf77de8c7755fccaf9df4",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Jounetsu_Tairiku_Numbered.mscz",
-          "preview_png_sha256": "0a45758825d6590f5aaa986b324bf423080225c08c61093d5b969fc6563a61cf",
-          "preview_sha256": "b264d7715c901ca7d1c496f2e35f948fd0ca0678c716b25e66e307df544ce430",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "c12d1eda92345603f24c033f3f302b199a83ca974dbf70cef71aa4e058eb79bd",
+          "preview_sha256": "779e512df4b26cbf0fc35b965e7adb313ae6054e5ff6c057330dc73be252be10",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 9,
+            "report": "/engraving/6dea854ca1a752ad.json"
+          }
         },
         {
-          "id": "f9e62f4f329255e8",
+          "id": "0d4388cbb3ae8bd5",
           "ensemble": "quartet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Jounetsu_Tairiku.mscz",
-          "image": "/images/arrangements/f9e62f4f329255e8.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Jounetsu_Tairiku.mscz",
+          "image": "/images/arrangements/0d4388cbb3ae8bd5.webp",
           "staves": 4,
-          "sha256": "f9e62f4f329255e89731bd0d7193dfd72a66d023ff5b8fdb8b4e0385420860a7",
+          "sha256": "0d4388cbb3ae8bd51e3757ba55128c06f1e034929fdd05dfaf36e5c8117eecfe",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Jounetsu_Tairiku.mscz",
-          "preview_png_sha256": "ff0242e836ac182b657f877abe9c21ef9d680a4edd95e9f4b3ab4b8f37288697",
-          "preview_sha256": "bd14ad9824801ac04b602c65ec7d8c651ecfc116197b0168bc74054cd84afac3",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "0d2132a8c98589f9832dcf8a7aefbb353762fcb233de87e9d11901becf9f9f1c",
+          "preview_sha256": "a8be30895a5a7c0654669bb50a3080aee64c615f952edca81c602c34a8e55abb",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 13,
+            "report": "/engraving/0d4388cbb3ae8bd5.json"
+          }
         }
       ]
     },
@@ -462,38 +542,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "ea8604ac6e2e4024",
+          "id": "92a079fc077ec73a",
           "ensemble": "quartet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Intermezzo_Giocoso_Numbered.mscz",
-          "image": "/images/arrangements/ea8604ac6e2e4024.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Intermezzo_Giocoso_Numbered.mscz",
+          "image": "/images/arrangements/92a079fc077ec73a.webp",
           "staves": 4,
-          "sha256": "ea8604ac6e2e402428311eb313ec7ab3da6c3a3f6a76c521dd77913d87c3ad15",
+          "sha256": "92a079fc077ec73a32351d3e878c615801381fa5bfb01638bd0b9ca66daf51f2",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Intermezzo_Giocoso_Numbered.mscz",
-          "preview_png_sha256": "ec84419daa8c8d2a06d5454bc717ecdef9878f3b8d50a04ddd9fa2ea93b8451b",
-          "preview_sha256": "fbbf1d9dbe0c598052368293e688b99730b46085c5b3ab47fdbe7b7beec25c95",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "4dc2fb3e4f666c92820b50a557bae26683a2a1a754f1daf44253b6a65d8cedd6",
+          "preview_sha256": "cb7b0170be518578f42e7f93b7c6c5f8dea7f70d6aea19dab0b2adf71809baeb",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 9,
+            "report": "/engraving/92a079fc077ec73a.json"
+          }
         },
         {
-          "id": "2cce8139b7937219",
+          "id": "54c23adbb95dc975",
           "ensemble": "quartet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Intermezzo_Giocoso_Staff.mscz",
-          "image": "/images/arrangements/2cce8139b7937219.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Intermezzo_Giocoso_Staff.mscz",
+          "image": "/images/arrangements/54c23adbb95dc975.webp",
           "staves": 4,
-          "sha256": "2cce8139b7937219f13ff76f19ff1c3b85deb5839410e42f3087dfd28e7dec39",
+          "sha256": "54c23adbb95dc975f949f8f5d6c01135026506cb91734b89a23e22316679fc01",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Intermezzo_Giocoso_Staff.mscz",
-          "preview_png_sha256": "d22281388ee29774b42032b08dfc51cbe6c57f94fbb21a5bb6fc8a18e7712c98",
-          "preview_sha256": "3a165b3d61128a9755d8222c2031d846ab79d236d8b6dbe171dd3e22709491da",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "462652e50b47b2042ba9fb43054124ce80d326fb8e2e098c642fcba4daa56678",
+          "preview_sha256": "5c3b0e85477245579759763a44fecc7b06d803b32e8312771c4b2d5107ac879f",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 9,
+            "report": "/engraving/54c23adbb95dc975.json"
+          }
         }
       ]
     },
@@ -507,72 +595,88 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "01395f90ca12c9ce",
+          "id": "9cc0effc1970b6f4",
           "ensemble": "ensemble",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R07_Fiddler_Quartet_Numbered.mscz",
-          "image": "/images/arrangements/01395f90ca12c9ce.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R07_Fiddler_Quartet_Numbered.mscz",
+          "image": "/images/arrangements/9cc0effc1970b6f4.webp",
           "staves": 7,
-          "sha256": "01395f90ca12c9ceb326b809478f2832e24a4fbc0dfd9af5392c09ed42a5cfd5",
+          "sha256": "9cc0effc1970b6f439534509509478f344722b3aeb072f761001b99556793787",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R07_Fiddler_Quartet_Numbered.mscz",
-          "preview_png_sha256": "01b54bc09d2db54f3487e0cdb68dd6bf04affed82980fede649045c9b244b8bc",
-          "preview_sha256": "417966a6417e236b1c23d2a34ac6590fbe682c25b82c94f66a61dd54108dbfd4",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "a7527f3908ce2f07db979a779c68a8fbc31764978e176c7ed3e7657c4c9f623c",
+          "preview_sha256": "0cb9924f853c431dd4c69debd0eac53c88f80864ea88e0df775c1f7330705102",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 14,
+            "report": "/engraving/9cc0effc1970b6f4.json"
+          }
         },
         {
-          "id": "378a289776c1b83d",
+          "id": "bb98335eb884b85c",
           "ensemble": "ensemble",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R07_Fiddler_Quartet_Staff.mscz",
-          "image": "/images/arrangements/378a289776c1b83d.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R07_Fiddler_Quartet_Staff.mscz",
+          "image": "/images/arrangements/bb98335eb884b85c.webp",
           "staves": 7,
-          "sha256": "378a289776c1b83db490f976c3f6d22c3b8f965d364fbeb8be2f3956a669b805",
+          "sha256": "bb98335eb884b85c1f1134648e8d7174b707ac5e09955a036b512135d23d2acf",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R07_Fiddler_Quartet_Staff.mscz",
-          "preview_png_sha256": "57c6033f70b3f8d45c46ca28cc5fbcf5a803b7769d4a23a417fc7496299615bc",
-          "preview_sha256": "98d6f487065a77f674ef98b9d886b01bfa1aa34005a5fd6de0fbdddca8f0b888",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "3bab18f57f8d28ab48bab7e9fb635db46e2b3180b45ae24d1118c3d58557f117",
+          "preview_sha256": "e8eecb02a7986b8f2795074a6f6fc2bbe4125344266175eca75c7e04cd84ef18",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 21,
+            "report": "/engraving/bb98335eb884b85c.json"
+          }
         },
         {
-          "id": "bef4d48c30e32fa7",
+          "id": "0a8821d916760850",
           "ensemble": "ensemble",
           "label": "六聲部備選 MuseScore",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Fiddler_Six_Part_Numbered.mscz",
-          "image": "/images/arrangements/bef4d48c30e32fa7.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Fiddler_Six_Part_Numbered.mscz",
+          "image": "/images/arrangements/0a8821d916760850.webp",
           "staves": 9,
-          "sha256": "bef4d48c30e32fa73dbbee24fb659adf0445e18c04683857f115bd9b0fe7beea",
+          "sha256": "0a8821d916760850e7f7be2a3ad3ce1588cd55fb48615e0fc2fc696318c85c00",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Fiddler_Six_Part_Numbered.mscz",
-          "preview_png_sha256": "bb88ddd42f63d59f7fd1e69ce64405e0be7d8fa8a1d137a051aab63cfbcf4998",
-          "preview_sha256": "fb8c3ed7fd184854e234b1c33fd3c7cbbf19fc69842bf7f69d13ae83b5107a23",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "2f8d38b680c1bed5c9b2c2ab13ad765b73c43ba5ae9bcaa840065ddd3fd386bc",
+          "preview_sha256": "f3be967434ac40f6e8938e077573ea027a8e39c93260d5dde436d34230e7e4c8",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 20,
+            "report": "/engraving/0a8821d916760850.json"
+          }
         },
         {
-          "id": "ac0e55537f03d573",
+          "id": "13cb112786dac427",
           "ensemble": "ensemble",
           "label": "六聲部 五線譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Fiddler_Six_Part.mscz",
-          "image": "/images/arrangements/ac0e55537f03d573.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Fiddler_Six_Part.mscz",
+          "image": "/images/arrangements/13cb112786dac427.webp",
           "staves": 9,
-          "sha256": "ac0e55537f03d573d1d005eb31f158d3c09a910acf65210b6a9d598e536bbb2f",
+          "sha256": "13cb112786dac427562652b89cb2e97e1cadede2b14141c7e26d67fbd03ce36b",
           "status": "待聽奏驗收",
           "production_record_sha256": "eeb4888030e616209c9e2aff3916a1b552b3823f3f685eb966cca5de3b589a22",
           "filename": "Fiddler_Six_Part.mscz",
-          "preview_png_sha256": "5a7ceb544491840470bf3869cb173de357d61506a171412f6cfd82ab64c14f42",
-          "preview_sha256": "7de08ffdd4892668b8944d728e26e702fa720d814edabf6dbee5074cefc274b3",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "d916941f2a4fe0b509d9afc9a134bf2537eca88cea6bb41d15c28b781df3fadb",
+          "preview_sha256": "1d93889fd56db1bca50ebf8183841072f9e2654ffadf979a746ceb0d4a51e41d",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 30,
+            "report": "/engraving/13cb112786dac427.json"
+          }
         }
       ]
     },
@@ -586,38 +690,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "e4767f2e472d3796",
+          "id": "48e496baa407129e",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R09_Detective_Conan_Numbered.mscz",
-          "image": "/images/arrangements/e4767f2e472d3796.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R09_Detective_Conan_Numbered.mscz",
+          "image": "/images/arrangements/48e496baa407129e.webp",
           "staves": 5,
-          "sha256": "e4767f2e472d3796841ba8b0b6884014a2927e38175ff1d1609bf7ffb217fca3",
+          "sha256": "48e496baa407129e236f38b99db8bb03100abb9cadcb0d47685658f2baae135c",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R09_Detective_Conan_Numbered.mscz",
-          "preview_png_sha256": "0ed19f7a1a3b66acd195d5c791aab0d1f5c4627869b1eca7496057d12343c6d9",
-          "preview_sha256": "c3dc451dba7440d13eea41818371ed831f7d42fe883f34f77abd026d3954f2ce",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "af6da13a225cb2e6d59ad9fca7cad227e58c127a1f67377a41884cef5607b097",
+          "preview_sha256": "5b4daef563865d020eedb19169c5b8b0517dfad672e576edc99865625701cbd6",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 7,
+            "report": "/engraving/48e496baa407129e.json"
+          }
         },
         {
-          "id": "72abec186ba7f53e",
+          "id": "31bb0b82494cd26b",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R09_Detective_Conan_Staff.mscz",
-          "image": "/images/arrangements/72abec186ba7f53e.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R09_Detective_Conan_Staff.mscz",
+          "image": "/images/arrangements/31bb0b82494cd26b.webp",
           "staves": 5,
-          "sha256": "72abec186ba7f53e790315ad6519bedb6f23fb50802e35e3dbb4feae31ef303b",
+          "sha256": "31bb0b82494cd26bbcaf316ba0f472eb5a288d117e022848011ceec78c59993f",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R09_Detective_Conan_Staff.mscz",
-          "preview_png_sha256": "151d5d1509c89bf2f7241bd58a0feef74f30444f0bb4a45e420fd81d7fde3c20",
-          "preview_sha256": "8fe72a3a961d9555a53fa28b04c2e6e0202241cae38bf8ddd81bb14fd879a93d",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "c9fcbb75f6fcfa9f352836b7f51d2742fcff0dd76c4af30efd93a495aecd6834",
+          "preview_sha256": "40753348a3d283801c538d8d9edac5dd4fbb7a13106b2ecc0b0bac3d6a33ae97",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 13,
+            "report": "/engraving/31bb0b82494cd26b.json"
+          }
         }
       ]
     },
@@ -631,38 +743,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "81351ed92d9cb80a",
+          "id": "950ef48ade56013e",
           "ensemble": "quartet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Taiwan_Fantasy_Numbered.mscz",
-          "image": "/images/arrangements/81351ed92d9cb80a.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Taiwan_Fantasy_Numbered.mscz",
+          "image": "/images/arrangements/950ef48ade56013e.webp",
           "staves": 4,
-          "sha256": "81351ed92d9cb80a648f876a13f331adc43d1e445fab585e64157f1b17d1b94f",
+          "sha256": "950ef48ade56013e3d1990992d3c1717e95aca0d5d848d3c6ce3e62a9e4c34f6",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Taiwan_Fantasy_Numbered.mscz",
-          "preview_png_sha256": "4f716f3033893d84d8cf9b040dbc95f0cfbc01813f0cdb576c36341eb264d97a",
-          "preview_sha256": "b9969f663541a223a14f324b8a83e1c0b85925f6fcbb44cd010224d9473bbab3",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "d8831940192b156e6d0667723b906ff6a7ed6c7dcc18fc4b08564eae1e47eac4",
+          "preview_sha256": "8174136862f8cba40f492df9b445377df0ebe6735be410721fda7ae5f3dea3e4",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/950ef48ade56013e.json"
+          }
         },
         {
-          "id": "f051951efe0beda8",
+          "id": "d69b2493ca07ec2e",
           "ensemble": "quartet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Taiwan_Fantasy.mscz",
-          "image": "/images/arrangements/f051951efe0beda8.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Taiwan_Fantasy.mscz",
+          "image": "/images/arrangements/d69b2493ca07ec2e.webp",
           "staves": 4,
-          "sha256": "f051951efe0beda853f07cc7680056c7304d94dd9a9df8a5c81d39dde66745d5",
+          "sha256": "d69b2493ca07ec2e944c9f07e0db81742ab72562224e140870497d11d90eef1b",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "Taiwan_Fantasy.mscz",
-          "preview_png_sha256": "d0f3490c324789c78ea2bd3605658b26bc297cc2e3678f7f30560f49eb0ee6e0",
-          "preview_sha256": "cb6dfbc3fda67a3474c1ecaab71697c6ea44f4f25dd06400402ab962c90f0719",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "a3196f55256f1997b5f9346e36346bfd2cb25c84a2d0e07c68e0b5c73b3b10dd",
+          "preview_sha256": "9513978419773981cee03f7794f8a91b919add9ae8a9c93323aad3b07bdf6f85",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/d69b2493ca07ec2e.json"
+          }
         }
       ]
     },
@@ -676,38 +796,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "9717474fd9c5de22",
+          "id": "ee4cda94ee28a882",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R11_Howls_Numbered.mscz",
-          "image": "/images/arrangements/9717474fd9c5de22.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R11_Howls_Numbered.mscz",
+          "image": "/images/arrangements/ee4cda94ee28a882.webp",
           "staves": 5,
-          "sha256": "9717474fd9c5de22157d5e4914aca89b32499c879732e21c8dc93f0d2bc71a95",
+          "sha256": "ee4cda94ee28a882d005ef5b8e538ea4eab97c69e946d9fb448b9fe8f313f0a0",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R11_Howls_Numbered.mscz",
-          "preview_png_sha256": "a8e1ef483f79bdbc1312a74e563b78482801a5f516b72a74208fdba272b5bb21",
-          "preview_sha256": "cac6db9f70d2fa93332ece9904d7a00590f3781c260fa59c62098ac3e8240600",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "ef91b75dbbd935e79143e20039c81fe563f3aa450f1e3505495d30a87413c85d",
+          "preview_sha256": "d97e54adc3d53f371ab934a788917562e1d025aa4b34b871fc1c56512267a723",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 10,
+            "report": "/engraving/ee4cda94ee28a882.json"
+          }
         },
         {
-          "id": "f670cb6102f63186",
+          "id": "b1cf42046f416da0",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R11_Howls_Staff.mscz",
-          "image": "/images/arrangements/f670cb6102f63186.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R11_Howls_Staff.mscz",
+          "image": "/images/arrangements/b1cf42046f416da0.webp",
           "staves": 5,
-          "sha256": "bbe0d153d21f65ffa88366f64924894c4e9c741239497025f0a43f5a0dc3e68c",
+          "sha256": "b1cf42046f416da0c367746c7c42723908cbb20fad36ba479e8eed81045a5eae",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R11_Howls_Staff.mscz",
-          "preview_png_sha256": "f3c4cb0d5a5cb9a64d1d1af5a3f0fec6836bed6596e53d344a0174e492e28f5f",
-          "preview_sha256": "55766afd8cdd10b66d24a5d3b1e414b3fe253f2e3d1f1907e0bdf6e6eb51d34e",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "b59c8af68e88f83fb5fc90736c20f325666458d6645bd2bb062476088ee4a096",
+          "preview_sha256": "16a446dbeceeb9c4f3a42731d27d8cd8e557b056d910951bb7b03d9cda043156",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 16,
+            "report": "/engraving/b1cf42046f416da0.json"
+          }
         }
       ]
     },
@@ -721,38 +849,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "f304ebe32ecbfd4d",
+          "id": "460dbeac5b1df725",
           "ensemble": "quintet",
           "label": "簡譜總譜",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R12_Exodus_Numbered.mscz",
-          "image": "/images/arrangements/f304ebe32ecbfd4d.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R12_Exodus_Numbered.mscz",
+          "image": "/images/arrangements/460dbeac5b1df725.webp",
           "staves": 5,
-          "sha256": "f304ebe32ecbfd4d87fe3b2f94006148090d82e154394505c2798d3deec4aadd",
+          "sha256": "460dbeac5b1df7253f6a845170e566ccc96f6663fb7b3222092ed9befa1afe2f",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R12_Exodus_Numbered.mscz",
-          "preview_png_sha256": "35453559a1e5c1bb8c384b014b08f3e80edb198adcff956603e2b1b6d6a97542",
-          "preview_sha256": "be168ab41fa2cd98bf39ac3bbdb4c02cdc6739ba97f751b42838ebd71c79d4df",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "e8728c72d9b69c039a4d8ed0967f713dd3dc4bf2bcb84ec81a10e6aeff7243bc",
+          "preview_sha256": "95c0e737461c57a9ebdbaadb3fcd240aa84a4557b91a659f1f80d534226e6bf4",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/460dbeac5b1df725.json"
+          }
         },
         {
-          "id": "df6db217a6ec55b8",
+          "id": "1160fb9e3500bdcf",
           "ensemble": "quintet",
           "label": "五線譜總譜",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/R12_Exodus_Staff.mscz",
-          "image": "/images/arrangements/df6db217a6ec55b8.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/R12_Exodus_Staff.mscz",
+          "image": "/images/arrangements/1160fb9e3500bdcf.webp",
           "staves": 5,
-          "sha256": "00e86ec47908786617ffe59bb9082442a3d17c36ab283b51fa9776d54ab46e52",
+          "sha256": "1160fb9e3500bdcf2c85d5ff8b8679726972309c27457bc45195ce189f277ba7",
           "status": "待聽奏驗收",
           "production_record_sha256": "448e261f85309be591ce17bd85896021434c2b4121a59f5465fad8201ccfa222",
           "filename": "R12_Exodus_Staff.mscz",
-          "preview_png_sha256": "b3ae1572ade121e4c2e1b72529fc87d9ec6a80c8231bb2dcde5607610fe5f6db",
-          "preview_sha256": "4a1d9cb8bff934fc55e817c0247ad36ddec03e482f0dd4c875025a33fad9a095",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "f93bfde030ce66e148b651570748750f94ec962d5ad6ba51071a6522675be3d0",
+          "preview_sha256": "b7da305ce0f103cd7823b8f65fa62021f455e1d242411db3317d718d9fee09d4",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/1160fb9e3500bdcf.json"
+          }
         }
       ]
     },
@@ -766,140 +902,172 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "763fa93ce7dead76",
+          "id": "bff4eba6d0c3ae2b",
           "ensemble": "solo",
           "label": "獨奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Solo.mscz",
-          "image": "/images/arrangements/763fa93ce7dead76.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Solo.mscz",
+          "image": "/images/arrangements/bff4eba6d0c3ae2b.webp",
           "staves": 1,
-          "sha256": "763fa93ce7dead764216f9630391cf4d96c938be3d708f1254edf5bd1c77e15b",
+          "sha256": "bff4eba6d0c3ae2b5a1f8608e43c3364584a0876fc812993e81dfd6729828c43",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Solo.mscz",
-          "preview_png_sha256": "d19bd457cbeca3611f3b3fe2e13817c07b4d7362862fe2e0016863bf00f5b2c8",
-          "preview_sha256": "585c3a19ab466bda329aa7df7b4421cd10fe95e4c820353abe1b21bec77c64a8",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "c27e68ff165d527b001b755c151e81a726112602e41253359f690326f408fa61",
+          "preview_sha256": "8e93a9ef7df2b730f07a90ea292d49b5160e12a8ef4c768eb63d9acf87f2431d",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 2,
+            "report": "/engraving/bff4eba6d0c3ae2b.json"
+          }
         },
         {
-          "id": "df3a62d2197f90a7",
+          "id": "d8df6a08e5ed6168",
           "ensemble": "ensemble",
           "label": "二重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Duet.mscz",
-          "image": "/images/arrangements/df3a62d2197f90a7.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Duet.mscz",
+          "image": "/images/arrangements/d8df6a08e5ed6168.webp",
           "staves": 2,
-          "sha256": "df3a62d2197f90a7ed5fd3d1a8ccab6bb9a63c281663b6fdba7da188d3c09cf5",
+          "sha256": "d8df6a08e5ed61686c90be4e452dfcec4ce270667e494d4b77bd16e04287f92a",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Duet.mscz",
-          "preview_png_sha256": "04beddb9886c65cec6773425a2fa93d52d9eea4896a0071bf702aa08837cbe1a",
-          "preview_sha256": "2c4e053127b2efbcc4d1dadf5c3e108baac77b3731ae3675dc07a02b5d8ddd97",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "457181a4e3997087b13bfa5bb0edacec1f2a30e6ddb109ebcff5d436d8285d75",
+          "preview_sha256": "e52147fe3cfe8bde6106e891396454082c80382525b79c40d43906747c239cce",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 3,
+            "report": "/engraving/d8df6a08e5ed6168.json"
+          }
         },
         {
-          "id": "e1086d44c5bafe25",
+          "id": "e9662002352b7acc",
           "ensemble": "ensemble",
           "label": "獨奏＋鋼琴",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Solo_Piano.mscz",
-          "image": "/images/arrangements/e1086d44c5bafe25.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Solo_Piano.mscz",
+          "image": "/images/arrangements/e9662002352b7acc.webp",
           "staves": 3,
-          "sha256": "e1086d44c5bafe25514f5e8a9c17b32abd3fb02461d632e12e93132e4c7371c9",
+          "sha256": "e9662002352b7acc12ddaac44d347e5a85c3b4a58b624dc18db0ba262cf3ba06",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Solo_Piano.mscz",
-          "preview_png_sha256": "50e0de6b5b0a9b77bbe687344721db43381b7861ea432d9dedb76f942a0e9840",
-          "preview_sha256": "dfc2c048832de8411f20b5be02dda480fdf58dbe75465ce0eaa344394451a8c6",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "a25880ec3a23d574bdb240121c309d422a0bb78cbadd3953d5fdf9f024298441",
+          "preview_sha256": "82b8807edc8ef9630814f9f6bac75a59abae195298f13b36245dd787710fe439",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/e9662002352b7acc.json"
+          }
         },
         {
-          "id": "b80a15b7c452cb03",
+          "id": "94c474d14d9a5b2d",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Quintet.mscz",
-          "image": "/images/arrangements/b80a15b7c452cb03.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Quintet.mscz",
+          "image": "/images/arrangements/94c474d14d9a5b2d.webp",
           "staves": 5,
-          "sha256": "b80a15b7c452cb03c7dacb1d1b86c66c0c5d7fe33bbaf41f192713ce5940af55",
+          "sha256": "94c474d14d9a5b2d55cb946eddd161257b93c16c7f7fcfb1ca706f3581703ac7",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Quintet.mscz",
-          "preview_png_sha256": "92c7e66c6041215a235e4da5d989a2eace34646358651c6c642eaa54ea5e012f",
-          "preview_sha256": "d898cfb8df530a5c66f4c5d962781213b5d03c13aefd3c508d25576291329b09",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "354d8270757ae8cceebf2537f8156b217ff02dc401603507b4c4450db43a63b4",
+          "preview_sha256": "27954832d9ba2252ad9fc887af0974ac4c94d559d740e94a435ba0041d0c5450",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 14,
+            "report": "/engraving/94c474d14d9a5b2d.json"
+          }
         },
         {
-          "id": "9058cac0c23753cb",
+          "id": "5fb1eb2a63e44bfc",
           "ensemble": "quartet",
           "label": "二重奏＋鋼琴",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Duet_Piano.mscz",
-          "image": "/images/arrangements/9058cac0c23753cb.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Duet_Piano.mscz",
+          "image": "/images/arrangements/5fb1eb2a63e44bfc.webp",
           "staves": 4,
-          "sha256": "9058cac0c23753cb9e09adde8492b8e2aa25e8f7013d5dfa603828496b6c029e",
+          "sha256": "5fb1eb2a63e44bfc5e0cfb4ae8540d98199819ef31589e20f148836814d2b90a",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Duet_Piano.mscz",
-          "preview_png_sha256": "8340118c7cef6c257d51fc4e24715f0e6ad57e3dd8c7a82c9c61db30beef1ce7",
-          "preview_sha256": "1d1ea96a056998e1a6f5557575aeb5564c082594d8094e9b4027e7270609212b",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "caeb13a4301789134e5a1bf63b73973cf4d3a9ad38c9cd75f8522b11751569ed",
+          "preview_sha256": "ae1fb0958a0a7600ff9b2ee888563a2e07da622a0f39a40757f2b1a26de58b16",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 7,
+            "report": "/engraving/5fb1eb2a63e44bfc.json"
+          }
         },
         {
-          "id": "8e6a086a23b3da34",
+          "id": "5f4ec1b4cc6e1219",
           "ensemble": "ensemble",
           "label": "二重奏",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Duet_Numbered.mscz",
-          "image": "/images/arrangements/8e6a086a23b3da34.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Duet_Numbered.mscz",
+          "image": "/images/arrangements/5f4ec1b4cc6e1219.webp",
           "staves": 2,
-          "sha256": "8e6a086a23b3da34f3001f0a47c5b4c68f52b6a05d38c1095ea54a263f9e1c7c",
+          "sha256": "5f4ec1b4cc6e1219ad65af5c62d01d8b1a2e6267ee20226c97df77656315c220",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Duet_Numbered.mscz",
-          "preview_png_sha256": "d08e4e9c0111c109bb614fd30f452bcd01600ff6ebc9973584c2ca9a56e19889",
-          "preview_sha256": "4714538c71548fd39bdf60c4a257a5925fe8f66dcaa0547433911527348650ce",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "e5f48b3d54995edc5811a850eba4b8bfe0202dc519f9ad441d6991ff1864fdee",
+          "preview_sha256": "2d0b751b1ddab4e72fa8e37f5ef69dcfe4776cc8b7db41f932381fb19f195eb8",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 3,
+            "report": "/engraving/5f4ec1b4cc6e1219.json"
+          }
         },
         {
-          "id": "ec40344392690589",
+          "id": "36bcdab5d543d77b",
           "ensemble": "solo",
           "label": "獨奏",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Solo_Numbered.mscz",
-          "image": "/images/arrangements/ec40344392690589.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Solo_Numbered.mscz",
+          "image": "/images/arrangements/36bcdab5d543d77b.webp",
           "staves": 1,
-          "sha256": "ec40344392690589490fb2bf16ca2eaa49e7939924b543c44ad76ed845e64cd3",
+          "sha256": "36bcdab5d543d77b7e86f037e9c94a83e701ebeed73246e825245c46286e878b",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Solo_Numbered.mscz",
-          "preview_png_sha256": "b85c680a1b1b3da8eb7eb4103cbb2b735e4f0535428bca37c1ea623567c465b2",
-          "preview_sha256": "a4ad3c5151ad24b20116f9ccf5f39ebcae528a6ddaae8ebc42cdbd05c61e06ea",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "21e54e624dbff8383f8ee140dfbf988d93a0185149838bec81474b678a10a767",
+          "preview_sha256": "ca7a9417d805dd6c92c14871295ef9c3153842b76ce6e68c2b44b371f7466e79",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 2,
+            "report": "/engraving/36bcdab5d543d77b.json"
+          }
         },
         {
-          "id": "c0fcb7f843f66910",
+          "id": "98823b08bf43b254",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Summer_Quintet_Numbered.mscz",
-          "image": "/images/arrangements/c0fcb7f843f66910.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Summer_Quintet_Numbered.mscz",
+          "image": "/images/arrangements/98823b08bf43b254.webp",
           "staves": 5,
-          "sha256": "c0fcb7f843f6691022635239002b10d97b7ae8868cc65ebbc815918c0748e6b7",
+          "sha256": "98823b08bf43b254f81c65f5e851607c0a9c911095fe5e2909e8f55716b2de82",
           "status": "待聽奏驗收",
           "production_record_sha256": "2a70f129ec6755360ce3aecbedf28823c0679801b34e74710abaa212ca619906",
           "filename": "Summer_Quintet_Numbered.mscz",
-          "preview_png_sha256": "d61573fb1dc5d3b9ca96ff3b6c33df36d99ba39a8e8b4ae4fdebe88853a81b6b",
-          "preview_sha256": "b22d70daf70de7916107781a402fb6cdebcf267c06c6018a5af7bca49f641d53",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "ed4d5700088de5b00206f08d484552f8b784c5702de81d86a880961ac3d596a4",
+          "preview_sha256": "c12dab0c7a4d9b36d051344cb3002c10837bf96bc0e5afc62c35410a4650a684",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 7,
+            "report": "/engraving/98823b08bf43b254.json"
+          }
         }
       ]
     },
@@ -913,21 +1081,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "625639ef3d467bb7",
+          "id": "5a74f8314ba4937c",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/What_Angel_Wakes_Me_Quintet.mscz",
-          "image": "/images/arrangements/625639ef3d467bb7.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/What_Angel_Wakes_Me_Quintet.mscz",
+          "image": "/images/arrangements/5a74f8314ba4937c.webp",
           "staves": 5,
-          "sha256": "625639ef3d467bb77679b0bfaf79a72926647577eadfeac0c6f87fe29b94526c",
+          "sha256": "5a74f8314ba4937cb3b5d961063d66d0e05a95aa5f84570f200c0460fe2d7d28",
           "status": "待聽奏驗收",
           "production_record_sha256": "ea0bb7996893064c37b6c8bb0c147d5212c414546ee513eeb8133914fe4f5d2b",
           "filename": "What_Angel_Wakes_Me_Quintet.mscz",
-          "preview_png_sha256": "168425ac5c6b355788e047268fbbeab22681d2db5e00b8b6e13e2e35be8a57a7",
-          "preview_sha256": "7d885c3154360d9104d74acd5ca29adfff6d7332995e7fe69701ef187838a7f1",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "dd9b663bbd94b066e7d06635f7619507b2b2eefca04650806ad9917a86507b6f",
+          "preview_sha256": "9e10e4b7b867d676f3df956345d4c94227211b2f787cd0784eb015ff91215a1d",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 14,
+            "report": "/engraving/5a74f8314ba4937c.json"
+          }
         }
       ]
     },
@@ -941,21 +1113,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "a9423dc6e9d02cf9",
+          "id": "bebcff946fe89ce2",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Persona_5_Medley_Quintet.mscz",
-          "image": "/images/arrangements/a9423dc6e9d02cf9.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Persona_5_Medley_Quintet.mscz",
+          "image": "/images/arrangements/bebcff946fe89ce2.webp",
           "staves": 5,
-          "sha256": "a9423dc6e9d02cf911dcf1e079555177f5189ec5de0f69893f913e8380b0fb3c",
+          "sha256": "bebcff946fe89ce2eda1f93f1479c9394d99117d2f3cf7dd628a2638292e2df2",
           "status": "待聽奏驗收",
           "production_record_sha256": "ea0bb7996893064c37b6c8bb0c147d5212c414546ee513eeb8133914fe4f5d2b",
           "filename": "Persona_5_Medley_Quintet.mscz",
-          "preview_png_sha256": "48bf28ce5149b220ee627a859003d8c5de8be43b62aedfb4115c64bbbf0cc8d9",
-          "preview_sha256": "d47bf6147d54bcfe2dafb79d1c9d05b71f151cef70eddc4cd2fd7a2754d74a2c",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "f9c2099b685ef3a967e9dc27e7f70ea73e25c901321afdf07422054082ee21b3",
+          "preview_sha256": "66c8f37bd1e643bdb3f1ee915ba00a6b64046f02a50ecb69185ff963570cc718",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 16,
+            "report": "/engraving/bebcff946fe89ce2.json"
+          }
         }
       ]
     },
@@ -969,21 +1145,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "9686c03014836081",
+          "id": "f1217c8c7bf261ef",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Zelda_Medley_Quintet.mscz",
-          "image": "/images/arrangements/9686c03014836081.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Zelda_Medley_Quintet.mscz",
+          "image": "/images/arrangements/f1217c8c7bf261ef.webp",
           "staves": 5,
-          "sha256": "9686c03014836081f805100f29bfec03f8f8d8fe54354ed9e3bdad6e101826f1",
+          "sha256": "f1217c8c7bf261ef859df731e2983f68bd0246ece0c8a44afee225af6043cd15",
           "status": "待聽奏驗收",
           "production_record_sha256": "ea0bb7996893064c37b6c8bb0c147d5212c414546ee513eeb8133914fe4f5d2b",
           "filename": "Zelda_Medley_Quintet.mscz",
-          "preview_png_sha256": "6edcdc0d0583408c9455adb5296ac790eb602ed34bb08220d95ca6bcca7fa415",
-          "preview_sha256": "e3699c599b9fd37a39fa80cc8e6f75199ec9d447658bb44206e3ee911df274ae",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "aef3e4fc3fb1dfc3e5a05046df0b32e62176e29bec81112011164aac3de5fe96",
+          "preview_sha256": "d04c289e0b757dd2c75c5eb809a98df7aecc3013a176508f2a5da66647e3ede8",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 18,
+            "report": "/engraving/f1217c8c7bf261ef.json"
+          }
         }
       ]
     },
@@ -997,21 +1177,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "4c317ded5ab17c85",
+          "id": "4f31d5ec4606f9b6",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Shadowbringers_Medley_Quintet.mscz",
-          "image": "/images/arrangements/4c317ded5ab17c85.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Shadowbringers_Medley_Quintet.mscz",
+          "image": "/images/arrangements/4f31d5ec4606f9b6.webp",
           "staves": 5,
-          "sha256": "4c317ded5ab17c855961eb025afa7af53a8aabab8104eb85ac78d0b74455d146",
+          "sha256": "4f31d5ec4606f9b6dab9befc3dbec0a6d4466539c468c966aa52958a22165095",
           "status": "待聽奏驗收",
           "production_record_sha256": "ea0bb7996893064c37b6c8bb0c147d5212c414546ee513eeb8133914fe4f5d2b",
           "filename": "Shadowbringers_Medley_Quintet.mscz",
-          "preview_png_sha256": "176c24f8f6954e9998c7c58a783a9c5675bf5868a1ca01d5e03315427a507f2e",
-          "preview_sha256": "8a327567011252690e6d1c42124cfac19be21c955739201b76f87937ac094bd5",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "f6d1a7a7ece501a4b25f5213ab35cc0ec3ea52b3bc39c7f61aa107b026461620",
+          "preview_sha256": "a98937a9cc68bc657e71ae4bf55ff9c3a06e67d924ae2afa3b8b410b7c6ac67e",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 17,
+            "report": "/engraving/4f31d5ec4606f9b6.json"
+          }
         }
       ]
     },
@@ -1025,21 +1209,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "227782d7051b973e",
+          "id": "43bb0f3298c9aac1",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Neath_Dark_Waters_Quintet.mscz",
-          "image": "/images/arrangements/227782d7051b973e.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Neath_Dark_Waters_Quintet.mscz",
+          "image": "/images/arrangements/43bb0f3298c9aac1.webp",
           "staves": 5,
-          "sha256": "227782d7051b973e5d10b40e0fc82502f6a6b42a9c5adee9602167df4ab7da39",
+          "sha256": "43bb0f3298c9aac139b7e0d0c8c5b5f9fe0e86854baceca55c8ba1b7c73b3ac8",
           "status": "待聽奏驗收",
           "production_record_sha256": "d5237eb6a2cc086cd835d82bcd82248f205b34546a4ad5f7e20f3adf6457e7f5",
           "filename": "Neath_Dark_Waters_Quintet.mscz",
-          "preview_png_sha256": "9b23535ee503f60ff50a6fa947a0ddd730c12f20e64196ad91da6eb03dbcd4be",
-          "preview_sha256": "7214feae81f1a82202d106170beed164a233b91f699b635e212de962b64d2eea",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "9b91095808c06f9add4e75430100d6c9c4cde3632c7cd749d286b3f74e801d8e",
+          "preview_sha256": "3a99d784a11e388b38c6a8a1ae85bed53c3031ec7589a4c17f9141b9d5a605ba",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/43bb0f3298c9aac1.json"
+          }
         }
       ]
     },
@@ -1053,21 +1241,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "7ac5b265be66b432",
+          "id": "fccaa8e6bc4eb32b",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Octopath_Traveler_II_Main_Theme_Quintet.mscz",
-          "image": "/images/arrangements/7ac5b265be66b432.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Octopath_Traveler_II_Main_Theme_Quintet.mscz",
+          "image": "/images/arrangements/fccaa8e6bc4eb32b.webp",
           "staves": 5,
-          "sha256": "7ac5b265be66b432e2fd430687a8076656964292e6c94b1a6dfabdf717e3c60f",
+          "sha256": "fccaa8e6bc4eb32b723fb1133fcfb9941743f35dd40c2f5f1702a37aa4d7c3d5",
           "status": "待聽奏驗收",
           "production_record_sha256": "9ac55e273b35ca9cf02f05d0fffe233c1a009cbd8d3fddcd46cd7af6725f45a6",
           "filename": "Octopath_Traveler_II_Main_Theme_Quintet.mscz",
-          "preview_png_sha256": "7e18de9d604d3da5d7a5ed9c5ea3139a456de73e2f12eb80acef2bfa5639a7bd",
-          "preview_sha256": "04a79d7912873af6e6e13f949751e10f97f99b3cf25af90f54ca3f5aed55a574",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "1df396946f3fd222f8d12ece2349fde4e4d569fa0511ec116b7c5f9ddfe62e58",
+          "preview_sha256": "27a68c7888c8db24e67940b63ceea0f8742782d5480624535e255b72e6f8d1ad",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 11,
+            "report": "/engraving/fccaa8e6bc4eb32b.json"
+          }
         }
       ]
     },
@@ -1081,21 +1273,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "9bdb6b0f8ea8ba9b",
+          "id": "4effc579a9c57353",
           "ensemble": "quintet",
           "label": "五重奏",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Butterfly_Kiss_Quintet.mscz",
-          "image": "/images/arrangements/9bdb6b0f8ea8ba9b.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Butterfly_Kiss_Quintet.mscz",
+          "image": "/images/arrangements/4effc579a9c57353.webp",
           "staves": 5,
-          "sha256": "9bdb6b0f8ea8ba9b8d319b59c796f6febf5e923dc69c032e7c49cf1119c40c1f",
+          "sha256": "4effc579a9c57353fc4954668b63c853366e879b84c338908852414f6805db58",
           "status": "待聽奏驗收",
           "production_record_sha256": "9398d61e2061f47c90766ffc2638bfb0de625448da179a677fdb164099ac7f2b",
           "filename": "Butterfly_Kiss_Quintet.mscz",
-          "preview_png_sha256": "e1a8c23bde70e4a2e31515e15cf893b811e23943e025cce1e60e60ef670a62ad",
-          "preview_sha256": "7cdb29f89d1dfc2a490288f06ef2a76121178580f7e1ac3cdf20ae46e49d14c7",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "7669a216615dd85aa3200ce43be7c7d1701c0056ad52877277b7bd78a710938a",
+          "preview_sha256": "a42bfe2e29715aec6a649f78bb3495a0e5e32c54d1bad9389ecbd4edfae8f126",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/4effc579a9c57353.json"
+          }
         }
       ]
     },
@@ -1109,38 +1305,46 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "d468191ee2d85bcb",
+          "id": "e6aca7d5b9ed12ea",
           "ensemble": "solo",
           "label": "正常版",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Red_Rose_Normal.mscz",
-          "image": "/images/arrangements/d468191ee2d85bcb.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Red_Rose_Normal.mscz",
+          "image": "/images/arrangements/e6aca7d5b9ed12ea.webp",
           "staves": 1,
-          "sha256": "d468191ee2d85bcb1ce5b070564a34dbb44ae5193618d50e95c2a09c0ebfc0e2",
+          "sha256": "e6aca7d5b9ed12ea82bea90423837f897d6eb26d626bcc858a96fd0fbc502d3e",
           "status": "待聽奏驗收",
           "production_record_sha256": "e8b7068c46866bf5efa1562e69021a6fb17ca386821820038f0bfb3cbb97f629",
           "filename": "Red_Rose_Normal.mscz",
-          "preview_png_sha256": "aacdfb687f0734003c1639e69f5145ae2ff64f31b85d0f40528fcc5d84824d5d",
-          "preview_sha256": "7f1dc3d9887853ff9937dd0236bc368309be24bfc18a344f8adfda4c9fea38f8",
-          "preview_width": 1388,
-          "preview_height": 1964
+          "preview_png_sha256": "e7f4d97b8f450013195430e65c22b220df306a0343b76646817abedd6feb35b5",
+          "preview_sha256": "5d05f5a0e08d12a708d20ed6152759b947da05944f2c03b5d46d4b48ee0fc5a5",
+          "preview_width": 909,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 1,
+            "report": "/engraving/e6aca7d5b9ed12ea.json"
+          }
         },
         {
-          "id": "2c956ad34bb71024",
+          "id": "48fd0a0cfc2a4e67",
           "ensemble": "solo",
           "label": "技巧版",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Red_Rose_Technique.mscz",
-          "image": "/images/arrangements/2c956ad34bb71024.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Red_Rose_Technique.mscz",
+          "image": "/images/arrangements/48fd0a0cfc2a4e67.webp",
           "staves": 1,
-          "sha256": "2c956ad34bb71024b88c5e188b6ff99f2e5216d9c53c85aadcdc93831e16f077",
+          "sha256": "48fd0a0cfc2a4e6739d7fd0fbe8b9bff29429effb2e40f1ae37286d78454ee41",
           "status": "待聽奏驗收",
           "production_record_sha256": "e8b7068c46866bf5efa1562e69021a6fb17ca386821820038f0bfb3cbb97f629",
           "filename": "Red_Rose_Technique.mscz",
-          "preview_png_sha256": "600954918f2af53a6c1f12eec578a3f6b2536bfb89f6a8fb0fdfc45ce7ffde90",
-          "preview_sha256": "9a282757ef6a964f0be86c44b12bc14b7e1048fcd8aeeb4bcd85ae73a6c3dcb8",
-          "preview_width": 1388,
-          "preview_height": 1964
+          "preview_png_sha256": "a3515889ba88deb687348b6ca0b8c2bf7927f6db41ad9bb238a6821c8a9749f5",
+          "preview_sha256": "397fbaf8ef5f1b822456d0ca8444600d7f89a866bb6e9db6c0ec65e202a23177",
+          "preview_width": 909,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 1,
+            "report": "/engraving/48fd0a0cfc2a4e67.json"
+          }
         }
       ]
     },
@@ -1154,21 +1358,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "032a729d892d4917",
+          "id": "904b7f1474e3d1d9",
           "ensemble": "quintet",
           "label": "四段串燒候選 · 18頁 · 原生可編輯",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/NieR_Automata_Medley_1_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/032a729d892d4917.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/NieR_Automata_Medley_1_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/904b7f1474e3d1d9.webp",
           "staves": 5,
-          "sha256": "032a729d892d49176c62f1f3af75dc8987b01dd2e9846dac11b1ae521cc7208e",
+          "sha256": "904b7f1474e3d1d9321330b2f8052d82d9db66bbd3fdb237b9e3559332818bb2",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "NieR_Automata_Medley_1_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "3537f876f99517700a763ed3bf4b6843fe3fbadc58ef2d073d528c6b6777c4d3",
-          "preview_sha256": "7d9c67f49452514e01d050260c8acd8f83824f76af68b107d8693f04ddd788f0",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "6f1073899a1f4e34e37d1656cd8b0bb235f64dee4a5087c4b77ddb006b027f75",
+          "preview_sha256": "75ac97ed123391e6cb09a49c80f20dea0c323b14926db4635d70257ae37da4f4",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 19,
+            "report": "/engraving/904b7f1474e3d1d9.json"
+          }
         }
       ]
     },
@@ -1182,21 +1390,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "f0df9bc5822da3f0",
+          "id": "a784c1c4e1b09679",
           "ensemble": "quintet",
           "label": "前奏與收束修訂候選，含反覆",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/City_Ruins_Quintet_HARMONY_REVIEW.mscz",
-          "image": "/images/arrangements/f0df9bc5822da3f0.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/City_Ruins_Quintet_HARMONY_REVIEW.mscz",
+          "image": "/images/arrangements/a784c1c4e1b09679.webp",
           "staves": 5,
-          "sha256": "f0df9bc5822da3f0fb07c4b69879bcf08065f2684ea32406987df79951cc5c0a",
+          "sha256": "a784c1c4e1b0967948891875b7ac0f9dd7372808f21c4023749e00eac45d8889",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "City_Ruins_Quintet_HARMONY_REVIEW.mscz",
-          "preview_png_sha256": "8ab6fbcde3f8d79138f0a3d778d03c46e4f1328ac4db1df04cac737335a4c7af",
-          "preview_sha256": "fb1f822a68010858a73b8e9146fa7295fa59618a88c686654505b70ae13818d6",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "0211c7749e9ae52a14efc8bd69b73d773a598064391484c8756d69441b69872e",
+          "preview_sha256": "d4588277e6e9e835a7fd66ac50c0429cb4a2ca234868efdac031732f93553791",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/a784c1c4e1b09679.json"
+          }
         }
       ]
     },
@@ -1210,21 +1422,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "9f9568a8213c627c",
+          "id": "c87c102b74131eba",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Amusement_Park_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/9f9568a8213c627c.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Amusement_Park_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/c87c102b74131eba.webp",
           "staves": 5,
-          "sha256": "9f9568a8213c627c828caec38771d02f34e4de83e348f8a4e864d8cbc92440ad",
+          "sha256": "c87c102b74131ebac265e863b83dce78c172706280e42cedf715d7c7d8d79113",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Amusement_Park_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "2971db6a064545a047c2868fde6ba9ce585dc47fa8265eb1cf154167979e3da0",
-          "preview_sha256": "6f50911c170a53cb66575637f48369fc3b502b241fa1b27112a307409c808f20",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "e251974976f89dd48734f19159c5be21b4a462667116c7444e750c3c5ba9ac4f",
+          "preview_sha256": "d58dd6385ab3e6ae8594dbbf133905a2802ea10bbbb6addd1bc37b5711508bbb",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/c87c102b74131eba.json"
+          }
         }
       ]
     },
@@ -1238,21 +1454,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "1dc61a5e38ede169",
+          "id": "8016ebc1cdd9d515",
           "ensemble": "quintet",
           "label": "單曲候選，完整結尾",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/A_Beautiful_Song_Quintet_SINGLE_CANDIDATE.mscz",
-          "image": "/images/arrangements/1dc61a5e38ede169.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/A_Beautiful_Song_Quintet_SINGLE_CANDIDATE.mscz",
+          "image": "/images/arrangements/8016ebc1cdd9d515.webp",
           "staves": 5,
-          "sha256": "1dc61a5e38ede1698602d630a581490ca4c312887f91d1251e026a58f4d23572",
+          "sha256": "8016ebc1cdd9d515404d7e5fbcc54eb268a92cf8b5b39ee4bc469dd12976285f",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "A_Beautiful_Song_Quintet_SINGLE_CANDIDATE.mscz",
-          "preview_png_sha256": "0c374a6dfa9513d8d26c80cf342bcd576448fe4051c79e4a9b901691c1c0b769",
-          "preview_sha256": "8e72c58fd074bcfc759fbfe28ed54955433172eab1610f45d0160691b4e00b06",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "f8f7a3003856c521c720c073d0a9ea2fc2940fe8dec9bf9470e8e7527a439838",
+          "preview_sha256": "a42189ef5b435fd821b6b62ce6814f4b1c1d62947c7f877ab1ccf440275c7f21",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/8016ebc1cdd9d515.json"
+          }
         }
       ]
     },
@@ -1266,21 +1486,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "05141b4e3556c032",
+          "id": "479c06aebd3c9ed5",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Dark_Colossus_Kaiju_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/05141b4e3556c032.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Dark_Colossus_Kaiju_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/479c06aebd3c9ed5.webp",
           "staves": 5,
-          "sha256": "05141b4e3556c03207fcfd012bac29dacc6325b519fbd98535ecc3c8b714f8a8",
+          "sha256": "479c06aebd3c9ed53e02d7663948ff420fb0fb3f6f2ce1f614e9229be3803fd3",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Dark_Colossus_Kaiju_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "3c9b177f1d8e7364be3dde85827f6047eaf38b76868005b5f8642226f5f9e60c",
-          "preview_sha256": "314d8cd9ac78695fe0f24f30ac4cb87b985d2d65c4978fb4b31d49b9e51232c0",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "e5a36eea99bb332fe478d03b79f65dfe6bbc834d436ff2475fe4f52aa3849d2d",
+          "preview_sha256": "16eb1b0f5545e7a165d0c0659721709f9eaf48245c58d77ff0d1405ee18a027f",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/479c06aebd3c9ed5.json"
+          }
         }
       ]
     },
@@ -1294,21 +1518,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "d1671759e3bb3dcf",
+          "id": "ddb454967927db43",
           "ensemble": "quintet",
           "label": "來源譜改編單曲候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Copied_City_Quintet_SOURCE_CANDIDATE.mscz",
-          "image": "/images/arrangements/d1671759e3bb3dcf.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Copied_City_Quintet_SOURCE_CANDIDATE.mscz",
+          "image": "/images/arrangements/ddb454967927db43.webp",
           "staves": 5,
-          "sha256": "d1671759e3bb3dcf987f366d64e8613a7b8ec43ae922915450ba43cc96756415",
+          "sha256": "ddb454967927db43bb853000c83da687d6d09501d84d534bfd42d3590ee4f8e4",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Copied_City_Quintet_SOURCE_CANDIDATE.mscz",
-          "preview_png_sha256": "2d02082cfa7748bc8c87d2d4e71cf3055b65e18a82a53e20d62cd214bb9a0492",
-          "preview_sha256": "5760d3470040effb8a294dedfff9dfd87aeff8682f90f137f9ac9a82dde4b8b2",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "80f030bbeee140b2811590bbce59df14b909b1ab3bcf9d8be8921ccb93f03e20",
+          "preview_sha256": "d487a761a7c0f0c319498381f814e7a9444af9ef85a5842a19313c29d0181564",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 11,
+            "report": "/engraving/ddb454967927db43.json"
+          }
         }
       ]
     },
@@ -1322,21 +1550,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "1db75cf85a0d4ca4",
+          "id": "f921ad2c4936cf15",
           "ensemble": "quintet",
           "label": "影片片段候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/End_of_the_Unknown_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/1db75cf85a0d4ca4.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/End_of_the_Unknown_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/f921ad2c4936cf15.webp",
           "staves": 5,
-          "sha256": "1db75cf85a0d4ca497a557f47e17917b52e449a5ea0bfd5bb043bc422f8088c8",
+          "sha256": "f921ad2c4936cf15d441ba38d5f62cb51e93cee7328348231f04556421b01345",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "End_of_the_Unknown_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "740d7f03c42247c71dcff967b3b13f156bc16e2d6e2befa93a12895855faf5b3",
-          "preview_sha256": "318091f7c7024fd8c135c175249991b20c557e4be4c10ed380af361ead8b9a05",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "d1b5c4d1ec570784ce297f6d83a3dfab303a82ed7cb01c499c645644cb8b0c1f",
+          "preview_sha256": "cda1a29faa20df586ac5095c230eb5187ed81cbec039d66035e0ae886d65707b",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 2,
+            "report": "/engraving/f921ad2c4936cf15.json"
+          }
         }
       ]
     },
@@ -1350,21 +1582,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "973ced448a978a60",
+          "id": "225b6fc5ae472df5",
           "ensemble": "quintet",
           "label": "來源譜單曲候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Dependent_Weakling_Quintet_SOURCE_CANDIDATE.mscz",
-          "image": "/images/arrangements/973ced448a978a60.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Dependent_Weakling_Quintet_SOURCE_CANDIDATE.mscz",
+          "image": "/images/arrangements/225b6fc5ae472df5.webp",
           "staves": 5,
-          "sha256": "973ced448a978a6043a7d7b8f31dd86b2a19b8df8514d08dc41a7de27bcd35bf",
+          "sha256": "225b6fc5ae472df5a38c216519df934677515a5b5bb414abb3954d906c245c83",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Dependent_Weakling_Quintet_SOURCE_CANDIDATE.mscz",
-          "preview_png_sha256": "92eed0afdb98b03e6a95a896fca65f5ca59a6f7231bb3052f3bd2e3f6dcd8d4d",
-          "preview_sha256": "cf4326250df4c1840239b5f61beb80502d6c2000fab1e199abe5fa5d9f629b64",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "c8d3f237ed2bcc76d647c3386297ca1b92d71297f8ccd3c5eefb787d6c6f3db6",
+          "preview_sha256": "a8370640effb6e0c6ca0a893c7a9339f561e632a4141d3ae9eca5a768ca9bc67",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 11,
+            "report": "/engraving/225b6fc5ae472df5.json"
+          }
         }
       ]
     },
@@ -1378,21 +1614,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "782ec3b3b29a7620",
+          "id": "4d4afb6e9de2c9fe",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Vague_Hope_Cold_Rain_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/782ec3b3b29a7620.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Vague_Hope_Cold_Rain_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/4d4afb6e9de2c9fe.webp",
           "staves": 5,
-          "sha256": "782ec3b3b29a7620b7946b582655821a19f6540b38b790807ab87e9973d2610e",
+          "sha256": "4d4afb6e9de2c9fe2a0a36cfbaa68bb0546e4b6ba03deda09689a2a30fd768d8",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Vague_Hope_Cold_Rain_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "3b25d916a305f55724e531a5097ef02c363870bf3d5368162d548caee738f642",
-          "preview_sha256": "509dabd4b00f9a8bf81f34c23093e1d8914f4f9f0a7720a5e87cfb7fa339ee34",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "42db29293b50eb9e946b294c5a40dd6d997aaf02b9b21a552c90a68b805f0d88",
+          "preview_sha256": "efd7459b56e07c90784067c410cf2b6ea668168debec8f9aebde6462e57428bf",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 3,
+            "report": "/engraving/4d4afb6e9de2c9fe.json"
+          }
         }
       ]
     },
@@ -1406,21 +1646,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "5896a4f76b72c518",
+          "id": "32ed3b570f818b1c",
           "ensemble": "quintet",
           "label": "來源譜單曲候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Emils_Shop_Quintet_SOURCE_CANDIDATE.mscz",
-          "image": "/images/arrangements/5896a4f76b72c518.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Emils_Shop_Quintet_SOURCE_CANDIDATE.mscz",
+          "image": "/images/arrangements/32ed3b570f818b1c.webp",
           "staves": 5,
-          "sha256": "5896a4f76b72c518283da55b2223eb6b336e2bd2eb2d02c2127a0a5ce24bf8a3",
+          "sha256": "32ed3b570f818b1cfb6334479c89ebbf44542188f43817b8a0260ee13c744842",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Emils_Shop_Quintet_SOURCE_CANDIDATE.mscz",
-          "preview_png_sha256": "5a032cb73a5913e1f9f4a4cb2b7c6418af06f0945a7499a6b83fa007b61a3ee7",
-          "preview_sha256": "e7809dd0c326ad421297886f5284e5ffc43346c9cc50861c5e181f3936479157",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "fad047d420f4122da92105d5ed4b674970335c417c92843b0f6bd8ebd370361c",
+          "preview_sha256": "043de53700a5ef81785c39f830f267c823d77d794b8efe97e0b09808a722428c",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 5,
+            "report": "/engraving/32ed3b570f818b1c.json"
+          }
         }
       ]
     },
@@ -1434,21 +1678,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "5aa3e3bf07e7d222",
+          "id": "e2a2d5b47bf0da84",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Grandma_Destruction_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/5aa3e3bf07e7d222.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Grandma_Destruction_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/e2a2d5b47bf0da84.webp",
           "staves": 5,
-          "sha256": "5aa3e3bf07e7d222572353a33cb88a7c7ad6d4edd4170db1e22d6c245cae6b56",
+          "sha256": "e2a2d5b47bf0da848009b4dee818c8f791ca9eaadd38e282669eeb88cd3b4f72",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Grandma_Destruction_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "ea9b1565a1c89503b7d3b5995b77149f6bab63faa36a0436fec8f4a5f79275de",
-          "preview_sha256": "50587e99a030d78ccf0da30047d5e019ed292f4f987b1a76ca4be2158e35177c",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "93538f8a1378c274ccb9ff3df3806de8e458fba22cd4ca695711e82819dc44e4",
+          "preview_sha256": "40e1fb4e9cb042705c985952d7be651e835ac3888fbc5b6619d3cc91af3ebe76",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/e2a2d5b47bf0da84.json"
+          }
         }
       ]
     },
@@ -1462,21 +1710,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "f9a3d6f7977581eb",
+          "id": "f2950f20d93f68ab",
           "ensemble": "quintet",
           "label": "影片片段候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Ancients_Atonement_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/f9a3d6f7977581eb.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Ancients_Atonement_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/f2950f20d93f68ab.webp",
           "staves": 5,
-          "sha256": "f9a3d6f7977581ebcb57d8deb5e3c404f9ff450c0950f00830e5ea18a746e681",
+          "sha256": "f2950f20d93f68abb686a856352a7dfd407a566c7aada268ee2724546fce62ab",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Ancients_Atonement_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "03bc40e93a1fb19c1ec52824b8d7046fd7b6619e0d712a7ab39c49b6497084f9",
-          "preview_sha256": "d7971d61105e24efe1202c20a4c068d029368fe852f7c7115f259571f0803124",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "1123331599443c33e89a800d34d3aa529897b1305780298c55cf2cb6baef4708",
+          "preview_sha256": "5e51e607e82660acac5d655198f5e25ebb742121a24fe55456951d847037bc4e",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/f2950f20d93f68ab.json"
+          }
         }
       ]
     },
@@ -1490,21 +1742,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "7744413af66955e9",
+          "id": "4cd1e32a2e6dab1a",
           "ensemble": "quintet",
           "label": "完整來源譜單曲候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Bipolar_Nightmare_Quintet_SOURCE_CANDIDATE.mscz",
-          "image": "/images/arrangements/7744413af66955e9.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Bipolar_Nightmare_Quintet_SOURCE_CANDIDATE.mscz",
+          "image": "/images/arrangements/4cd1e32a2e6dab1a.webp",
           "staves": 5,
-          "sha256": "7744413af66955e96d7535538ccad2402587706d139304a754a10e6bcfc4f767",
+          "sha256": "4cd1e32a2e6dab1a8f235ef42dc21990e444c6801b249a40106ee948a11d7710",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Bipolar_Nightmare_Quintet_SOURCE_CANDIDATE.mscz",
-          "preview_png_sha256": "751f5ec3a5e8450a9551ecfdbe00cd98bba3c6aeead0df2b7fd189b66d29c6f9",
-          "preview_sha256": "e7c751bb3ab68423af04889d343415478736214c427a758a3316c0db7d267bae",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "666646da28ccc955f1e53941986634fccb0927e0a89ca4497a2e39cf0d918228",
+          "preview_sha256": "465c672931df04808884774e75b787b6b0274a639184a929697f25b316c09d9a",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 11,
+            "report": "/engraving/4cd1e32a2e6dab1a.json"
+          }
         }
       ]
     },
@@ -1518,21 +1774,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "e81961433213c3f6",
+          "id": "62ef3451345fe696",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Mourning_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/e81961433213c3f6.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Mourning_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/62ef3451345fe696.webp",
           "staves": 5,
-          "sha256": "e81961433213c3f6e3c0a1a1bec30d562a942e9636142ded9e7f648983bc7f21",
+          "sha256": "62ef3451345fe6966cae4b13940ab6e5b0cf395e42107b197e1d1359ded4a109",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Mourning_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "14ad0d8da931fc59146e377e9dd09822832ee4c13b48b93578635a5fbdd78f6f",
-          "preview_sha256": "e635be7e4e77ea2b469699daabc4d50e7e7a8a8d45f52ca5f9665b74362472ae",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "10e07a137414ea4a8c368761c6e4316526982c06f25a107e08807c8b1995cff3",
+          "preview_sha256": "570e15110bb90fe50c95b589f32533a8ee404f89af9fa82b7d075346800d1180",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 3,
+            "report": "/engraving/62ef3451345fe696.json"
+          }
         }
       ]
     },
@@ -1546,21 +1806,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "aac6940bc6b11c1f",
+          "id": "b94e7ab29e644c53",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Weight_of_the_World_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/aac6940bc6b11c1f.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Weight_of_the_World_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/b94e7ab29e644c53.webp",
           "staves": 5,
-          "sha256": "aac6940bc6b11c1f2f9c7681fae485aab7335f4d4d38c4174c91976f2d6f7f67",
+          "sha256": "b94e7ab29e644c530bd901d7d4ee74cf3c50eb1ee54bacd2261a995e2ddce4d2",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Weight_of_the_World_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "43f908c80c372d5cc22af28d51ed5399c6d7bd306ea813f14146af93bbfccbdd",
-          "preview_sha256": "1184fb5ddddbda7e925702c3d9cc9405cd4b0bfbbf70b0a0b7006237e83fb76a",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "4bfc05693c47c06535d129e53c3fbd7a64ada338701a20e9f53d9b34c8f3b1e6",
+          "preview_sha256": "ecd7597bbd19bfcde71966b31ed1110fb69b2e8e4afe558b81455e7ba279d97d",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 6,
+            "report": "/engraving/b94e7ab29e644c53.json"
+          }
         }
       ]
     },
@@ -1574,21 +1838,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "96b9252e4e6c8a95",
+          "id": "cefcfb0a09b65e5f",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Emil_Sacrifice_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/96b9252e4e6c8a95.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Emil_Sacrifice_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/cefcfb0a09b65e5f.webp",
           "staves": 5,
-          "sha256": "96b9252e4e6c8a95c4ddaea6f7466c7c2d85d2e17914b473aed6b0c79112e511",
+          "sha256": "cefcfb0a09b65e5f3f6a1a6da7519989a4ca2e886ebacce0c1c5c11f49dfa225",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Emil_Sacrifice_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "11defcfbe0acd8b7c37d6a2081e47109415aebeabc78296c4337decfb02d1134",
-          "preview_sha256": "b6683750a1c39457d6987c4e66dc9526cc4243e112b846a48aaf5c0346b10391",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "7e3c17ea9d15a1d1bfb29ebb0554f1027ecdfeb038906db6aabf427c0b8b6227",
+          "preview_sha256": "63a95181d765b8745c4f8b1a5b083ee707754d389a6589ecce58338c96ea0122",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 3,
+            "report": "/engraving/cefcfb0a09b65e5f.json"
+          }
         }
       ]
     },
@@ -1602,21 +1870,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "2dc7aae4a8603fe5",
+          "id": "a55d9c4fab059558",
           "ensemble": "quintet",
           "label": "影片曲式候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Kaine_Salvation_Quintet_CONCERT_CANDIDATE.mscz",
-          "image": "/images/arrangements/2dc7aae4a8603fe5.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Kaine_Salvation_Quintet_CONCERT_CANDIDATE.mscz",
+          "image": "/images/arrangements/a55d9c4fab059558.webp",
           "staves": 5,
-          "sha256": "2dc7aae4a8603fe5e5134522b84071a1a6802ffc37599ad8dfa4c8c1c765c731",
+          "sha256": "a55d9c4fab059558d34623171f8ff71bf4cb5852e5a43e14d99ee408279fcc33",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Kaine_Salvation_Quintet_CONCERT_CANDIDATE.mscz",
-          "preview_png_sha256": "d6fc5da8beb7b8276284f1f6f946551307ed033e38e6dc99da28aa7f54706df8",
-          "preview_sha256": "f428d4743625192156c556a76d52778f9b7f04d88061e4f0930b99bba57b4b7f",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "08adb935f2f7556edfcdd6e7de356427dcbc265e8a60470f379070415bb170b7",
+          "preview_sha256": "b3f6636fe6f2fa2b1618dfb1630a15eb106f64be0d2a0f893a859567c55f5f30",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 3,
+            "report": "/engraving/a55d9c4fab059558.json"
+          }
         }
       ]
     },
@@ -1630,21 +1902,25 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "ab004491cff94ba9",
+          "id": "8aa9b906663a92c4",
           "ensemble": "quintet",
           "label": "完整來源譜單曲候選",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/Emil_Despair_Quintet_SOURCE_CANDIDATE.mscz",
-          "image": "/images/arrangements/ab004491cff94ba9.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/Emil_Despair_Quintet_SOURCE_CANDIDATE.mscz",
+          "image": "/images/arrangements/8aa9b906663a92c4.webp",
           "staves": 5,
-          "sha256": "ab004491cff94ba9f3a31bbfb46d0777b8f0091657bd81932c09ec4bca19f4e2",
+          "sha256": "8aa9b906663a92c4c17a0a555dd200cc7b64f09c6c4788532c5a09646755ad7c",
           "status": "編曲候選・待聽奏驗收",
           "production_record_sha256": "25087e9b7c7dddcca505d22b8a385c79f225c8b41a8226a0faada42d7ce6af3d",
           "filename": "Emil_Despair_Quintet_SOURCE_CANDIDATE.mscz",
-          "preview_png_sha256": "a6ee937c11b297d1722bb96643e0b00d1547175194e8e5cac5f619743182ac7a",
-          "preview_sha256": "7e3c82f9b2c27b1ff0de7825d4bda78ec7bad35ca75cb1652db83dfb0b502517",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "ce89d58c6ee8cf99be6072345c8dbe543a2ce86d47d6bdd776681c00fe9b7a30",
+          "preview_sha256": "dbf7c986e683b5a03a6dc4ac0c48960a531caf714822a7238505a6d11c46152b",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 14,
+            "report": "/engraving/8aa9b906663a92c4.json"
+          }
         }
       ]
     },
@@ -1658,106 +1934,136 @@
       "production": "HarpScore",
       "editions": [
         {
-          "id": "92cf3ed270f45d04",
+          "id": "9bb1b084b7348c3d",
           "ensemble": "ensemble",
           "label": "獨奏＋鋼琴 staff",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/HarpScore_Solo_Piano.mscz",
-          "image": "/images/arrangements/92cf3ed270f45d04.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/HarpScore_Solo_Piano.mscz",
+          "image": "/images/arrangements/9bb1b084b7348c3d.webp",
           "staves": 3,
-          "sha256": "92cf3ed270f45d044f5c96628b0064a1a248ce4a5a0a0a992602846076cabac1",
+          "sha256": "9bb1b084b7348c3de111126ec64ffd698ea57a6683c0de05e9a91d778691c0f6",
           "status": "既有範例・聽奏另計",
           "production_record_sha256": "c3abf82359ba1fb408ee7fd600b3ae8976a3e38848fc80dafd8e3f373895e69b",
           "filename": "HarpScore_Solo_Piano.mscz",
-          "preview_png_sha256": "1d9df5a7e29b287cc6bf2fb9723a890cda0e3c2b23f64d35b9ca22f60b7a7184",
-          "preview_sha256": "6dace673ebe5cf7f8c0d2c7f8cc4e69ace589ff7974c6267a73299ca3b27feef",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "caa7386bcbed71a5a2dfd3b32897a8964306c3516ad602b8fcef706cc10a6eba",
+          "preview_sha256": "9051584ce35b18d80f0669f1faefa93c403dffd50587db1800c37c549ae3d9e0",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 7,
+            "report": "/engraving/9bb1b084b7348c3d.json"
+          },
+          "supersedes_sha256": "32d5eddd3d6ec82744b2efbf506d7bc7a2a944c01469f37f2eb10f3a246b904d"
         },
         {
-          "id": "1453aeca72b525a7",
+          "id": "96b0ee5d95a019d8",
           "ensemble": "ensemble",
           "label": "獨奏＋鋼琴 numbered-wind-and-staff-piano",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/HarpScore_Solo_Piano_Numbered.mscz",
-          "image": "/images/arrangements/1453aeca72b525a7.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/HarpScore_Solo_Piano_Numbered.mscz",
+          "image": "/images/arrangements/96b0ee5d95a019d8.webp",
           "staves": 3,
-          "sha256": "1453aeca72b525a7ae502243484701a18427fcc7e48691cc90afd1450e016078",
+          "sha256": "96b0ee5d95a019d8595f8d12939fd24ad22881cb6633713b7a68bcaa7611f3a4",
           "status": "既有範例・聽奏另計",
           "production_record_sha256": "c3abf82359ba1fb408ee7fd600b3ae8976a3e38848fc80dafd8e3f373895e69b",
           "filename": "HarpScore_Solo_Piano_Numbered.mscz",
-          "preview_png_sha256": "d596de45a98b70e22150d90e252f0130ef524f9488976aa2bce2cd6b769dba57",
-          "preview_sha256": "0dd1879b00982d06039c48b469326cc49e5328db6be8ddba0e55b8055e0a72c7",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "08761c57b96e9f44d44c49ac3acca4d2f2aef1a8f8d1405fe1fea0046304a4fe",
+          "preview_sha256": "428e4e9ee867bb233840f93cfe9f8f49554af1f350b0a4093e2a9b58e70afeb2",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/96b0ee5d95a019d8.json"
+          },
+          "supersedes_sha256": "0612b647948de10dfe6f0e799619714b500488a33b068bf08327c7ff3ddce884"
         },
         {
-          "id": "935802e6fe301fab",
+          "id": "f4cec8616f1ec7e1",
           "ensemble": "ensemble",
           "label": "二重奏 staff",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/HarpScore_Duet.mscz",
-          "image": "/images/arrangements/935802e6fe301fab.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/HarpScore_Duet.mscz",
+          "image": "/images/arrangements/f4cec8616f1ec7e1.webp",
           "staves": 2,
-          "sha256": "935802e6fe301fab6653bd1395f7bf6edf79824cf09ecb23b451e5cf30f2ee26",
+          "sha256": "f4cec8616f1ec7e1a7ee86a92d9700bad47d5288cf5352e8689859d1c811d5b7",
           "status": "既有範例・聽奏另計",
           "production_record_sha256": "c3abf82359ba1fb408ee7fd600b3ae8976a3e38848fc80dafd8e3f373895e69b",
           "filename": "HarpScore_Duet.mscz",
-          "preview_png_sha256": "57db24567876dc9a9d5077e023064d6ecc9abd8b249aa1147580926aae85e729",
-          "preview_sha256": "0ed7df0df31f6aaff530caee95e18454e9b52309ee88ac2f45e49e8a18b3754e",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "e76cd739755af9b8a2f373b4dc2fce215927b30726082d812f781308a82826f2",
+          "preview_sha256": "b1fd74139966ed611fab2584098804592146e9d649034b868fd60ca974693db1",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 4,
+            "report": "/engraving/f4cec8616f1ec7e1.json"
+          },
+          "supersedes_sha256": "60611855a4e9a1b8c5fe2250961e48d38fef058554d1a58b515b381374d76d9a"
         },
         {
-          "id": "77012d4d012bc18a",
+          "id": "4a83147ec0ca7354",
           "ensemble": "ensemble",
           "label": "二重奏 numbered",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/HarpScore_Duet_Numbered.mscz",
-          "image": "/images/arrangements/77012d4d012bc18a.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/HarpScore_Duet_Numbered.mscz",
+          "image": "/images/arrangements/4a83147ec0ca7354.webp",
           "staves": 2,
-          "sha256": "77012d4d012bc18ac78c0c1015af6e65a32cb6f81a00acfc42ceeb095ba1dea1",
+          "sha256": "4a83147ec0ca735452744ac6a91e829e2cf1117f83311271f148c1f285ae4370",
           "status": "既有範例・聽奏另計",
           "production_record_sha256": "c3abf82359ba1fb408ee7fd600b3ae8976a3e38848fc80dafd8e3f373895e69b",
           "filename": "HarpScore_Duet_Numbered.mscz",
-          "preview_png_sha256": "5ef46886ca9124a7e8301af64819d3217f3244fdc07e9585b9f842aa9573ae01",
-          "preview_sha256": "56bd58f1a06797522fc900fb62c969851530e9a85e32fbda07a43791832a0aed",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "dfb7f116544785d425b607b40f77ded160a9d313055b37380267c840fefd6b0f",
+          "preview_sha256": "44eaa2e9d37b1037ac76e2d13647536764d316320e8e1b7573d973c30e2576f7",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 4,
+            "report": "/engraving/4a83147ec0ca7354.json"
+          },
+          "supersedes_sha256": "b40047afed2b6f10ea85a01d33ec3f26c0c175ce7f289b1bada684363ea55e45"
         },
         {
-          "id": "f772eb1a5316a772",
+          "id": "5ac6ec8d88a8004b",
           "ensemble": "quartet",
           "label": "四重奏 staff",
           "notation": "staff",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/HarpScore_Quartet.mscz",
-          "image": "/images/arrangements/f772eb1a5316a772.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/HarpScore_Quartet.mscz",
+          "image": "/images/arrangements/5ac6ec8d88a8004b.webp",
           "staves": 4,
-          "sha256": "f772eb1a5316a77285331f34c0f41e514bb40ccb1fb33bd3a90980103da4711c",
+          "sha256": "5ac6ec8d88a8004ba0d702ff92a891d9ea9b283bcbff8ec701020f6f5c4ac7c9",
           "status": "既有範例・聽奏另計",
           "production_record_sha256": "c3abf82359ba1fb408ee7fd600b3ae8976a3e38848fc80dafd8e3f373895e69b",
           "filename": "HarpScore_Quartet.mscz",
-          "preview_png_sha256": "0e67fde5943c4c4fb384f8e1782787a66ba359ac21ecdd73c4294a3279c8bb25",
-          "preview_sha256": "7a23bdbc873e687a9e5af99d57e4dfecfb7606b64c8053d7aae909b2687c9427",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "c1dfa0acd384580191b2d95bc57793a5fda5197543aae573ffc420c2fa9c6d51",
+          "preview_sha256": "b275122f54aa35d4a2e381aae80d3d20b2190fb19e6d32eebe322f9803e0ec95",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/5ac6ec8d88a8004b.json"
+          },
+          "supersedes_sha256": "0e88de32a092df582b52a9290b155d3c1a5f22a6d2e98f816ab44fce397a1c80"
         },
         {
-          "id": "590365c3bf31983b",
+          "id": "c3ba5c649c6818e9",
           "ensemble": "quartet",
           "label": "四重奏 numbered",
           "notation": "numbered",
-          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-2026-10-31/HarpScore_Quartet_Numbered.mscz",
-          "image": "/images/arrangements/590365c3bf31983b.webp",
+          "file": "https://github.com/skyhong2002/harpscore/releases/download/scores-layout-2026-12-02/HarpScore_Quartet_Numbered.mscz",
+          "image": "/images/arrangements/c3ba5c649c6818e9.webp",
           "staves": 4,
-          "sha256": "590365c3bf31983b7d97a6302eca8009ffd61f87833b3c1fa5f0fa62444eedc0",
+          "sha256": "c3ba5c649c6818e982b37f2f895836ce88a0bccfd14fdee66b6f4df95b38bae7",
           "status": "既有範例・聽奏另計",
           "production_record_sha256": "c3abf82359ba1fb408ee7fd600b3ae8976a3e38848fc80dafd8e3f373895e69b",
           "filename": "HarpScore_Quartet_Numbered.mscz",
-          "preview_png_sha256": "c2eaf8af4b02140c8eee82cacd2121781a683052b48675283a744349cc90af30",
-          "preview_sha256": "5318b6db1535836f3a4dd537236f88bbac17738d59d14368a8f9d96163ea5726",
-          "preview_width": 1388,
-          "preview_height": 1962
+          "preview_png_sha256": "380b62745fe43ad466b9f18fe6be32c35a0f6f7ec9d230b73ee465a8dcabda9d",
+          "preview_sha256": "c9b32af96e6c40a3b89cb788b2041e698abf2799d53f364d9002dd2049690305",
+          "preview_width": 910,
+          "preview_height": 1286,
+          "engraving": {
+            "pages": 8,
+            "report": "/engraving/c3ba5c649c6818e9.json"
+          },
+          "supersedes_sha256": "5353d77c70b932d6654b7fe5c39245f80e1d58b997ef3e9967a88d44372a128b"
         }
       ]
     }

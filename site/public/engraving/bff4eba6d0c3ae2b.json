@@ -1,0 +1,109 @@
+{
+  "title": "Summer (Nature's Crescendo)",
+  "edition": "Summer_Solo.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "763fa93ce7dead764216f9630391cf4d96c938be3d708f1254edf5bd1c77e15b",
+  "score_sha256": "bff4eba6d0c3ae2b5a1f8608e43c3364584a0876fc812993e81dfd6729828c43",
+  "preview_sha256": "8e93a9ef7df2b730f07a90ea292d49b5160e12a8ef4c768eb63d9acf87f2431d",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "c27e68ff165d527b001b755c151e81a726112602e41253359f690326f408fa61",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          18,
+          23
+        ],
+        [
+          24,
+          30
+        ],
+        [
+          31,
+          36
+        ],
+        [
+          37,
+          45
+        ],
+        [
+          46,
+          52
+        ],
+        [
+          53,
+          57
+        ],
+        [
+          58,
+          62
+        ],
+        [
+          63,
+          68
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          75,
+          80
+        ],
+        [
+          81,
+          87
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "fb4ea5cfdea0d31e7ab4329324999f124c8b21b356a8972cc13e2f5118838635",
+      "systems": [
+        [
+          88,
+          95
+        ],
+        [
+          96,
+          103
+        ],
+        [
+          104,
+          105
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        88,
+        845,
+        1238
+      ]
+    }
+  ]
+}

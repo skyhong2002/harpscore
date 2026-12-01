@@ -1,0 +1,85 @@
+{
+  "title": "カイネ／救済",
+  "edition": "Kaine_Salvation_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "2dc7aae4a8603fe5e5134522b84071a1a6802ffc37599ad8dfa4c8c1c765c731",
+  "score_sha256": "a55d9c4fab059558d34623171f8ff71bf4cb5852e5a43e14d99ee408279fcc33",
+  "preview_sha256": "b3f6636fe6f2fa2b1618dfb1630a15eb106f64be0d2a0f893a859567c55f5f30",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "08adb935f2f7556edfcdd6e7de356427dcbc265e8a60470f379070415bb170b7",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "be51b3c856d8ffbe415dd621ec49193e658b357aa111eed13441ec84b4e2cea5",
+      "systems": [
+        [
+          14,
+          20
+        ],
+        [
+          21,
+          27
+        ],
+        [
+          28,
+          33
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "777220aea1a792365fe9188255c8f19fc78d3bc092a8608a7a5f8b7e127b14ee",
+      "systems": [
+        [
+          34,
+          40
+        ],
+        [
+          41,
+          54
+        ],
+        [
+          55,
+          63
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

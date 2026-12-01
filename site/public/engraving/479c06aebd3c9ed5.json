@@ -1,0 +1,133 @@
+{
+  "title": "全テヲ破壊スル黒キ巨人／怪獣",
+  "edition": "Dark_Colossus_Kaiju_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "05141b4e3556c03207fcfd012bac29dacc6325b519fbd98535ecc3c8b714f8a8",
+  "score_sha256": "479c06aebd3c9ed53e02d7663948ff420fb0fb3f6f2ce1f614e9229be3803fd3",
+  "preview_sha256": "16eb1b0f5545e7a165d0c0659721709f9eaf48245c58d77ff0d1405ee18a027f",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "e5a36eea99bb332fe478d03b79f65dfe6bbc834d436ff2475fe4f52aa3849d2d",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          9
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "72f60327b852d84f6f4bc36051999485532e40653db8a60a1c6bb710c7ac9765",
+      "systems": [
+        [
+          10,
+          13
+        ],
+        [
+          14,
+          17
+        ],
+        [
+          18,
+          21
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "87e4bb443768532e011562b4089122eb9e10c8e5499c44283745c085c56c4f2f",
+      "systems": [
+        [
+          22,
+          25
+        ],
+        [
+          26,
+          31
+        ],
+        [
+          32,
+          38
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "e741eafc3ce4719fe43ad4424b341faed6589b02024bebb259d58171e63f5b8b",
+      "systems": [
+        [
+          39,
+          41
+        ],
+        [
+          42,
+          46
+        ],
+        [
+          47,
+          52
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "02fed5e752e330e41e13a674e31443e255b3432e3351381c48856d5af3f65c81",
+      "systems": [
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          57
+        ],
+        [
+          58,
+          61
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

@@ -1,0 +1,413 @@
+{
+  "title": "Shadowbringers Medley (FFXIV)",
+  "edition": "Shadowbringers_Medley_Quintet.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "4c317ded5ab17c855961eb025afa7af53a8aabab8104eb85ac78d0b74455d146",
+  "score_sha256": "4f31d5ec4606f9b6dab9befc3dbec0a6d4466539c468c966aa52958a22165095",
+  "preview_sha256": "a98937a9cc68bc657e71ae4bf55ff9c3a06e67d924ae2afa3b8b410b7c6ac67e",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "f6d1a7a7ece501a4b25f5213ab35cc0ec3ea52b3bc39c7f61aa107b026461620",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "9613e8f4904584f1e2a6b7083a9ee3964963f21d571126a41ac54026b9cefe12",
+      "systems": [
+        [
+          11,
+          14
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          20,
+          23
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "0039a152e47e9f747f14d6fbd739ba8de10234866e7099f3d2bca4614d92cc3f",
+      "systems": [
+        [
+          24,
+          28
+        ],
+        [
+          29,
+          32
+        ],
+        [
+          33,
+          35
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "622f6c1f6bc5109e8edf0a04dbfdc86de59fe6dac029a01eee13540e88714764",
+      "systems": [
+        [
+          36,
+          38
+        ],
+        [
+          39,
+          41
+        ],
+        [
+          42,
+          44
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "19f03d18c9c8e1624b24f6f1d49c513e4e6d9738f81eea7d7971bb7a532b7f58",
+      "systems": [
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ],
+        [
+          53,
+          56
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "aadc943e31552a51f3020f11fbf947572abc06823521d13c20e76d5feb4655d5",
+      "systems": [
+        [
+          57,
+          61
+        ],
+        [
+          62,
+          65
+        ],
+        [
+          66,
+          70
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "af7d3ece2c869ed41d8fff517ec0f9c981c5ff9a028c0109231c92b91e082f00",
+      "systems": [
+        [
+          71,
+          74
+        ],
+        [
+          75,
+          79
+        ],
+        [
+          80,
+          84
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "8a675c2f51a57d876573aab961c7af0e8e449836f81d907d7d40446fe92efbca",
+      "systems": [
+        [
+          85,
+          88
+        ],
+        [
+          89,
+          92
+        ],
+        [
+          93,
+          97
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 9,
+      "png_sha256": "1682d43b3186f3eb4f6c7016db942b369548c67839de87ac9ea4b2245f770281",
+      "systems": [
+        [
+          98,
+          102
+        ],
+        [
+          103,
+          107
+        ],
+        [
+          108,
+          111
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 10,
+      "png_sha256": "369164f26046f84e72619f0e5d450e53a045ea57079f3699b92d682e9b3a7be3",
+      "systems": [
+        [
+          112,
+          115
+        ],
+        [
+          116,
+          119
+        ],
+        [
+          120,
+          123
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 11,
+      "png_sha256": "6fbf5222f96d90b6c62633df4343ba0ed35a87b545cb0065fe62a7ac786d5690",
+      "systems": [
+        [
+          124,
+          127
+        ],
+        [
+          128,
+          131
+        ],
+        [
+          132,
+          135
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 12,
+      "png_sha256": "2c2de9719b0de06990ccaa997fd8b9e852217e65ff436015a31e7090464489b9",
+      "systems": [
+        [
+          136,
+          139
+        ],
+        [
+          140,
+          143
+        ],
+        [
+          144,
+          147
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 13,
+      "png_sha256": "d63fce99f9623cb9c30ddb5f182f25c650a6d7585f388fb48630611b8489fd91",
+      "systems": [
+        [
+          148,
+          151
+        ],
+        [
+          152,
+          155
+        ],
+        [
+          156,
+          159
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 14,
+      "png_sha256": "3de9170f8f67c0b53783036117864774be1d1d9861d0030baac2f065d097c9cf",
+      "systems": [
+        [
+          160,
+          163
+        ],
+        [
+          164,
+          168
+        ],
+        [
+          169,
+          173
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 15,
+      "png_sha256": "3ceca2fe6ea2f0029a8b165b818af16e59279cc30579387b94ae4197f27c206c",
+      "systems": [
+        [
+          174,
+          178
+        ],
+        [
+          179,
+          183
+        ],
+        [
+          184,
+          188
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 16,
+      "png_sha256": "293d5d6bb8f6cc24041c5e656c962222a6b6f4e6bad5be4aed0a8b53580100f4",
+      "systems": [
+        [
+          189,
+          192
+        ],
+        [
+          193,
+          196
+        ],
+        [
+          197,
+          201
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 17,
+      "png_sha256": "2c17c24008394a2c9533274c442dbc670fb3fdfdfccd3ed1186b1773a636ed2d",
+      "systems": [
+        [
+          202,
+          205
+        ]
+      ],
+      "ink_bounds": [
+        59,
+        64,
+        633,
+        1238
+      ]
+    }
+  ]
+}

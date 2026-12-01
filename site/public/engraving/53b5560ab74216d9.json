@@ -1,0 +1,201 @@
+{
+  "title": "海闊天空",
+  "edition": "Boundless_Sea_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "55dbdda9614a8b09580ad4e61f4cae01eacd1236abc79c3798578c7c8751c894",
+  "score_sha256": "53b5560ab74216d9e2b06fff167df3a295261af7b29690a36da997aab4ae8b2d",
+  "preview_sha256": "7cb16da9a25d9e799268430833c6dc84a40ee16057b130ac92e2617458a85aca",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.26",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "7c7d86bd0a4176b537e35d4943fdbbf26c8429bc0f1d87427f598a8a8d5aa06b",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          11
+        ]
+      ],
+      "ink_bounds": [
+        56,
+        65,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "163fcec02bba1aa05c9a1d291f39ff4602d1a1b6c15db72133995c74f5c45727",
+      "systems": [
+        [
+          12,
+          16
+        ],
+        [
+          17,
+          21
+        ],
+        [
+          22,
+          26
+        ],
+        [
+          27,
+          31
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        30,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "26acf094ce08502c5e8e09c58b0c8d03fbb152d70894c15261d7aa3302c8f5d3",
+      "systems": [
+        [
+          32,
+          36
+        ],
+        [
+          37,
+          41
+        ],
+        [
+          42,
+          46
+        ],
+        [
+          47,
+          50
+        ]
+      ],
+      "ink_bounds": [
+        52,
+        30,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "c295eeef9d04066c32322366f9b2ade031b700a6b85d48939642a62fa9e1c114",
+      "systems": [
+        [
+          51,
+          53
+        ],
+        [
+          54,
+          56
+        ],
+        [
+          57,
+          59
+        ],
+        [
+          60,
+          63
+        ]
+      ],
+      "ink_bounds": [
+        52,
+        30,
+        848,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "9f5772cd765a8472adcca7efd884c76391124e626ddc9e3d678bb360362a3787",
+      "systems": [
+        [
+          64,
+          66
+        ],
+        [
+          67,
+          69
+        ],
+        [
+          70,
+          73
+        ],
+        [
+          74,
+          78
+        ]
+      ],
+      "ink_bounds": [
+        52,
+        30,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "26e86552319c4426d343b84b5aeb9201bd9ae98b1853a0d1920dbb3858d7d5de",
+      "systems": [
+        [
+          79,
+          82
+        ],
+        [
+          83,
+          85
+        ],
+        [
+          86,
+          88
+        ],
+        [
+          89,
+          91
+        ]
+      ],
+      "ink_bounds": [
+        52,
+        30,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "aba95790f9e67e44752c530e0e80e364cc481309ef4a843ce574a4731e0abd24",
+      "systems": [
+        [
+          92,
+          94
+        ],
+        [
+          95,
+          97
+        ],
+        [
+          98,
+          101
+        ]
+      ],
+      "ink_bounds": [
+        52,
+        30,
+        845,
+        1238
+      ]
+    }
+  ]
+}

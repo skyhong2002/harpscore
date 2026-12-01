@@ -1,0 +1,85 @@
+{
+  "title": "曖昧ナ希望／氷雨",
+  "edition": "Vague_Hope_Cold_Rain_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "782ec3b3b29a7620b7946b582655821a19f6540b38b790807ab87e9973d2610e",
+  "score_sha256": "4d4afb6e9de2c9fe2a0a36cfbaa68bb0546e4b6ba03deda09689a2a30fd768d8",
+  "preview_sha256": "efd7459b56e07c90784067c410cf2b6ea668168debec8f9aebde6462e57428bf",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "42db29293b50eb9e946b294c5a40dd6d997aaf02b9b21a552c90a68b805f0d88",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "c48959863bc8ac69a7372e43fbc09568ddd3e7044da3a0fbeb945f7bd099616c",
+      "systems": [
+        [
+          14,
+          19
+        ],
+        [
+          20,
+          25
+        ],
+        [
+          26,
+          31
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "8f676fdca4cb0a564b36b9dee504eba6a78c4f496e8a6d2f0307211ea4972e6d",
+      "systems": [
+        [
+          32,
+          37
+        ],
+        [
+          38,
+          40
+        ],
+        [
+          41,
+          43
+        ]
+      ],
+      "ink_bounds": [
+        65,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

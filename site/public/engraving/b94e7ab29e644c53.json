@@ -1,0 +1,149 @@
+{
+  "title": "Weight of the World／壊レタ世界ノ歌",
+  "edition": "Weight_of_the_World_Quintet_CONCERT_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "aac6940bc6b11c1f2f9c7681fae485aab7335f4d4d38c4174c91976f2d6f7f67",
+  "score_sha256": "b94e7ab29e644c530bd901d7d4ee74cf3c50eb1ee54bacd2261a995e2ddce4d2",
+  "preview_sha256": "ecd7597bbd19bfcde71966b31ed1110fb69b2e8e4afe558b81455e7ba279d97d",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "4bfc05693c47c06535d129e53c3fbd7a64ada338701a20e9f53d9b34c8f3b1e6",
+      "systems": [
+        [
+          1,
+          5
+        ],
+        [
+          6,
+          10
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "5b0a2eec84d5249c7291513555f2251550afb51363ed171e50dc7d0de1ba11a2",
+      "systems": [
+        [
+          11,
+          15
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          21,
+          25
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "db3f3f8deac8eab072393020ef71c63400f3c2ebb8070aa3abdac9607cb790d5",
+      "systems": [
+        [
+          26,
+          29
+        ],
+        [
+          30,
+          34
+        ],
+        [
+          35,
+          39
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "fce9764803ca679f6e340e8644619390ad95628d2038a81b51cf5318aed1f353",
+      "systems": [
+        [
+          40,
+          44
+        ],
+        [
+          45,
+          49
+        ],
+        [
+          50,
+          54
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "d81bba24f857dad7362c51dbdfaddd32178e8ebb1bc21b7c6611a288a107bf20",
+      "systems": [
+        [
+          55,
+          59
+        ],
+        [
+          60,
+          62
+        ],
+        [
+          63,
+          66
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "2f005bb9d459e10bd16b406b6d92216d526e01bef26835e49e792961bc47f709",
+      "systems": [
+        [
+          67,
+          71
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

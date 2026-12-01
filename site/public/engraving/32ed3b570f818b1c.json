@@ -1,0 +1,129 @@
+{
+  "title": "エミール／ショップ",
+  "edition": "Emils_Shop_Quintet_SOURCE_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "5896a4f76b72c518283da55b2223eb6b336e2bd2eb2d02c2127a0a5ce24bf8a3",
+  "score_sha256": "32ed3b570f818b1cfb6334479c89ebbf44542188f43817b8a0260ee13c744842",
+  "preview_sha256": "043de53700a5ef81785c39f830f267c823d77d794b8efe97e0b09808a722428c",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "fad047d420f4122da92105d5ed4b674970335c417c92843b0f6bd8ebd370361c",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "4c40652ee059e0673a2471548d8bfccb1ec2f35d38acf7761c6442d2f7b37759",
+      "systems": [
+        [
+          9,
+          13
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          19,
+          23
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "952fee6fc8c23bded2b0021c3c3b0cfa9754f4b8bf84be2aeb6796d6a89d066d",
+      "systems": [
+        [
+          24,
+          28
+        ],
+        [
+          29,
+          32
+        ],
+        [
+          33,
+          37
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "6f1a8039d0390d816654d59985368103bcf1d20f0b724154a1480bf831bd97bd",
+      "systems": [
+        [
+          38,
+          42
+        ],
+        [
+          43,
+          47
+        ],
+        [
+          48,
+          52
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "571601ab1a80925d1821ef0a9c101cef071aa640eeb4d0765e30cc278fccdf17",
+      "systems": [
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          59
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

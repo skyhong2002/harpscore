@@ -1,0 +1,269 @@
+{
+  "title": "Ashes on Fire",
+  "edition": "Ashes_on_Fire_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "20de81bc4b310142255dd78a616979b853a3dd5a2bce16d439c169dc3ad33507",
+  "score_sha256": "eff237d46c355fb2ed5dd4220b8bbfd78c19e02f51e9a5c45ee0102aeca64072",
+  "preview_sha256": "1f594c216cca0372b61d22ff85a83fa459d00f056034063910d09eb41d3ff561",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "befb4703f2595e2a38bc7d34ca304bf5cb48231d3b439046231c02e9d2315221",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          15
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "acf8ec590f3325f73d7288e7838223c1dca13ad4b717863103fb3c18b531446c",
+      "systems": [
+        [
+          16,
+          18
+        ],
+        [
+          19,
+          21
+        ],
+        [
+          22,
+          25
+        ],
+        [
+          26,
+          29
+        ],
+        [
+          30,
+          33
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "4f369d217e7aae1c6ec2f47304349e5730aed78e250ad9a3f76e331c61b12393",
+      "systems": [
+        [
+          34,
+          37
+        ],
+        [
+          38,
+          41
+        ],
+        [
+          42,
+          45
+        ],
+        [
+          46,
+          49
+        ],
+        [
+          50,
+          53
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "d06d1f7b2042362947d15f4615651f5bc1e66d1c36d8386ff48124c5309aedc3",
+      "systems": [
+        [
+          54,
+          57
+        ],
+        [
+          58,
+          61
+        ],
+        [
+          62,
+          65
+        ],
+        [
+          66,
+          69
+        ],
+        [
+          70,
+          73
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "cc4e2921e4fa0d5a149732ecde81f6809f11a72b66cc6360046cd3ebb770aacd",
+      "systems": [
+        [
+          74,
+          77
+        ],
+        [
+          78,
+          81
+        ],
+        [
+          82,
+          85
+        ],
+        [
+          86,
+          89
+        ],
+        [
+          90,
+          93
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        848,
+        1239
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "8c1037390ad76ecaac843a17c6614c8ead726b251c63a19bfd9dbbafcf248f8d",
+      "systems": [
+        [
+          94,
+          97
+        ],
+        [
+          98,
+          101
+        ],
+        [
+          102,
+          105
+        ],
+        [
+          106,
+          109
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "0ca0f3013bfd9a9383c181d8f0c018c76f97e8b1a8e89c18639b595f92e7052c",
+      "systems": [
+        [
+          114,
+          117
+        ],
+        [
+          118,
+          121
+        ],
+        [
+          122,
+          125
+        ],
+        [
+          126,
+          129
+        ],
+        [
+          130,
+          133
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        848,
+        1239
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "ce977eea9eab25b0705168a8b142faea61e49e998b61f4a0cf3c97f7de21eecb",
+      "systems": [
+        [
+          134,
+          137
+        ],
+        [
+          138,
+          141
+        ],
+        [
+          142,
+          143
+        ],
+        [
+          144,
+          145
+        ],
+        [
+          146,
+          149
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1239
+      ]
+    }
+  ]
+}

@@ -44,6 +44,11 @@ const { Content } = readme ? await render(readme) : { Content: null };
                   <small>MSCZ{edition.staves && ` · ${edition.staves} 個譜表`}</small>
                 </li>
             </ul>
+            {edition.engraving && (
+              <p class="edition-status">
+                <a href={pieceFile(piece, edition.engraving.report)}>排版重製紀錄</a> · {edition.engraving.pages} 頁
+              </p>
+            )}
             {edition.status && <p class="edition-status">{edition.status}</p>}
           </article>
         );
@@ -55,7 +60,7 @@ const { Content } = readme ? await render(readme) : { Content: null };
       {!piece.catalogue && <a class="button quiet" href={`${REPO}/tree/main/pieces/${piece.id}`}>在 GitHub 查看檔案與生成腳本</a>}
     </p>
 
-    {piece.catalogue && <p class="muted">這些版本有 HarpScore 製作紀錄；每個預覽來自所列版本的第一頁。收錄與首頁檢查不等於全曲逐音、聽奏或真人排練驗收。原始來源譜與單純匯入檔不列入本頁。</p>}
+    {piece.catalogue && <p class="muted">預覽取自各下載版本的第一頁。排版重製紀錄列出各頁大行與 MIDI 比對結果。聽奏與排練進度見各版本狀態。</p>}
     {Content && <div class="prose readme"><Content /></div>}
   </div>
 </Base>

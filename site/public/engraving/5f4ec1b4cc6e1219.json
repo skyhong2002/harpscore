@@ -1,0 +1,161 @@
+{
+  "title": "Summer (Nature's Crescendo)",
+  "edition": "Summer_Duet_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "8e6a086a23b3da34f3001f0a47c5b4c68f52b6a05d38c1095ea54a263f9e1c7c",
+  "score_sha256": "5f4ec1b4cc6e1219ad65af5c62d01d8b1a2e6267ee20226c97df77656315c220",
+  "preview_sha256": "2d0b751b1ddab4e72fa8e37f5ef69dcfe4776cc8b7db41f932381fb19f195eb8",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "e5f48b3d54995edc5811a850eba4b8bfe0202dc519f9ad441d6991ff1864fdee",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ],
+        [
+          21,
+          24
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          29,
+          32
+        ],
+        [
+          33,
+          36
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "d6809bbdc8ec259649b51e8d602716f3e52f6f18d7ce12b0853c1e1867084f56",
+      "systems": [
+        [
+          37,
+          40
+        ],
+        [
+          41,
+          44
+        ],
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ],
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          60
+        ],
+        [
+          61,
+          64
+        ],
+        [
+          65,
+          68
+        ],
+        [
+          69,
+          72
+        ],
+        [
+          73,
+          76
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "8b770b90dd6ba6680af8af64e41d5beeb3c7683a8115ab1eda9626d9c2b23704",
+      "systems": [
+        [
+          77,
+          80
+        ],
+        [
+          81,
+          84
+        ],
+        [
+          85,
+          88
+        ],
+        [
+          89,
+          92
+        ],
+        [
+          93,
+          96
+        ],
+        [
+          97,
+          99
+        ],
+        [
+          100,
+          102
+        ],
+        [
+          103,
+          105
+        ]
+      ],
+      "ink_bounds": [
+        55,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

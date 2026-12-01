@@ -1,0 +1,149 @@
+{
+  "title": "美シキ歌",
+  "edition": "A_Beautiful_Song_Quintet_SINGLE_CANDIDATE.mscz",
+  "notation": "staff",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "1dc61a5e38ede1698602d630a581490ca4c312887f91d1251e026a58f4d23572",
+  "score_sha256": "8016ebc1cdd9d515404d7e5fbcc54eb268a92cf8b5b39ee4bc469dd12976285f",
+  "preview_sha256": "a42189ef5b435fd821b6b62ce6814f4b1c1d62947c7f877ab1ccf440275c7f21",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": null,
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "f8f7a3003856c521c720c073d0a9ea2fc2940fe8dec9bf9470e8e7527a439838",
+      "systems": [
+        [
+          1,
+          6
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "d29332fc273047cfee9df5b922c8defd3ba1e03e9371a14e34583b2ad7b91cb2",
+      "systems": [
+        [
+          14,
+          19
+        ],
+        [
+          20,
+          25
+        ],
+        [
+          26,
+          31
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "84192e0680be5dc1847a496cbfc5fda3f78afd6bfdb0be42e06114b59365de2c",
+      "systems": [
+        [
+          32,
+          38
+        ],
+        [
+          39,
+          44
+        ],
+        [
+          45,
+          50
+        ]
+      ],
+      "ink_bounds": [
+        65,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "61c9f51558b62a15a626a98bbb9eb65c144570d10e2106ad088dfc634c94a1b6",
+      "systems": [
+        [
+          51,
+          55
+        ],
+        [
+          56,
+          60
+        ],
+        [
+          61,
+          67
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "66a809f9f6134fbbc3d66b50f5788b81bc718d376c27ee2ee0c75748143eb32a",
+      "systems": [
+        [
+          68,
+          73
+        ],
+        [
+          74,
+          77
+        ],
+        [
+          78,
+          82
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "cdc1e7343ea5cd556082cef165b3503418180ad5e35defd9ea3a452a8bb133c9",
+      "systems": [
+        [
+          83,
+          87
+        ]
+      ],
+      "ink_bounds": [
+        64,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

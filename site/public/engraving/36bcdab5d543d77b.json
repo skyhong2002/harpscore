@@ -1,0 +1,149 @@
+{
+  "title": "Summer (Nature's Crescendo)",
+  "edition": "Summer_Solo_Numbered.mscz",
+  "notation": "numbered",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "ec40344392690589490fb2bf16ca2eaa49e7939924b543c44ad76ed845e64cd3",
+  "score_sha256": "36bcdab5d543d77b7e86f037e9c94a83e701ebeed73246e825245c46286e878b",
+  "preview_sha256": "ca7a9417d805dd6c92c14871295ef9c3153842b76ce6e68c2b44b371f7466e79",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "21e54e624dbff8383f8ee140dfbf988d93a0185149838bec81474b678a10a767",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ],
+        [
+          21,
+          24
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          29,
+          32
+        ],
+        [
+          33,
+          36
+        ],
+        [
+          37,
+          40
+        ],
+        [
+          41,
+          44
+        ],
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ],
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          60
+        ],
+        [
+          61,
+          64
+        ],
+        [
+          65,
+          68
+        ]
+      ],
+      "ink_bounds": [
+        58,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "6e1f80ef252d086ea755f52e6ee75df755da6b2fb00fc51eea00387094676607",
+      "systems": [
+        [
+          69,
+          72
+        ],
+        [
+          73,
+          76
+        ],
+        [
+          77,
+          80
+        ],
+        [
+          81,
+          84
+        ],
+        [
+          85,
+          88
+        ],
+        [
+          89,
+          92
+        ],
+        [
+          93,
+          96
+        ],
+        [
+          97,
+          99
+        ],
+        [
+          100,
+          102
+        ],
+        [
+          103,
+          105
+        ]
+      ],
+      "ink_bounds": [
+        55,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "title": "The Entertainer",
+  "edition": "HarpScore_Solo_Piano_Numbered.mscz",
+  "notation": "numbered-wind-and-staff-piano",
+  "profile": "skyhong",
+  "renderer": "MuseScore Studio 4.7.7",
+  "resolution_dpi": 110,
+  "previous_score_sha256": "0612b647948de10dfe6f0e799619714b500488a33b068bf08327c7ff3ddce884",
+  "score_sha256": "96b0ee5d95a019d8595f8d12939fd24ad22881cb6633713b7a68bcaa7611f3a4",
+  "preview_sha256": "428e4e9ee867bb233840f93cfe9f8f49554af1f350b0a4093e2a9b58e70afeb2",
+  "review_scope": "逐頁重新渲染並核對大行範圍、頁緣及實際墨跡。另放大複查首頁、密集與曾修正的段落。",
+  "midi": "改前與改後的 MuseScore MIDI 匯出完全一致。",
+  "jianpu_plugin": "0.2.25",
+  "layout_note": null,
+  "pages": [
+    {
+      "page": 1,
+      "png_sha256": "08761c57b96e9f44d44c49ac3acca4d2f2aef1a8f8d1405fe1fea0046304a4fe",
+      "systems": [
+        [
+          1,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          17,
+          20
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 2,
+      "png_sha256": "883aa2759c2223cf0ad05c7c854c429c54784b069ab577cc4ef78cd966ef94e1",
+      "systems": [
+        [
+          21,
+          24
+        ],
+        [
+          25,
+          28
+        ],
+        [
+          29,
+          32
+        ],
+        [
+          33,
+          36
+        ],
+        [
+          37,
+          40
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 3,
+      "png_sha256": "acfa71c5d032d4af5a7ee42628b5534a1d916c837f7eb68195a518c33314c9aa",
+      "systems": [
+        [
+          41,
+          44
+        ],
+        [
+          45,
+          48
+        ],
+        [
+          49,
+          52
+        ],
+        [
+          53,
+          56
+        ],
+        [
+          57,
+          60
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 4,
+      "png_sha256": "8efcbe0263b7184e37bf21e77b5a3383db221c219a477b75bbefa386d781c404",
+      "systems": [
+        [
+          61,
+          64
+        ],
+        [
+          65,
+          68
+        ],
+        [
+          69,
+          72
+        ],
+        [
+          73,
+          76
+        ],
+        [
+          77,
+          80
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 5,
+      "png_sha256": "216f24eb11d6662e7c2374ca4c2bdd1a1ce8d94910eaff18dfa1ec36feb7081f",
+      "systems": [
+        [
+          81,
+          84
+        ],
+        [
+          85,
+          88
+        ],
+        [
+          89,
+          92
+        ],
+        [
+          93,
+          96
+        ],
+        [
+          97,
+          100
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 6,
+      "png_sha256": "30afc88729c9118812558fe98616d0f05d438057949de17c7a6dce025f89f99c",
+      "systems": [
+        [
+          101,
+          104
+        ],
+        [
+          105,
+          108
+        ],
+        [
+          109,
+          112
+        ],
+        [
+          113,
+          116
+        ],
+        [
+          117,
+          120
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 7,
+      "png_sha256": "4431562b363e7843818d67df16c0af0691e3d87f023b001128f27b86014f6a45",
+      "systems": [
+        [
+          121,
+          124
+        ],
+        [
+          125,
+          128
+        ],
+        [
+          129,
+          132
+        ],
+        [
+          133,
+          136
+        ],
+        [
+          137,
+          140
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    },
+    {
+      "page": 8,
+      "png_sha256": "6f803e9877cf70d9ab555d2c815b2a96d56cf0589998cb6f546e224cadd1fc14",
+      "systems": [
+        [
+          141,
+          144
+        ],
+        [
+          145,
+          148
+        ],
+        [
+          149,
+          152
+        ]
+      ],
+      "ink_bounds": [
+        51,
+        64,
+        845,
+        1238
+      ]
+    }
+  ]
+}
