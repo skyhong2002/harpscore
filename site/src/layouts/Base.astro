@@ -49,7 +49,7 @@ const nav = [
     <header class="site-header">
       <div class="wrap header-inner">
         <a class="wordmark" href={page()} aria-label={t('HarpScore 首頁', 'HarpScore home')}>
-          <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 4h26M1 10h26M1 16h26" /></svg>
+          <img src={url('favicon.svg')} alt="" width="30" height="30" />
           HarpScore
         </a>
         <nav aria-label={t('主要導覽', 'Main navigation')}>
@@ -94,7 +94,10 @@ const nav = [
   languageSwitch?.addEventListener('click', () => {
     const target = new URL(languageSwitch.href);
     target.search = location.search;
-    target.hash = location.hash;
+    const headings = document.querySelector<HTMLElement>('[data-heading-alternates]');
+    const alternates = JSON.parse(headings?.dataset.headingAlternates ?? '{}');
+    const fragment = location.hash.slice(1);
+    target.hash = Object.hasOwn(alternates, fragment) ? alternates[fragment] : fragment;
     languageSwitch.href = target.href;
   });
 </script>

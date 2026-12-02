@@ -1,4 +1,4 @@
-// Rule IDs (G/W/A/J/V/D + two or three digits + optional letter) are the shared
+// Rule IDs (G/W/A/J/V/D/S/N + two or three digits + optional letter) are the shared
 // vocabulary between docs, profiles and the decision ledger. This module is
 // plain Node so both astro.config and pages can read it.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -8,10 +8,11 @@ import { join, relative, resolve, sep } from 'node:path';
 // point at site/src/lib. The site is always built from site/.
 export const ROOT = resolve(process.cwd(), '..');
 export const DOCS = join(ROOT, 'docs');
+export const ENGLISH_DOCS = join(ROOT, 'site/src/content/docs-en');
 
-export const RULE_ID = /\b([GWAJVD]\d{2,3}[a-z]?)\b/g;
+export const RULE_ID = /\b([GWAJVDSN]\d{2,3}[a-z]?)\b/g;
 // A definition is a paragraph or list item that opens with "ID · ".
-const DEFINITION = /^(?:- )?([GWAJVD]\d{2,3}[a-z]?) · (.*)$/;
+export const RULE_DEFINITION = /^(?:- )?([GWAJVDSN]\d{2,3}[a-z]?) · (.*)$/;
 
 function markdownFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -31,14 +32,16 @@ function stripFrontmatter(text) {
 }
 
 /** Every defined rule: { id, doc, text } in document order. */
-export function rules() {
-  return markdownFiles(DOCS).sort().flatMap((path) =>
-    stripFrontmatter(readFileSync(path, 'utf8'))
+export function rules(locale = 'zh-Hant') {
+  return markdownFiles(DOCS).sort().flatMap((path) => {
+    const doc = docId(path);
+    const file = locale === 'en' ? join(ENGLISH_DOCS, `${doc}.md`) : path;
+    return stripFrontmatter(readFileSync(file, 'utf8'))
       .split('\n')
-      .map((line) => line.match(DEFINITION))
+      .map((line) => line.match(RULE_DEFINITION))
       .filter(Boolean)
-      .map(([, id, text]) => ({ id, doc: docId(path), text })),
-  );
+      .map(([, id, text]) => ({ id, doc, text }));
+  });
 }
 
 /** Map of rule ID -> doc id, used to turn mentions into links. */

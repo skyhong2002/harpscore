@@ -3,12 +3,13 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { rules } from '../lib/rules.mjs';
 import { localize } from '../lib/i18n';
-import { docCopy } from '../lib/documentation';
+import { docCopy, localizedChapters } from '../lib/documentation';
 import { handbook } from '../lib/site';
 
 const { locale, t, doc: chapter } = localize(Astro.currentLocale);
 
-const titles = Object.fromEntries((await getCollection('docs')).map((doc) => [doc.id, docCopy(doc, locale).title]));
+const translations = await localizedChapters(locale);
+const titles = Object.fromEntries((await getCollection('docs')).map((doc) => [doc.id, docCopy(doc, translations).title]));
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const inline = (s: string) =>
   escape(s)
@@ -18,16 +19,16 @@ const inline = (s: string) =>
 
 // Same order as the handbook, so core rules come before the decision ledger.
 const order = (await handbook()).flatMap((section) => section.docs.map((doc) => doc.id));
-const byDoc = Object.groupBy(rules(), (rule) => rule.doc);
+const entries = rules(locale);
+const byDoc = Object.groupBy(entries, (rule) => rule.doc);
 const groups = order.filter((doc) => byDoc[doc]).map((doc) => [doc, byDoc[doc]] as const);
-const total = rules().length;
+const total = entries.length;
 ---
 <Base title={t('規則索引', 'Rule index')} description={t('依編號或關鍵字查找 HarpScore 的所有規則與決策。', 'Find HarpScore rules and decisions by ID or keyword.')} current="rules">
   <div class="wrap">
     <header class="page-head">
       <h1>{t('規則索引', 'Rule index')}</h1>
       <p class="lead">{t(`查找 ${total} 條規則與決策，輸入規則編號或關鍵字即可篩選。`, `Browse ${total} rules and decisions. Search by rule ID, chapter title or keyword.`)}</p>
-      {locale === 'en' && <p class="muted">The rules are shown in their original Traditional Chinese.</p>}
       <label class="filter">
         <span class="visually-hidden">{t('篩選規則', 'Filter rules')}</span>
         <input id="filter" type="search" placeholder={t('J08a、Bass、減時線…', 'J08a, Bass, Jianpu…')} autocomplete="off" />
@@ -42,7 +43,7 @@ const total = rules().length;
           {items!.map((rule) => (
             <li data-rule data-search={`${rule.id} ${titles[doc] ?? doc} ${rule.text}`.toLocaleLowerCase()}>
               <a class="id" href={`${chapter(doc)}#${rule.id}`}>{rule.id}</a>
-              <p lang="zh-Hant" set:html={inline(rule.text)} />
+              <p lang={locale} set:html={inline(rule.text)} />
             </li>
           ))}
         </ol>

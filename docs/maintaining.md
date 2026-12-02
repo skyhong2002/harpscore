@@ -20,6 +20,7 @@ HarpScore 提供 MuseScore 的自動簡譜與排版外掛，以及 AI agent 可�
 
 - 新章節放進 `docs/` 對應的資料夾（guide、rules、engraving、history），frontmatter 寫 `title`、`order`、`summary`。網站目錄、llms-full.txt 與下載包會自動收錄，不改建置程式。
 - 規則段落以「編號 · 內容」開頭（如 `J08a · ...`）。網站依此建立錨點與規則索引，內文提到的編號會自動連到定義處。編號一經公開就不重用。
+- 網站英譯放進[網站的英文文件目錄](https://github.com/skyhong2002/harpscore/tree/main/site/src/content/docs-en)，沿用章節路徑與規則編號。改動繁中規範時，同步更新對應英譯。
 - 每首展示作品在 `pieces/<id>/` 底下一個資料夾：`piece.json` 描述版本與檔案，`README.md` 說明製作與驗證範圍，`source/` 放來源事件與配器計畫，`build/` 放這首曲子專用的生成腳本，`scores/`、`events/`、`previews/`、`images/` 放成品。單曲腳本不搬進 `tools/`。
 - `tools/` 只放與曲目無關、可隨 skill 安裝後執行的工具；repository 的 scripts 資料夾只放維護用程式（如打包），不隨 skill 發布。
 - 共用版式放 `layouts/`，並在其 `provenance.json` 記錄來源雜湊。

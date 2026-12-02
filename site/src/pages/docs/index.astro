@@ -1,12 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { localize } from '../../lib/i18n';
-import { docCopy } from '../../lib/documentation';
+import { docCopy, localizedChapters } from '../../lib/documentation';
 import { handbook } from '../../lib/site';
 
 const { locale, t, page, doc: chapter } = localize(Astro.currentLocale);
 
 const sections = await handbook();
+const translations = await localizedChapters(locale);
 ---
 <Base title={t('手冊', 'Handbook')} description={t('HarpScore 的完整規則、流程、偏好與決策紀錄。', 'The HarpScore rules, workflow, preferences and decision history.')} current="docs">
   <div class="wrap">
@@ -15,7 +16,6 @@ const sections = await handbook();
       <p class="lead">
         {t('從 MuseScore 自動簡譜到口琴配器。網站與 agent skill 共用同一份規範。', 'From automatic Jianpu in MuseScore to arranging for harmonica. The website and agent skill share the same rules.')}
       </p>
-      {locale === 'en' && <p class="muted">Chapter titles and summaries are in English. The full handbook is available in Traditional Chinese.</p>}
     </header>
 
     <nav class="grid quick-links" aria-label={t('常用文件', 'Frequently used resources')}>
@@ -32,7 +32,7 @@ const sections = await handbook();
         </div>
         <div class="grid">
           {section.docs.map((doc) => {
-            const { title, summary } = docCopy(doc, locale);
+            const { title, summary } = docCopy(doc, translations);
             return <a class="card" href={chapter(doc.id)}>
               <h3>{title}</h3>
               {summary && <p>{summary}</p>}

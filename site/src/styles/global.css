@@ -60,7 +60,7 @@ h3 { font-size: 1.2rem; margin: 2rem 0 0.6rem; }
 }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 3.75rem; }
 .wordmark { display: flex; align-items: center; gap: 0.55rem; font: 700 1.15rem var(--serif); color: var(--ink); text-decoration: none; }
-.wordmark svg { width: 1.6rem; stroke: var(--accent); stroke-width: 1.6; fill: none; }
+.wordmark img { flex: none; width: 1.875rem; height: 1.875rem; }
 .site-header nav { margin-left: auto; display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
 .site-header nav a { color: var(--muted); text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 999px; white-space: nowrap; font-size: 0.95rem; }
 .site-header nav a:hover { color: var(--ink); background: var(--paper-deep); }

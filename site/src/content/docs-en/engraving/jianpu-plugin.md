@@ -1,0 +1,108 @@
+---
+title: Jianpu conversion plugin
+summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and rebuild it after note edits.
+---
+
+# HarpScore Jianpu conversion plugin
+
+`plugins/HarpScore/` provides ensemble setup, Jianpu conversion, and layout tools for existing Jianpu. `jianpu-core.js` implements the conversion rules shared with the tests.
+
+| Plugin | Purpose |
+| --- | --- |
+| HarpScore Ensemble: Harmonica Parts | Choose Chromatic, Chord, Bass or Keep for each part. Applies verified instruments (`harmonica-c16c`, `concertina` reed timbre and `bass-harmonica`) and names (C H. 1, C H. 2, Chord and DB H., D124 and D128). Clears short names so later systems omit labels. For Chord, sets a single rhythmic line without printed clef or key signature, up-stems and filled slashes for quarters and shorter or hollow diamonds for halves and longer (A07a). Places chord symbols under the rhythm and dynamics below the symbols (J10). Preserves pitch, duration and velocity. |
+| HarpScore Jianpu: Convert / Rebuild | Creates the overlay for harmonica staves. Rerunning removes the old overlay first. Piano and other parts stay in staff notation (J19). |
+| HarpScore Jianpu: Balance Measure Widths | Applies the same measure-width allocation to existing Jianpu while keeping notation and system breaks. Supports all-Jianpu and mixed scores. |
+| HarpScore Jianpu: Clear Slurs and Ties | Applies standard curve clearance to existing Jianpu. Checks ties, slurs and system continuations segment by segment. |
+| HarpScore Jianpu: Refine Vertical Spacing | Applies curve clearance and adds clearance around parts with vertically stacked pitches. |
+| HarpScore Jianpu: Tighten Chord Accidentals | Tightens ♯ and ♭ spacing against their root or slash-bass letters in existing Jianpu. |
+| HarpScore Jianpu: Separate Octave Dots | Uses rendered glyphs to separate digits, underlines and octave dots. Centers stacked digits, dots, staccato and accents on a common line and adds needed vertical clearance. |
+
+## Installation and use
+
+The website’s MuseScore plugin download contains a `harpscore` folder. Copy it to the plugins folder shown in MuseScore preferences. Restart MuseScore and enable it in Manage Plugins.
+
+From a checkout, copy the entire `plugins/HarpScore` folder into your MuseScore user plugins folder, renaming it `harpscore`. See Preferences › Folders › Plugins, typically `Documents/MuseScore4/Plugins/harpscore`. MuseScore 4.7 plugin discovery does not follow symbolic links. macOS protects Documents, and a permission dialog can block unattended batches. Configure MuseScore to use a folder outside Documents if needed. Alternatively, install to the folder in MuseScore settings or `HARPSCORE_PLUGIN_ROOT` with:
+
+```sh
+python3 tools/harpscore_jianpu.py install
+```
+
+After enabling it in Plugins › Manage Plugins:
+
+1. Keep the staff edition as the source and save a separate copy for Jianpu.
+2. If the instruments are not harmonicas yet, run Ensemble and assign roles.
+3. Run Jianpu. Rerun it after pitch or rhythm edits to rebuild the overlay.
+4. Follow the [engraving diagnostics workflow](engraving-diagnostics.md). Inspect actual rendering in the normal window, save and reopen.
+
+For batches or agents, run the same plugin in MuseScore without a window:
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
+python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
+```
+
+`convert` installs the plugin and runs `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`. It hides native rest dots unavailable to the plugin API, emits a report and runs `verify`. It stages the result in a temporary file and asks MuseScore to open it with `--score-meta`. The command replaces the destination only if the plugin succeeds, MuseScore can open the file and verification passes. On failure the temporary file remains for inspection and the previous edition remains in place. The open check catches structural damage such as a line anchored at a rounded tuplet position, even if playback data matches.
+
+`verify` compares parts using actual timing, including offsets and tuplet ratios. It checks pitch, spelling, duration, muting, techniques, grace notes, tie endpoints, dynamics, tempo, ottavas, hairpins, keys, meters and repeats. Overlay text, underlines, anchor rests, visibility, color and position are display properties outside this comparison. MuseScore reads dynamic velocity 0 as the default for its mark, and `verify` uses the same interpretation. The plugin changes display while preserving playback data.
+
+## Role detection
+
+Names take precedence over instrument IDs. Chord in the name selects Chord. `bass-harmonica*`, DB H., D. Bass, Double Bass and BASS select Bass. Other harmonica parts select Chromatic, including harmonica or melodica sounds and names such as C H. 1, Chromatic H. I, Chromonica II, CHR. 3, 1st., Part I and TREMOLO. Piano, glass harmonica and other parts remain in staff notation. Hidden parts such as Chord Playback are skipped.
+
+The score metaTags `jianpuChromaticUnpointedC` and `jianpuBassUnpointedC` set the octave for an undotted 1, such as C5, C3 or C4. With no setting, use C5 and C3 and write them to the result (J01).
+
+## Conversion behavior
+
+- Fixed-C digits use sounding pitches, computed from `Note.pitch` plus the ottava offset from `Staff.pitchOffset` (J01 and J01a). Ottavas retain playback and are hidden (J20).
+- Reset accidentals by bar and octave and omit repeated accidentals on rewritten tied digits (J02, J07a). Shrink and stack non-octave double stops (J16). Three or more pitches on one harmonica use 0.6× type and tighter spacing, centered on the single-note line with clearance from the part above. Place the upper digit’s low dots and the lower digit’s high dots within the stack. Open the gap for multiple dots. Put the lowest digit’s lower dots below the lowest underline (J08b).
+- Convert all voices on each Jianpu staff (J16a). Combine matching rhythms as stacks or ⑧. Use separate rows and underlines for different rhythms. Replace staff-only meter glyphs, such as 5/4+4/4, with equivalent text.
+- Show octave double stops with the lower digit and a dashed ⑧ span with an end hook. Continue across bars and rests until a single note. Hide the upper note’s ties (J20). Measure and keep the span and ⑧ above accents, small x staccatos and upper dots. Check each continuing segment against the digits on its system.
+- Break underlines by beat (half notes in 2/2, dotted quarters in 6/8 and quarters otherwise) under J04 and J18. Use one sustain dash per beat and put augmentation dots where the original value ends, accounting for tuplet timing (J06, J07 and J23). For continuations use digits, dashes or dots per J07a.
+- Set grace notes as small digits above and left of the principal note, with their own accidentals and dots (J01a).
+- In a bar containing a fermata, retain the original sounding positions throughout. Place marks without existing anchors by beat interpolation to avoid a hidden rest ending a hold early. Preserve already fixed native note positions on rebuild to keep MuseScore trill playback.
+- After layout, align underline ends with the first and last digit glyph edges in the group. This keeps dense groups inside their barlines (J05).
+- Place hairpins below the owning part’s lowest content in the span. Put trills above digits, stacks, marks, curves and ⑧. Raise ties above the highest stacked digit (J21 and J32).
+- After layout, measure tie and slur endpoints and full spans individually. Raise curves that crowd digits, accidentals, dots or accents. Move colliding ⑧ lines or time signatures as needed. Add interpart space if a curve encroaches on the previous Jianpu part (J21).
+- Add room around stacked pitches based on actual clearance from neighboring part marks. Repeated passes reuse existing adequate clearance (J13c).
+- Use MuseScore’s narrow-sidebearing FreeSans ♯ and ♭ for chord symbols. Keep letters, numbers and chord qualities in Avenir Next (J10b).
+- Center octave dots on visible glyphs and clear digits and underlines. Increase room only around dots within stacks before placing nearby dynamics, accents and curves (J08b).
+- Write small x staccato above the digit in Avenir Next 8 pt. Keep hidden native dots for playback. Show only the accent where both are present (J08c). Align the marks with the digit’s visible center and stack them above digits, dots and accidentals with the small x closest to the digit (J08a).
+- Widen dense figures such as thirty-seconds, sixty-fourths and septuplets. Measure visible glyphs at shared positions across the system and allocate space from sparser bars to denser ones, checking line breaks (J03a). Include native noteheads, accidentals, rests and chord symbols in mixed editions. After rebuilding the overlay, measure spaces between adjacent rhythmic positions and increase leading space before a crowded position (J03). If the system is still too wide, adjust breaks under J12.
+- Write chord x/X per J09a. Center symbols below the attack in Avenir Next 9 pt. The baseline is 3.1 staff spaces for quartets and larger and 4.4 for smaller groups. Measure after layout and move down only a symbol that needs room, leaving 0.4 staff spaces below the lowest stacked underline. Hide native symbols while retaining their data (J10). Place triplet brackets above the digits (J23).
+- Clear short names to show part labels only on the first system (J14). The CLI also hides brackets spanning only Jianpu staves, which the plugin API cannot do. Keep the piano brace. Measure and place tempos and rehearsal marks above a bar’s overlay. Move a rehearsal letter to the right of the measure number when it starts a system. If Chord is lowest, allow another 3 staff spaces between systems for symbols. Replace any visible single-line chord staff with the invisible Jianpu staff type.
+- Use invisible single-line staves without stems or clefs. Join barlines across parts, each the length of the system opening line (D133). Remove extra interpart spacing from staff notation. Use the `layouts/summer` defaults of 7.6 for solos and duets and 6.1 for quartets and larger. Turn off vertical spread, which can stretch parts to fill the page when there are few systems. Set the running title (J14 and J15).
+- After layout, put dynamics 0.3 staff spaces below the part’s lowest ink at that position, including digits, lower dots and underlines. Set chord dynamics level with the symbols. Prefer the left unless it would cross the barline or hit text (D130). When clearance is still needed, add only the space required above the next part (J10, J32 and J32a).
+- On first conversion, turn source page breaks into system breaks, then paginate according to density. A rebuild retains the Jianpu edition’s page breaks, staff and system spacing baselines and top and bottom margins, with local clearance adjusted for the new glyphs (J13a and V22).
+
+## Verification
+
+The plugin marks each overlay element `#000001`, which prints black, and removes only marked elements on rebuild. When a mark has no attack to anchor to in its part, first reuse another part’s position at that beat. If unavailable, add a marked hidden rest to an unused voice. Skip that rest if all voices have user content, the measure has irregular length such as a pickup, or the duration cannot accommodate the anchor. Attach to the preceding position in the same measure and offset it horizontally in proportion to time after layout. These events are reported as `floated`.
+
+The plugin compares the actual length of every measure before and after. If any changes, it rolls back the batch and reports an error. Underlines and ⑧ lines are corrected against actual digits at the same positions after layout. MuseScore may recalculate or reverse API offsets during layout. `lineResidual` reports the greatest residual in staff spaces.
+
+The plugin writes `last-run.json` in its folder, including counts of created and removed elements and ⑧ lines per part, warnings, errors, octave settings and measure lengths. The CLI includes the `verify` result. Discrepancies between original file lengths and the same file as read by MuseScore appear under `notes` as input inconsistencies.
+
+### Comparison with existing works (2026-11-30)
+
+Compared 20 works with manually engraved Jianpu editions, totaling 16,291 part-measures. Plugin conversion from staff notation took 1–10 seconds per work. Playback data matched for all 20. Part-measures with overlay differences fell from 10,205 to 5,029, including two staff editions corrected under D125. Remaining differences mainly reflected variations among the handmade editions: text triplets, inconsistent underline grouping and sustain notation, and per-note X choices. The comparison checked rhythmic positions of digits, 0, x/X, dashes, augmentation dots, octave dots, accidentals and underlines per staff and bar.
+
+### Page-by-page verification
+
+On 2026-12-02, MuseScore Studio 4.7.7 reopened 194 pages across 23 works refined with HarpScore Jianpu 0.2.25. The check measured rendered digits, small x staccatos, octave dots and underline boundaries on every page and visually sampled representative locations at high magnification.
+
+- 29 pages contained 1,659 small x marks. All 194 pages contained octave dots, totaling 36,535. Both matched digits at the same onset with a maximum horizontal center offset below 0.004 staff spaces.
+- Within the measurements, small x marks cleared digits and octave dots, and octave dots cleared digits and underlines.
+- MuseScore MIDI exports were byte-identical before and after this repair for all 23 works.
+
+The [page measurement record (CSV)](jianpu-page-audit.csv) lists the per-page symbol counts, horizontal offsets and collision checks by work ID.
+
+These results apply to the named versions and scores. Check actual renders in new pieces under V04a and V22. Inspect dense chords, tuplets and system continuations separately.
+
+## Known limitations
+
+- The MuseScore 4.7 plugin API cannot access a native rest’s augmentation dot. In the normal window, stray dots can appear next to dotted rests. Use `convert` or hide those dots manually (J22).
+- If voice 3 or 4 differs rhythmically from voice 2, the plugin converts only voices 1 and 2 and warns. Triplets use native brackets and numerals.
+- In dense passages, chord dynamics may collide on both sides of a symbol. Manually inspect them under J10. Symbols may also collide when harmony changes on every tuplet division. The GUI plugin cannot hide Jianpu-only brackets. Use `convert` or hide them manually.
+- Ensemble does not add the double bass 8-below clef or the upper octave timbre layer. Set them separately under A08a and A08b.
+- MuseScore 4.7 logs `Segment::add() unknown TextLine` when creating a TextLine. The lines still save and reopen. MuseScore 5 changes offset computation. Rebuild after upgrading.
+- Tested in local MuseScore Studio 4.7.7 on the 20 works above, the repository duet and quartet examples and synthetic cases for 6/8, 2/4 triplets, 8va, dotted sixteenths, stacked chords and the low bass register. Verify representative passages of new works under [Layout tryout](../guide/tryout.md).

@@ -74,3 +74,41 @@ test('both homes expose the starter prompt and direct MuseScore templates', { sk
     }
   }
 });
+
+test('each English chapter preserves the original heading structure and rule anchors', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
+  const docsDir = new URL('../../docs/', import.meta.url).pathname;
+  const englishDir = new URL('../src/content/docs-en/', import.meta.url).pathname;
+  const chapters = (dir) => readdirSync(dir, { recursive: true }).filter(name => name.endsWith('.md')).sort();
+  const headings = (markdown) => [...markdown.matchAll(/^(#{1,6}) /gm)].map(match => match[1]);
+  const ids = (markdown) => [...markdown.matchAll(/^(?:- )?([A-Z]\d{2,3}[a-z]?) · /gm)].map(match => match[1]);
+  const originals = chapters(docsDir);
+  assert.deepEqual(chapters(englishDir), originals);
+  for (const name of originals) {
+    const zh = readFileSync(join(docsDir, name), 'utf8');
+    const en = readFileSync(join(englishDir, name), 'utf8');
+    assert.deepEqual(headings(en), headings(zh), name);
+    assert.deepEqual(ids(en), ids(zh), name);
+    const path = join('docs', name.slice(0, -3), 'index.html');
+    for (const [relative, lang] of [[path, 'zh-Hant'], [join('en', path), 'en']]) {
+      const html = readFileSync(join(DIST, relative), 'utf8');
+      assert.ok(html.includes(`class="prose" lang="${lang}"`), relative);
+      for (const id of ids(zh)) assert.ok(html.includes(`id="${id}"`), `${relative}#${id}`);
+    }
+  }
+});
+
+test('both headers use the site mark and English rule search indexes translated words', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
+  for (const prefix of ['', 'en']) {
+    const html = readFileSync(join(DIST, prefix, 'index.html'), 'utf8');
+    assert.match(html, /class="wordmark"[^>]*>\s*<img src="\/harpscore\/favicon\.svg"/);
+  }
+  const rules = readFileSync(join(DIST, 'en/rules/index.html'), 'utf8');
+  assert.match(rules, /data-search="j08b[^"]*octave dots/);
+  assert.match(rules, /href="\/harpscore\/en\/docs\/rules\/source-verification\/#S01"/);
+  assert.match(rules, /href="\/harpscore\/en\/docs\/engraving\/readable-staff-notation\/#N01"/);
+  const jianpu = readFileSync(join(DIST, 'en/docs/rules/jianpu/index.html'), 'utf8');
+  assert.match(jianpu, /href="\/harpscore\/en\/docs\/engraving\/jianpu-plugin\/"/);
+  assert.match(jianpu, /href="\/harpscore\/en\/docs\/rules\/verification\/#V21a"/);
+  const guide = readFileSync(join(DIST, 'en/docs/engraving/jianpu-plugin/index.html'), 'utf8');
+  assert.match(guide, /id="page-by-page-verification"/);
+});

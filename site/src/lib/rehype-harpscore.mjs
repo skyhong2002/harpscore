@@ -3,8 +3,8 @@
 // - mentions such as V17 or J23–J24 link to their definition,
 // - relative links to repository files resolve to site routes or raw files,
 // - the leading h1 is dropped because pages render the title themselves.
-import { dirname, relative, resolve, sep } from 'node:path';
-import { DOCS, ROOT, RULE_ID, docId } from './rules.mjs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { DOCS, ENGLISH_DOCS, ROOT, RULE_DEFINITION, RULE_ID, docId } from './rules.mjs';
 
 const SKIP = new Set(['a', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
@@ -17,10 +17,13 @@ export function docRoute(base, id) {
 
 export default function rehypeHarpScore({ base, rules }) {
   return (tree, file) => {
-    const source = file.path ?? file.history?.[0];
+    const path = file.path ?? file.history?.[0];
+    const english = path?.startsWith(ENGLISH_DOCS + sep);
+    const source = english ? join(DOCS, relative(ENGLISH_DOCS, path)) : path;
+    const pageBase = english ? `${base}/en` : base;
     const current = source?.startsWith(DOCS) ? docId(source) : undefined;
 
-    const ruleHref = (id) => (rules[id] === current ? `#${id}` : `${docRoute(base, rules[id])}#${id}`);
+    const ruleHref = (id) => (rules[id] === current ? `#${id}` : `${docRoute(pageBase, rules[id])}#${id}`);
 
     function resolveLink(href) {
       if (!source || /^([a-z]+:|#|\/)/i.test(href)) return href;
@@ -29,10 +32,10 @@ export default function rehypeHarpScore({ base, rules }) {
       const repoPath = relative(ROOT, target).split(sep).join('/');
       if (repoPath.startsWith('..')) return href;
       if (target.startsWith(DOCS + sep) && target.endsWith('.md')) {
-        return docRoute(base, docId(target)) + (hash ? `#${hash}` : '');
+        return docRoute(pageBase, docId(target)) + (hash ? `#${hash}` : '');
       }
       const piece = repoPath.match(/^pieces\/([^/]+)\/README\.md$/);
-      if (piece) return `${base}/pieces/${piece[1]}/${hash ? `#${hash}` : ''}`;
+      if (piece) return `${pageBase}/pieces/${piece[1]}/${hash ? `#${hash}` : ''}`;
       // Other repository files are published verbatim at the same path.
       return `${base}/${repoPath}${hash ? `#${hash}` : ''}`;
     }
@@ -42,14 +45,14 @@ export default function rehypeHarpScore({ base, rules }) {
       const holder = node.tagName === 'li' && node.children[0]?.tagName === 'p' ? node.children[0] : node;
       const first = holder.children[0];
       if (first?.type !== 'text') return false;
-      const match = first.value.match(/^([GWAJVD]\d{2,3}[a-z]?) · /);
+      const match = first.value.match(RULE_DEFINITION);
       if (!match || !rules[match[1]]) return false;
       const id = match[1];
       node.properties.id = id;
       node.properties.className = [...(node.properties.className ?? []), 'rule'];
-      first.value = first.value.slice(match[0].length);
+      first.value = first.value.slice(match[1].length + 3);
       holder.children.unshift(
-        element('a', { className: ['rule-id'], href: `#${id}`, ariaLabel: `規則 ${id} 的連結` }, [text(id)]),
+        element('a', { className: ['rule-id'], href: `#${id}`, ariaLabel: english ? `Link to rule ${id}` : `規則 ${id} 的連結` }, [text(id)]),
         text(' '),
       );
       return true;

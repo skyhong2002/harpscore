@@ -1,8 +1,8 @@
 ---
-import { render } from 'astro:content';
+import { getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { localize } from '../../lib/i18n';
-import { docCopy } from '../../lib/documentation';
+import { docCopy, localizedChapters } from '../../lib/documentation';
 import { REPO, handbook, sectionOf, SECTIONS, type Doc } from '../../lib/site';
 
 interface Props { doc: Doc }
@@ -10,7 +10,19 @@ interface Props { doc: Doc }
 const { locale, t, doc: chapter } = localize(Astro.currentLocale);
 
 const { doc } = Astro.props;
-const { Content, headings } = await render(doc);
+const translations = await localizedChapters(locale);
+const translation = translations.get(doc.id) ?? await getEntry('docsEn', doc.id);
+if (!translation) throw new Error(`Missing English translation for ${doc.id}`);
+const english = locale === 'en';
+const [{ Content, headings }, { headings: alternateHeadings }] = await Promise.all([
+  render(english ? translation : doc),
+  render(english ? doc : translation),
+]);
+const headingAlternates = Object.fromEntries(headings.map(({ slug }, index) => [
+  encodeURI(slug),
+  alternateHeadings[index]?.slug,
+]));
+const source = english ? 'site/src/content/docs-en' : 'docs';
 const sections = await handbook();
 const flat = sections.flatMap((section) => section.docs);
 const index = flat.findIndex((entry) => entry.id === doc.id);
@@ -18,17 +30,17 @@ const previous = flat[index - 1];
 const next = flat[index + 1];
 const section = SECTIONS.find((s) => s.id === sectionOf(doc));
 const toc = headings.filter((h) => h.depth === 2);
-const { title, summary } = docCopy(doc, locale);
+const { title, summary } = docCopy(doc, translations);
 ---
 <Base title={title} description={summary} current="docs">
-  <div class="wrap doc-layout">
+  <div class="wrap doc-layout" data-heading-alternates={JSON.stringify(headingAlternates)}>
     <aside class="doc-nav" aria-label={t('手冊章節', 'Handbook chapters')}>
       {sections.map((s) => (
         <section>
           <h2>{t(s.label, s.labelEn)}</h2>
           <ul>
             {s.docs.map((entry) => (
-              <li><a href={chapter(entry.id)} aria-current={entry.id === doc.id ? 'page' : undefined}>{docCopy(entry, locale).title}</a></li>
+              <li><a href={chapter(entry.id)} aria-current={entry.id === doc.id ? 'page' : undefined}>{docCopy(entry, translations).title}</a></li>
             ))}
           </ul>
         </section>
@@ -41,17 +53,16 @@ const { title, summary } = docCopy(doc, locale);
         <h1>{title}</h1>
         {summary && <p class="lead">{summary}</p>}
       </header>
-      {locale === 'en' && <p class="language-note muted">The full chapter below is in Traditional Chinese.</p>}
-      <div class="prose" lang="zh-Hant">
+      <div class="prose" lang={locale}>
         <Content />
       </div>
       <footer class="doc-foot">
         <nav class="pager" aria-label={t('上一章與下一章', 'Previous and next chapters')}>
-          {previous ? <a href={chapter(previous.id)}><small>{t('上一章', 'Previous chapter')}</small>{docCopy(previous, locale).title}</a> : <span />}
-          {next && <a class="next" href={chapter(next.id)}><small>{t('下一章', 'Next chapter')}</small>{docCopy(next, locale).title}</a>}
+          {previous ? <a href={chapter(previous.id)}><small>{t('上一章', 'Previous chapter')}</small>{docCopy(previous, translations).title}</a> : <span />}
+          {next && <a class="next" href={chapter(next.id)}><small>{t('下一章', 'Next chapter')}</small>{docCopy(next, translations).title}</a>}
         </nav>
         <p class="muted">
-          {t('原始檔', 'Source file')} <a href={`${REPO}/blob/main/docs/${doc.id}.md`}><code>docs/{doc.id}.md</code></a>
+          {t('原始檔', 'Source file')} <a href={`${REPO}/blob/main/${source}/${doc.id}.md`}><code>{source}/{doc.id}.md</code></a>
         </p>
       </footer>
     </article>
@@ -59,7 +70,7 @@ const { title, summary } = docCopy(doc, locale);
     {toc.length > 1 && (
       <aside class="toc" aria-label={t('本章段落', 'Sections in this chapter')}>
         <p class="eyebrow">{t('本章', 'On this page')}</p>
-        <ul lang="zh-Hant">{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+        <ul lang={locale}>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
       </aside>
     )}
   </div>
@@ -81,7 +92,6 @@ const { title, summary } = docCopy(doc, locale);
   .doc-nav a:hover, .toc a:hover { color: var(--ink); }
   .doc-nav a[aria-current='page'] { color: var(--accent-ink); border-left-color: var(--accent); font-weight: 600; }
   .toc { border-left: 1px solid var(--line); padding-left: 0.4rem; }
-  .language-note { font-size: .9rem; border-left: 3px solid var(--mark); padding-left: .8rem; }
   .doc-head { margin-bottom: 2rem; }
   .doc-foot { margin-top: 4rem; border-top: 1px solid var(--line); padding-top: 1.5rem; max-width: 46rem; }
   .pager { display: flex; justify-content: space-between; gap: 1rem; }
