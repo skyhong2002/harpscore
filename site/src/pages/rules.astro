@@ -2,9 +2,13 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { rules } from '../lib/rules.mjs';
-import { docHref, handbook } from '../lib/site';
+import { localize } from '../lib/i18n';
+import { docCopy } from '../lib/documentation';
+import { handbook } from '../lib/site';
 
-const titles = Object.fromEntries((await getCollection('docs')).map((doc) => [doc.id, doc.data.title]));
+const { locale, t, doc: chapter } = localize(Astro.currentLocale);
+
+const titles = Object.fromEntries((await getCollection('docs')).map((doc) => [doc.id, docCopy(doc, locale).title]));
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const inline = (s: string) =>
   escape(s)
@@ -18,32 +22,33 @@ const byDoc = Object.groupBy(rules(), (rule) => rule.doc);
 const groups = order.filter((doc) => byDoc[doc]).map((doc) => [doc, byDoc[doc]] as const);
 const total = rules().length;
 ---
-<Base title="規則索引" description="依編號或關鍵字查找 HarpScore 的所有規則與決策。" current="rules">
+<Base title={t('規則索引', 'Rule index')} description={t('依編號或關鍵字查找 HarpScore 的所有規則與決策。', 'Find HarpScore rules and decisions by ID or keyword.')} current="rules">
   <div class="wrap">
     <header class="page-head">
-      <h1>規則索引</h1>
-      <p class="lead">查找 {total} 條規則與決策，輸入規則編號或關鍵字即可篩選。</p>
+      <h1>{t('規則索引', 'Rule index')}</h1>
+      <p class="lead">{t(`查找 ${total} 條規則與決策，輸入規則編號或關鍵字即可篩選。`, `Browse ${total} rules and decisions. Search by rule ID, chapter title or keyword.`)}</p>
+      {locale === 'en' && <p class="muted">The rules are shown in their original Traditional Chinese.</p>}
       <label class="filter">
-        <span class="visually-hidden">篩選規則</span>
-        <input id="filter" type="search" placeholder="J08a、Bass、減時線…" autocomplete="off" />
+        <span class="visually-hidden">{t('篩選規則', 'Filter rules')}</span>
+        <input id="filter" type="search" placeholder={t('J08a、Bass、減時線…', 'J08a, Bass, Jianpu…')} autocomplete="off" />
         <output id="count" for="filter" aria-live="polite"></output>
       </label>
     </header>
 
     {groups.map(([doc, items]) => (
       <section class="group" data-group>
-        <h2><a href={docHref(doc)}>{titles[doc] ?? doc}</a></h2>
+        <h2><a href={chapter(doc)}>{titles[doc] ?? doc}</a></h2>
         <ol>
           {items!.map((rule) => (
-            <li data-rule data-search={`${rule.id} ${rule.text}`.toLocaleLowerCase()}>
-              <a class="id" href={`${docHref(doc)}#${rule.id}`}>{rule.id}</a>
-              <p set:html={inline(rule.text)} />
+            <li data-rule data-search={`${rule.id} ${titles[doc] ?? doc} ${rule.text}`.toLocaleLowerCase()}>
+              <a class="id" href={`${chapter(doc)}#${rule.id}`}>{rule.id}</a>
+              <p lang="zh-Hant" set:html={inline(rule.text)} />
             </li>
           ))}
         </ol>
       </section>
     ))}
-    <p id="empty" class="muted" hidden>沒有符合的規則。</p>
+    <p id="empty" class="muted" hidden>{t('沒有符合的規則。', 'No matching rules.')}</p>
   </div>
 </Base>
 
@@ -63,7 +68,9 @@ const total = rules().length;
       if (match) shown++;
     }
     for (const group of groups) group.hidden = !group.querySelector('[data-rule]:not([hidden])');
-    count.textContent = terms.length ? `${shown} 條符合` : '';
+    count.textContent = !terms.length ? '' : document.documentElement.lang === 'en'
+      ? `${shown} ${shown === 1 ? 'match' : 'matches'}`
+      : `${shown} 條符合`;
     empty.hidden = shown > 0;
     const url = new URL(location.href);
     terms.length ? url.searchParams.set('q', input.value.trim()) : url.searchParams.delete('q');

@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import { pieces } from '../../lib/site';
+import Chapter from '../../views/docs/Chapter.astro';
+import Score from '../../views/pieces/Score.astro';
+import NotFound from '../404.astro';
+import Brief from '../brief.astro';
+import Docs from '../docs/index.astro';
+import Downloads from '../download.astro';
+import Jianpu from '../jianpu.astro';
+import Scores from '../pieces/index.astro';
+import Rules from '../rules.astro';
+
+export async function getStaticPaths() {
+  return [
+    ...['404', 'brief', 'docs', 'download', 'jianpu', 'pieces', 'rules'].map(
+      (route) => ({ params: { route }, props: { kind: 'static' as const } }),
+    ),
+    ...(await getCollection('docs')).map(
+      (doc) => ({ params: { route: `docs/${doc.id}` }, props: { kind: 'chapter' as const, doc } }),
+    ),
+    ...pieces().map(
+      (piece) => ({ params: { route: `pieces/${piece.id}` }, props: { kind: 'score' as const, piece } }),
+    ),
+  ];
+}
+
+const staticPages = { '404': NotFound, brief: Brief, docs: Docs, download: Downloads, jianpu: Jianpu, pieces: Scores, rules: Rules };
+const View = staticPages[Astro.params.route as keyof typeof staticPages];
+const props = Astro.props;
+if (Astro.params.route === '404') Astro.response.status = 404;
+---
+{props.kind === 'chapter' ? <Chapter doc={props.doc} /> : props.kind === 'score' ? <Score piece={props.piece} /> : <View />}

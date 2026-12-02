@@ -1,19 +1,26 @@
 ---
 import templates from '../../../layouts/ensemble-templates.json';
+import { localize } from '../lib/i18n';
 import { url } from '../lib/site';
 
 interface Props { includePlugin?: boolean }
 const { includePlugin = false } = Astro.props;
+const { t, page } = localize(Astro.currentLocale);
+const english = {
+  duet: ['Harmonica duet', 'Two chromatic harmonicas'],
+  quartet: ['Harmonica quartet', 'Two chromatics, double bass and chord harmonicas'],
+  quintet: ['Harmonica quintet', 'Three chromatics, double bass and chord harmonicas'],
+} as const;
 ---
 <section class="template-section" id="templates" aria-labelledby="template-title">
-  <h2 id="template-title">{includePlugin ? '外掛與口琴重奏模板' : '口琴重奏模板'}</h2>
-  <p>下載 .mscz 後可直接用 MuseScore Studio 開啟。各模板已配好聲部，另存後即可開始輸入音符。</p>
+  <h2 id="template-title">{includePlugin ? t('外掛與口琴重奏模板', 'Plugin and ensemble templates') : t('口琴重奏模板', 'Harmonica ensemble templates')}</h2>
+  <p>{t('下載 .mscz 後可直接用 MuseScore Studio 開啟。各模板已配好聲部，另存後即可開始輸入音符。', 'Open an .mscz file in MuseScore Studio. Each template has the parts set up. Save a copy and start entering notes.')}</p>
   {includePlugin && (
     <div class="plugin-download">
-      <strong>HarpScore MuseScore 外掛</strong>
+      <strong>{t('HarpScore MuseScore 外掛', 'HarpScore plugin for MuseScore')}</strong>
       <div class="actions">
-        <a href={url('downloads/harpscore-musescore-plugin.zip')} download>下載 ZIP</a>
-        <a href={url('download/')}>安裝說明</a>
+        <a href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載 ZIP', 'Download ZIP')}</a>
+        <a href={page('download/')}>{t('安裝說明', 'Installation guide')}</a>
       </div>
     </div>
   )}
@@ -21,14 +28,14 @@ const { includePlugin = false } = Astro.props;
     {templates.map(({ id, title, parts }) => (
       <li>
         <a href={url(`downloads/templates/harpscore-${id}.mscz`)} download>
-          <strong>{title}</strong>
+          <strong>{t(title, english[id as keyof typeof english][0])}</strong>
           <span class="format">.mscz ↓</span>
-          <span class="parts">{parts}</span>
+          <span class="parts">{t(parts, english[id as keyof typeof english][1])}</span>
         </a>
       </li>
     ))}
   </ul>
-  {!includePlugin && <p class="template-note">輸入音符後，可用 Ensemble 套用和弦口琴的斜線音頭與朝上音桿，再執行 Jianpu 轉成簡譜。</p>}
+  {!includePlugin && <p class="template-note">{t('輸入音符後，可用 Ensemble 套用和弦口琴的斜線音頭與朝上音桿，再執行 Jianpu 轉成簡譜。', 'After entering notes, run Ensemble to apply slash noteheads and up-stems to the chord harmonica. Then run Jianpu to convert the score.')}</p>}
 </section>
 
 <style>

@@ -1,46 +1,66 @@
 ---
 import '../styles/global.css';
+import { localize, locales, pageUrl, siteRoute } from '../lib/i18n';
 import { REPO, VERSION, url } from '../lib/site';
 
 interface Props {
   title?: string;
   description?: string;
   current?: 'docs' | 'rules' | 'pieces' | 'brief' | 'download' | 'jianpu';
+  notFound?: boolean;
 }
 
-const { title, description = '把口琴五線譜轉成固定 C 簡譜的 MuseScore 外掛。自動排版、同小節譜面對照、可編輯譜與 HarpScore 編曲 skill。', current } = Astro.props;
-const fullTitle = title ? `${title} · HarpScore` : 'HarpScore · MuseScore 口琴簡譜自動排版';
+const { locale, t, page, doc } = localize(Astro.currentLocale);
+const { title, current, notFound = false, description = t(
+  '把口琴五線譜轉成固定 C 簡譜的 MuseScore 外掛。自動排版、同小節譜面對照、可編輯譜與 HarpScore 編曲 skill。',
+  'A MuseScore plugin for fixed-C harmonica Jianpu with automatic engraving, side-by-side score comparison, editable scores and an arranging skill.',
+) } = Astro.props;
+const fullTitle = title ? `${title} · HarpScore` : t('HarpScore · MuseScore 口琴簡譜自動排版', 'HarpScore · Automatic harmonica Jianpu for MuseScore');
+const route = notFound ? '' : siteRoute(Astro.url.pathname);
+const switchLocale = t('en' as const, 'zh-Hant' as const);
+const absolute = (href: string) => new URL(href, Astro.site ?? Astro.url);
 const nav = [
-  { id: 'jianpu', href: url('jianpu/'), label: '簡譜對照' },
-  { id: 'pieces', href: url('pieces/'), label: '曲目展示' },
-  { id: 'docs', href: url('docs/'), label: '文件' },
-  { id: 'download', href: url('download/'), label: '下載' },
+  { id: 'jianpu', label: t('簡譜對照', 'Compare') },
+  { id: 'pieces', label: t('曲目展示', 'Scores') },
+  { id: 'docs', label: t('文件', 'Docs') },
+  { id: 'download', label: t('下載', 'Downloads') },
 ];
 ---
 <!doctype html>
-<html lang="zh-Hant">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="generator" content={`HarpScore ${VERSION}`} />
     <title>{fullTitle}</title>
+    {!notFound && (
+      <>
+        <link rel="canonical" href={absolute(page(route))} />
+        {locales.map((lang) => <link rel="alternate" hreflang={lang} href={absolute(pageUrl(lang, route))} />)}
+        <link rel="alternate" hreflang="x-default" href={absolute(pageUrl('zh-Hant', route))} />
+      </>
+    )}
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
     <link rel="alternate" type="text/plain" href={url('llms.txt')} title="llms.txt" />
   </head>
   <body>
-    <a class="skip" href="#main">跳到主要內容</a>
+    <a class="skip" href="#main">{t('跳到主要內容', 'Skip to main content')}</a>
     <header class="site-header">
       <div class="wrap header-inner">
-        <a class="wordmark" href={url()} aria-label="HarpScore 首頁">
+        <a class="wordmark" href={page()} aria-label={t('HarpScore 首頁', 'HarpScore home')}>
           <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 4h26M1 10h26M1 16h26" /></svg>
           HarpScore
         </a>
-        <nav aria-label="主要導覽">
+        <nav aria-label={t('主要導覽', 'Main navigation')}>
           {nav.map((item) => (
-            <a href={item.href} aria-current={item.id === current ? 'page' : undefined}>{item.label}</a>
+            <a href={page(`${item.id}/`)} aria-current={item.id === current ? 'page' : undefined}>{item.label}</a>
           ))}
         </nav>
+        <a class="language-switch" href={pageUrl(switchLocale, route)} lang={switchLocale} hreflang={switchLocale}
+          data-language-switch={!notFound || undefined}>
+          {t('English', '繁體中文')}
+        </a>
       </div>
     </header>
     <main id="main">
@@ -50,17 +70,31 @@ const nav = [
       <div class="wrap footer-inner">
         <div>
           <strong>HarpScore <small>v{VERSION}</small></strong>
-          <p>口琴編曲、簡譜排版與驗證。程式和原創文件採 MIT。另見<a href={url('images/jianpu/NOTICE.md')}>首頁譜例來源</a>、<a href={url('images/summer/NOTICE.md')}>範例來源</a>與<a href={url('images/arrangements/NOTICE.md')}>作品預覽授權</a>。</p>
+          {locale === 'zh-Hant' ? (
+            <p>口琴編曲、簡譜排版與驗證。程式和原創文件採 MIT。另見<a href={url('images/jianpu/NOTICE.md')}>首頁譜例來源</a>、<a href={url('images/summer/NOTICE.md')}>範例來源</a>與<a href={url('images/arrangements/NOTICE.md')}>作品預覽授權</a>。</p>
+          ) : (
+            <p>Harmonica arranging, Jianpu engraving and verification. Code and original documentation are MIT-licensed. See the <a href={url('images/jianpu/NOTICE.md')}>homepage score credits</a>, <a href={url('images/summer/NOTICE.md')}>example credits</a> and <a href={url('images/arrangements/NOTICE.md')}>score preview rights</a>.</p>
+          )}
         </div>
         <ul>
-          <li><a href={url('download/')}>外掛與 skill</a></li>
-          <li><a href={url('rules/')}>規則索引</a></li>
-          <li><a href={url('brief/')}>需求產生器</a></li>
+          <li><a href={page('download/')}>{t('外掛與 skill', 'Plugin and skill')}</a></li>
+          <li><a href={page('rules/')}>{t('規則索引', 'Rule index')}</a></li>
+          <li><a href={page('brief/')}>{t('需求產生器', 'Brief builder')}</a></li>
           <li><a href={REPO}>GitHub</a></li>
-          <li><a href={url('docs/maintaining/')}>維護與發布</a></li>
-          <li><a href={`${REPO}/blob/main/CONTRIBUTING.md`}>參與貢獻</a></li>
+          <li><a href={doc('maintaining')}>{t('維護與發布', 'Maintenance and releases')}</a></li>
+          <li><a href={`${REPO}/blob/main/CONTRIBUTING.md`}>{t('參與貢獻', 'Contribute')}</a></li>
         </ul>
       </div>
     </footer>
   </body>
 </html>
+
+<script>
+  const languageSwitch = document.querySelector<HTMLAnchorElement>('[data-language-switch]');
+  languageSwitch?.addEventListener('click', () => {
+    const target = new URL(languageSwitch.href);
+    target.search = location.search;
+    target.hash = location.hash;
+    languageSwitch.href = target.href;
+  });
+</script>

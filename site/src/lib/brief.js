@@ -14,17 +14,36 @@ export const LEVELS = {
   advanced: '進階',
 };
 
+const ENSEMBLES_EN = {
+  solo: 'Solo',
+  duet: 'Duet',
+  quartet: 'Quartet (two chromatics, double bass and chord)',
+  quintet: 'Quintet (three chromatics, double bass and chord)',
+};
+
+const LEVELS_EN = {
+  'beginner-2-months': 'Beginner (about two months)',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+};
+
+export function briefOptions(locale) {
+  return locale === 'en'
+    ? { ensembles: ENSEMBLES_EN, levels: LEVELS_EN }
+    : { ensembles: ENSEMBLES, levels: LEVELS };
+}
+
 const NOTATIONS = ['staff', 'jianpu'];
 const PIANO_ENSEMBLES = ['solo', 'duet'];
 
-export function makeBrief(input) {
+export function makeBrief(input, locale = 'zh-Hant') {
   const title = String(input.title || '').trim();
   const source = String(input.source || '').trim();
-  if (!title || !source) throw new Error('請填曲名與參考來源。');
-  if (!Object.hasOwn(ENSEMBLES, input.ensemble)) throw new Error('請選擇支援的編制。');
-  if (!Object.hasOwn(LEVELS, input.level)) throw new Error('請選擇演奏程度。');
+  if (!title || !source) throw new Error(locale === 'en' ? 'Enter the piece title and reference source.' : '請填曲名與參考來源。');
+  if (!Object.hasOwn(ENSEMBLES, input.ensemble)) throw new Error(locale === 'en' ? 'Choose a supported ensemble.' : '請選擇支援的編制。');
+  if (!Object.hasOwn(LEVELS, input.level)) throw new Error(locale === 'en' ? 'Choose a playing level.' : '請選擇演奏程度。');
   const notation = [...new Set((input.notation || []).filter((n) => NOTATIONS.includes(n)))];
-  if (!notation.length) throw new Error('至少選一種記譜方式。');
+  if (!notation.length) throw new Error(locale === 'en' ? 'Choose at least one type of notation.' : '至少選一種記譜方式。');
   const piano = !!input.piano && PIANO_ENSEMBLES.includes(input.ensemble);
   return {
     schema_version: '0.1',
@@ -40,7 +59,29 @@ export function makeBrief(input) {
   };
 }
 
-export function prompt(brief, version) {
+export function prompt(brief, version, locale = 'zh-Hant') {
+  if (locale === 'en') {
+    const notation = brief.notation.map((n) => n === 'jianpu' ? 'fixed-C Jianpu' : 'staff notation').join(', ');
+    const editions = brief.editions.includes('with-piano-master')
+      ? 'combined harmonica score and full score with piano' : 'combined harmonica score';
+    const lines = [
+      `Use HarpScore ${version} to arrange the piece. Follow SKILL.md, AGENTS.md and the relevant handbook chapters.`,
+      '',
+      `Piece: ${brief.title}`,
+      `Reference: ${brief.source}`,
+      `Ensemble: ${ENSEMBLES_EN[brief.ensemble]}`,
+      `Playing level: ${LEVELS_EN[brief.level]}`,
+      `Notation: ${notation}`,
+      `Deliver: ${editions}. Omit separate harmonica parts.`,
+      `PDF: ${brief.pdf ? 'Required. Use a verified export workflow.' : 'Review in MuseScore first. Skip PDF export.'}`,
+      '',
+      'Confirm the instrument models and ranges. Keep phrases intact and allocate the melody and accompaniment to suit the players. For Jianpu, use the fixed-C profile and quarter-beat breaks in rhythm underlines. Verify sounding pitch and displayed octaves separately. Check a representative passage before completing the score. For layout-only edits, preserve played pitch, onset, duration and velocity. Report what you checked and what still needs verification.',
+    ];
+    if (brief.notes) lines.push('', `Other requirements: ${brief.notes}`);
+    lines.push('', 'Read the attached agent reference kit for the full rules.');
+    return lines.join('\n');
+  }
+
   const notation = brief.notation.map((n) => (n === 'jianpu' ? '固定 C 簡譜' : '五線譜')).join('、');
   const editions = brief.editions.includes('with-piano-master') ? '口琴合併譜與加鋼琴總譜' : '口琴合併總譜';
   const lines = [

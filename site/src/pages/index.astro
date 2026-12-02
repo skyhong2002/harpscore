@@ -1,29 +1,36 @@
 ---
 import Base from '../layouts/Base.astro';
 import EnsembleTemplates from '../components/EnsembleTemplates.astro';
+import AgentPrompt from '../components/AgentPrompt.astro';
+import { localize } from '../lib/i18n';
 import { url } from '../lib/site';
+
+const { locale, t, page } = localize(Astro.currentLocale);
 ---
 <Base>
   <section class="hero">
     <div class="wrap hero-inner">
       <div>
-        <p class="eyebrow">MuseScore Studio 外掛</p>
-        <h1>把口琴五線譜<br />自動排成<em>簡譜</em>。</h1>
-        <p class="lead">HarpScore 在 MuseScore 將口琴聲部轉成固定 C 簡譜，依譜面內容安排音符與記號的位置。</p>
+        <p class="eyebrow">{t('MuseScore Studio 外掛', 'MuseScore Studio plugin')}</p>
+        {locale === 'zh-Hant'
+          ? <h1>把口琴五線譜<br />自動排成<em>簡譜</em>。</h1>
+          : <h1>Turn harmonica staff notation into <em>Jianpu</em>.</h1>}
+        <p class="lead">{t('HarpScore 在 MuseScore 將口琴聲部轉成固定 C 簡譜，依譜面內容安排音符與記號的位置。', 'HarpScore converts harmonica parts to fixed-C numbered notation in MuseScore and adjusts the spacing to fit the music.')}</p>
         <div class="actions">
-          <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>下載外掛</a>
-          <a class="button quiet" href={url('jianpu/')}>看譜面對照</a>
+          <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛', 'Download plugin')}</a>
+          <a class="button quiet" href={page('jianpu/')}>{t('看譜面對照', 'Compare notation')}</a>
+          <a class="agent-link" href="#agent">{t('給 AI 的 Prompt ↓', 'Prompt for your AI agent ↓')}</a>
         </div>
       </div>
       <figure class="hero-score">
-        <a class="score" href={url('jianpu/')} aria-label="查看 The Entertainer 的簡譜與五線譜對照">
-          <img src={url('images/jianpu/entertainer-numbered-cover.webp')} alt="The Entertainer 口琴四重奏簡譜第一頁" width="1323" height="1870" />
+        <a class="score" href={page('jianpu/')} aria-label={t('查看 The Entertainer 的簡譜與五線譜對照', 'Compare numbered and staff notation for The Entertainer')}>
+          <img src={url('images/jianpu/entertainer-numbered-cover.webp')} alt={t('The Entertainer 口琴四重奏簡譜第一頁', 'The Entertainer for harmonica quartet, first page in Jianpu')} width="1323" height="1870" />
         </a>
-        <figcaption>The Entertainer · 口琴四重奏簡譜 · MuseScore 實際渲染</figcaption>
+        <figcaption>{t('The Entertainer · 口琴四重奏簡譜 · MuseScore 實際渲染', 'The Entertainer · Harmonica quartet in Jianpu · Rendered in MuseScore')}</figcaption>
       </figure>
     </div>
   </section>
-  <div class="wrap"><EnsembleTemplates includePlugin /></div>
+  <div class="wrap"><EnsembleTemplates includePlugin /><AgentPrompt /></div>
 </Base>
 
 <style>
@@ -32,6 +39,7 @@ import { url } from '../lib/site';
   .hero h1 { font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.27; }
   .hero h1 em { font-style: normal; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--mark) 60%, transparent) 62%); }
   .hero .lead { margin-block: 1.15rem 1.6rem; max-width: 24em; }
+  .agent-link { font-size: .9rem; }
   .hero-score { width: min(100%, 25rem); justify-self: center; transform: rotate(1.1deg); }
   .hero-score .score { display: block; }
   @media (max-width: 760px) {

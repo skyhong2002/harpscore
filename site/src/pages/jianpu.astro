@@ -1,37 +1,39 @@
 ---
 import Base from '../layouts/Base.astro';
 import JianpuComparison from '../components/JianpuComparison.astro';
-import { docHref, url } from '../lib/site';
+import { localize } from '../lib/i18n';
+
+const { t, page, doc } = localize(Astro.currentLocale);
 
 const details = [
-  { title: '疊音、八度點與斷奏', rule: 'J08a', text: '疊寫的數字、小 x 和八度點沿同一條中線排列。下加點和減時線各留一道細縫。' },
-  { title: '密集小節與連線', rule: 'J03a', text: '依字形和記號的密度分配小節寬度。延音線和樂句弧線逐段避開數字與升降記號。' },
-  { title: '和弦口琴節奏', rule: 'A07a', file: 'arranging', text: '五線譜以單線、斜線音頭和向上的音桿表示和弦節奏。簡譜用 x／X，和弦代號排在下方。' },
+  { title: t('疊音、八度點與斷奏', 'Stacked notes, octave dots and staccato'), rule: 'J08a', text: t('疊寫的數字、小 x 和八度點沿同一條中線排列。下加點和減時線各留一道細縫。', 'Stacked digits, small x marks and octave dots share a vertical centerline. Thin gaps separate the digits, lower dots and rhythm underlines.') },
+  { title: t('密集小節與連線', 'Dense measures and curves'), rule: 'J03a', text: t('依字形和記號的密度分配小節寬度。延音線和樂句弧線逐段避開數字與升降記號。', 'Measure widths reflect the density of notes and marks. Ties and slurs are positioned segment by segment to clear digits and accidentals.') },
+  { title: t('和弦口琴節奏', 'Chord harmonica rhythms'), rule: 'A07a', file: 'arranging', text: t('五線譜以單線、斜線音頭和向上的音桿表示和弦節奏。簡譜用 x／X，和弦代號排在下方。', 'Staff notation uses a single line, slash noteheads and up-stems. Jianpu uses x and X, with chord symbols below.') },
 ];
-const guide = docHref('engraving/jianpu-plugin');
+const guide = doc('engraving/jianpu-plugin');
 ---
-<Base title="簡譜對照" description="逐段對照 The Entertainer 口琴四重奏的原生五線譜與 HarpScore 自動排版的簡譜。" current="jianpu">
+<Base title={t('簡譜對照', 'Score comparison')} description={t('逐段對照 The Entertainer 口琴四重奏的原生五線譜與 HarpScore 自動排版的簡譜。', 'Compare native staff notation with automatically engraved Jianpu for The Entertainer harmonica quartet.')} current="jianpu">
   <div class="wrap comparison-page">
     <header class="page-head">
-      <h1>簡譜與五線譜對照</h1>
-      <p class="lead">切換同一段的兩種記譜，查看 HarpScore 在 MuseScore 的轉換結果。</p>
+      <h1>{t('簡譜與五線譜對照', 'Compare Jianpu and staff notation')}</h1>
+      <p class="lead">{t('切換同一段的兩種記譜，查看 HarpScore 在 MuseScore 的轉換結果。', 'Switch between two versions of the same passage to see how HarpScore engraves Jianpu in MuseScore.')}</p>
     </header>
     <JianpuComparison />
     <section aria-labelledby="layout-details">
-      <h2 id="layout-details">自動排版細節</h2>
+      <h2 id="layout-details">{t('自動排版細節', 'Automatic engraving details')}</h2>
       <div class="grid">
         {details.map(({ title, rule, text, file = 'jianpu' }) => (
           <article class="card">
             <h3>{title}</h3>
             <p>{text}</p>
-            <a href={`${docHref(`rules/${file}`)}#${rule}`}>規範 {rule}</a>
+            <a href={`${doc(`rules/${file}`)}#${rule}`}>{t(`規範 ${rule}`, `Rule ${rule}`)}</a>
           </article>
         ))}
       </div>
       <p class="actions references">
-        <a class="button" href={url('download/')}>下載外掛</a>
-        <a href={guide}>完整功能與使用說明</a>
-        <a href={`${guide}#逐頁排版驗證`}>逐頁驗證</a>
+        <a class="button" href={page('download/')}>{t('下載外掛', 'Get the plugin')}</a>
+        <a href={guide}>{t('完整功能與使用說明', 'Features and instructions')}</a>
+        <a href={`${guide}#逐頁排版驗證`}>{t('逐頁驗證', 'Page-by-page verification')}</a>
       </p>
     </section>
   </div>

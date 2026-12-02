@@ -1,46 +1,43 @@
 ---
 import Base from '../layouts/Base.astro';
 import EnsembleTemplates from '../components/EnsembleTemplates.astro';
-import { docHref, REPO, url, VERSION } from '../lib/site';
+import AgentPrompt from '../components/AgentPrompt.astro';
+import { localize } from '../lib/i18n';
+import { REPO, url, VERSION } from '../lib/site';
+
+const { t, doc } = localize(Astro.currentLocale);
 
 const downloads = [
-  { file: 'harpscore-skill.zip', title: '可安裝的 skill', description: '解壓到 agent 的 skills 目錄，從 SKILL.md 進入。' },
-  { file: 'agent-kit.zip', title: 'Agent 文件包', description: '規範、版式、範例和程式工具。' },
-  { file: 'harpscore-musescore-templates.zip', title: 'MuseScore 版式與範例', description: '共用版式及隨包展示作品的可編輯譜。' },
-  { file: 'source.zip', title: '原始碼', description: '網站、外掛、文件與測試的原始檔。' },
+  { file: 'harpscore-skill.zip', title: t('可安裝的 skill', 'Installable skill'), description: t('解壓到 agent 的 skills 目錄，從 SKILL.md 進入。', 'Extract it to your agent’s skills folder and start with SKILL.md.') },
+  { file: 'agent-kit.zip', title: t('Agent 文件包', 'Agent reference kit'), description: t('規範、版式、範例和程式工具。', 'Rules, layouts, examples and tools.') },
+  { file: 'harpscore-musescore-templates.zip', title: t('MuseScore 版式與範例', 'MuseScore layouts and examples'), description: t('共用版式及隨包展示作品的可編輯譜。', 'Shared layouts and editable scores for the included examples.') },
+  { file: 'source.zip', title: t('原始碼', 'Source code'), description: t('網站、外掛、文件與測試的原始檔。', 'Sources for the site, plugin, documentation and tests.') },
 ];
-const prompt = `請使用 HarpScore（${REPO}）。先讀 SKILL.md，依需求選擇口琴編制與記譜版式。先在 MuseScore 試排代表段落，再完成全譜。轉簡譜後比對原生音樂事件並檢查實際渲染。`;
 ---
-<Base title="下載與安裝" description="下載 HarpScore MuseScore 4.7 外掛、安裝 AI agent skill，或取得可編輯樂譜和共用版式。" current="download">
+<Base title={t('下載與安裝', 'Downloads and installation')} description={t('下載 HarpScore MuseScore 4.7 外掛、安裝 AI agent skill，或取得可編輯樂譜和共用版式。', 'Get the HarpScore plugin for MuseScore 4.7, install the AI agent skill or download editable scores and templates.')} current="download">
   <div class="wrap">
     <header class="page-head">
-      <h1>下載與安裝</h1>
-      <p class="lead">用 HarpScore 在 MuseScore 把口琴五線譜轉成簡譜，或補排已有的簡譜。</p>
+      <h1>{t('下載與安裝', 'Downloads and installation')}</h1>
+      <p class="lead">{t('用 HarpScore 在 MuseScore 把口琴五線譜轉成簡譜，或補排已有的簡譜。', 'Use HarpScore to turn harmonica staff notation into Jianpu or refine an existing Jianpu score in MuseScore.')}</p>
     </header>
     <section class="install" aria-labelledby="install-title">
       <div class="install-overview">
         <p class="platform">MuseScore Studio 4.7</p>
-        <h2 id="install-title">HarpScore 外掛</h2>
-        <p>包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。</p>
-        <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>下載外掛 ZIP <span aria-hidden="true">↓</span></a>
-        <a class="install-doc" href={docHref('engraving/jianpu-plugin')}>完整使用說明 →</a>
+        <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
+        <p>{t('包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。', 'Convert or rebuild Jianpu, set up a harmonica ensemble and refine the layout of an existing Jianpu score.')}</p>
+        <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
+        <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">
-        <li><strong>把外掛複製到 MuseScore</strong><p>解壓 ZIP，將整個 <code>harpscore</code> 資料夾複製到 MuseScore 偏好設定中所列的插件目錄。</p></li>
-        <li><strong>啟用後另存樂譜</strong><p>重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。</p></li>
-        <li><strong>轉換或補排</strong><p>執行 <code>HarpScore Jianpu: Convert / Rebuild</code>。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。</p></li>
+        <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到 MuseScore 偏好設定中所列的插件目錄。', ' folder to the plugin directory listed in MuseScore preferences.')}</p></li>
+        <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
+        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('執行 ', 'Run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
       </ol>
     </section>
     <EnsembleTemplates />
-    <section class="resources" id="agent" aria-labelledby="agent-title">
-      <h2 id="agent-title">給 AI agent 使用</h2>
-      <div class="agent-grid">
-        <div>
-          <p>安裝 HarpScore skill 後，可從 <code>$harpscore</code> 開始。也可以把這段指令交給能讀取專案的 agent。</p>
-          <p class="agent-links"><a href={url('SKILL.md')}>SKILL.md</a> · <a href={url('llms-full.txt')}>完整規範純文字</a> · <a href={url('brief/')}>需求產生器</a></p>
-        </div>
-        <div class="prompt"><pre id="agent-prompt">{prompt}</pre><button type="button" id="copy-prompt">複製</button><span class="sr-only" id="copy-status" role="status"></span></div>
-      </div>
+    <AgentPrompt showFiles />
+    <section class="resources" aria-labelledby="resources-title">
+      <h2 id="resources-title">{t('其他下載', 'Other downloads')}</h2>
       <div class="grid">
         {downloads.map(({ file, title, description }) => (
           <a class="card" href={url(`downloads/${file}`)} download><h3>{title}</h3><p>{description}</p></a>
@@ -50,24 +47,6 @@ const prompt = `請使用 HarpScore（${REPO}）。先讀 SKILL.md，依需求�
     </section>
   </div>
 </Base>
-
-<script>
-  const copy = document.querySelector<HTMLButtonElement>('#copy-prompt');
-  const prompt = document.querySelector('#agent-prompt');
-  const status = document.querySelector('#copy-status');
-  copy?.addEventListener('click', async () => {
-    if (!prompt || !status) return;
-    try {
-      await navigator.clipboard.writeText(prompt.textContent ?? '');
-      status.textContent = '已複製指令';
-      copy.textContent = '已複製';
-    } catch {
-      getSelection()?.selectAllChildren(prompt);
-      status.textContent = '已選取指令';
-      copy.textContent = '已選取';
-    }
-  });
-</script>
 
 <style>
   .install { display: grid; grid-template-columns: .86fr 1.14fr; gap: 2rem; padding: clamp(1.25rem, 4vw, 3rem); border: 1px solid var(--line); border-radius: 16px; background: var(--accent-soft); }
@@ -82,9 +61,6 @@ const prompt = `請使用 HarpScore（${REPO}）。先讀 SKILL.md，依需求�
   .setup p { margin: .2rem 0 0; font-size: .93rem; }
   .resources { padding-top: 2rem; }
   .resources h2 { font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
-  .agent-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1.5rem; align-items: center; margin: 1rem 0 1.6rem; }
-  .agent-grid p { margin: 0 0 .6rem; color: var(--muted); }
-  .agent-links, .release { font-size: .9rem; }
-  .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-  @media (max-width: 690px) { .install, .agent-grid { grid-template-columns: minmax(0, 1fr); } }
+  .release { font-size: .9rem; }
+  @media (max-width: 690px) { .install { grid-template-columns: minmax(0, 1fr); } }
 </style>

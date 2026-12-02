@@ -61,14 +61,20 @@ h3 { font-size: 1.2rem; margin: 2rem 0 0.6rem; }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 3.75rem; }
 .wordmark { display: flex; align-items: center; gap: 0.55rem; font: 700 1.15rem var(--serif); color: var(--ink); text-decoration: none; }
 .wordmark svg { width: 1.6rem; stroke: var(--accent); stroke-width: 1.6; fill: none; }
-.site-header nav { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+.site-header nav { margin-left: auto; display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
 .site-header nav a { color: var(--muted); text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 999px; white-space: nowrap; font-size: 0.95rem; }
 .site-header nav a:hover { color: var(--ink); background: var(--paper-deep); }
 .site-header nav a[aria-current='page'] { color: var(--accent-ink); background: var(--accent-soft); font-weight: 600; }
+.language-switch { flex-shrink: 0; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: .2rem .65rem; text-decoration: none; font-size: .85rem; }
+.language-switch:hover { background: var(--accent-soft); border-color: var(--accent); }
+:lang(en) { --serif: Georgia, 'Songti TC', 'Noto Serif TC', serif; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 720px) {
   html { scroll-padding-top: 6rem; }
-  .header-inner { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding-top: 0.6rem; padding-bottom: 0.4rem; }
-  .site-header nav { margin: 0 -0.75rem; max-width: calc(100% + 1.5rem); }
+  .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem; padding-block: 0.6rem 0.4rem; }
+  .site-header nav { grid-area: 2 / 1 / 3 / -1; gap: .1rem; margin: 0 -.5rem; }
+  .site-header nav a { font-size: .9rem; padding-inline: .5rem; }
+  .language-switch { grid-column: 2; grid-row: 1; }
 }
 
 /* Footer */
@@ -104,12 +110,6 @@ a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
 .score img { width: 100%; }
 figure { margin: 0; }
 figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-
-/* Copyable prompt */
-.prompt { position: relative; }
-.prompt pre { margin: 0; white-space: pre-wrap; padding-right: 5.5rem; }
-.prompt button { position: absolute; top: 0.6rem; right: 0.6rem; font: 600 0.8rem var(--sans); border: 1px solid #ffffff40; background: #ffffff14; color: #fff; border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
-.prompt button:hover { background: #ffffff2a; }
 
 /* Prose (handbook chapters, piece READMEs) */
 .prose { max-width: 46rem; font-size: 1.02rem; line-height: 1.95; }

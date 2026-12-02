@@ -9,6 +9,11 @@ export default defineConfig({
   site: 'https://skyhong2002.github.io',
   base,
   trailingSlash: 'always',
+  i18n: {
+    defaultLocale: 'zh-Hant',
+    locales: ['zh-Hant', 'en'],
+    routing: { prefixDefaultLocale: false },
+  },
   build: { format: 'directory' },
   markdown: {
     processor: unified({

@@ -15,21 +15,17 @@ export function url(path = ''): string {
 // Folder order and labels for the handbook. A doc's folder is its section;
 // top-level docs (e.g. maintaining.md) fall into "project".
 export const SECTIONS = [
-  { id: 'guide', label: '開始', blurb: '交付前的守則、從新曲開始的流程與版式驗證。' },
-  { id: 'rules', label: '規則', blurb: '配器、簡譜、來源核對與交付驗收的編號規則。' },
-  { id: 'engraving', label: 'MuseScore 工法', blurb: '覆層、碰撞診斷與自適應部距的實作經驗。' },
-  { id: 'history', label: '偏好與決策', blurb: '創始使用者的偏好，以及每次修正如何成為規則。' },
-  { id: 'project', label: '專案', blurb: '這份 skill 如何維護與發布。' },
+  { id: 'guide', label: '開始', labelEn: 'Getting started', blurb: '交付前的守則、從新曲開始的流程與版式驗證。', blurbEn: 'The agent contract, workflow and layout tryout.' },
+  { id: 'rules', label: '規則', labelEn: 'Rules', blurb: '配器、簡譜、來源核對與交付驗收的編號規則。', blurbEn: 'Numbered rules for arranging, Jianpu, source checks and delivery.' },
+  { id: 'engraving', label: 'MuseScore 工法', labelEn: 'MuseScore engraving', blurb: '覆層、碰撞診斷與自適應部距的實作經驗。', blurbEn: 'Overlays, collision diagnosis and adaptive staff spacing.' },
+  { id: 'history', label: '偏好與決策', labelEn: 'Preferences and decisions', blurb: '創始使用者的偏好，以及每次修正如何成為規則。', blurbEn: 'The founding user’s preferences and the changes behind the current rules.' },
+  { id: 'project', label: '專案', labelEn: 'Project', blurb: '這份 skill 如何維護與發布。', blurbEn: 'How the skill is maintained and released.' },
 ] as const;
 
 export type Doc = CollectionEntry<'docs'>;
 
 export function sectionOf(doc: Doc): string {
   return doc.id.includes('/') ? doc.id.split('/')[0] : 'project';
-}
-
-export function docHref(doc: Doc | string): string {
-  return url(`docs/${typeof doc === 'string' ? doc : doc.id}/`);
 }
 
 export async function handbook() {
@@ -127,9 +123,3 @@ export function ensembles(piece: Piece) {
   }
   return [...groups.values()];
 }
-
-export const NOTATION_LABEL: Record<string, string> = {
-  staff: '五線總譜',
-  numbered: '簡譜總譜',
-  'numbered-wind-and-staff-piano': '口琴簡譜＋鋼琴五線譜',
-};

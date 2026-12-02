@@ -1,36 +1,47 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { pieces, pieceFile, url } from '../../lib/site';
+import { pieceFile, pieces } from '../../lib/site';
+import { localize } from '../../lib/i18n';
+import { notationLabel, quantity, scoreCopy, sourceLanguage } from '../../lib/score-copy';
+
+const { locale, t, page } = localize(Astro.currentLocale);
 const all = pieces();
 const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
 ---
-<Base title="曲目展示" description="HarpScore 製作的口琴編曲與記譜版本，每份附實際第一頁預覽與可編輯檔。" current="pieces">
+<Base title={t('曲目展示', 'Scores')} description={t('HarpScore 製作的口琴編曲與記譜版本，每份附實際第一頁預覽與可編輯檔。', 'Harmonica arrangements and editions produced with HarpScore, with a first-page preview and editable file for each edition.')} current="pieces">
   <div class="wrap">
     <header class="page-head">
-      <h1>曲目展示</h1>
-      <p class="lead">瀏覽 HarpScore 編製的 {all.length} 首曲目、{editions} 個可編輯樂譜版本。</p>
+      <h1>{t('曲目展示', 'Scores')}</h1>
+      <p class="lead">{t(`瀏覽 HarpScore 編製的 ${all.length} 首曲目、${editions} 個可編輯樂譜版本。`, `Browse ${all.length} pieces and ${editions} editable score editions made with HarpScore.`)}</p>
       <div class="gallery-tools">
-        <label class="piece-search">找一首曲子<input type="search" id="piece-search" placeholder="搜尋曲名、作曲家或編制" /></label>
-        <label class="piece-search">記譜方式<select id="piece-notation">
-          <option value="">全部</option><option value="numbered">簡譜</option><option value="staff">五線譜</option><option value="numbered-wind-and-staff-piano">口琴簡譜＋鋼琴五線譜</option>
+        <label class="piece-search">{t('找一首曲子', 'Find a piece')}<input type="search" id="piece-search" placeholder={t('搜尋曲名、作曲家或編制', 'Search by title, composer or ensemble')} /></label>
+        <label class="piece-search">{t('記譜方式', 'Notation')}<select id="piece-notation">
+          <option value="">{t('全部', 'All')}</option><option value="numbered">{t('簡譜', 'Jianpu')}</option><option value="staff">{t('五線譜', 'Staff notation')}</option><option value="numbered-wind-and-staff-piano">{t('口琴簡譜＋鋼琴五線譜', 'Harmonica in Jianpu + piano in staff notation')}</option>
         </select></label>
       </div>
-      <p id="piece-count" role="status" aria-live="polite">顯示 {all.length} 首曲目</p>
+      <p id="piece-count" role="status" aria-live="polite">{t(`顯示 ${all.length} 首曲目`, `Showing ${quantity(locale, all.length, '首曲目', 'piece', 'pieces')}`)}</p>
     </header>
     <div class="grid">
       {all.map(piece => {
+        const composer = scoreCopy(piece.composer, locale);
+        const summary = piece.summary && scoreCopy(piece.summary, locale);
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
-        return <a class="card piece" href={url(`pieces/${piece.id}/`)} data-piece data-notations={piece.editions.map(e => e.notation).join(' ')} data-search={[piece.title, piece.composer, ...piece.editions.map(e => `${e.label} ${e.notation === 'numbered' ? '簡譜' : '五線譜'}`)].join(' ').toLocaleLowerCase()}>
-          {cover && <div class="score"><img src={pieceFile(piece, cover.image!)} alt={`${piece.title}・${cover.label}第一頁`} loading="lazy" width="1000" height="1414" /></div>}
-          <h2>{piece.title}</h2>
-          <p>{piece.composer} · {piece.editions.length} 個版本{piece.bars && ` · ${piece.bars} 小節`}</p>
-          {piece.summary && <p class="summary">{piece.summary}</p>}
-          <span class="open">查看版本與下載 →</span>
+        const editionKeywords = piece.editions.flatMap(edition => [
+          edition.ensemble, edition.label, scoreCopy(edition.label, 'en'),
+          notationLabel(edition.notation, 'zh-Hant'), notationLabel(edition.notation, 'en'),
+        ]);
+        const keywords = [piece.title, piece.composer, scoreCopy(piece.composer, 'en'), ...editionKeywords];
+        return <a class="card piece" href={page(`pieces/${piece.id}/`)} data-piece data-notations={piece.editions.map(e => e.notation).join(' ')} data-search={keywords.join(' ').toLocaleLowerCase()}>
+          {cover && <div class="score"><img src={pieceFile(piece, cover.image!)} alt={t(`${piece.title}・${cover.label}第一頁`, `${piece.title} · ${scoreCopy(cover.label, locale)}, page 1`)} loading="lazy" width="1000" height="1414" /></div>}
+          <h2 lang={sourceLanguage(piece.title)}>{piece.title}</h2>
+          <p><span lang={sourceLanguage(composer)}>{composer}</span> · {quantity(locale, piece.editions.length, '個版本', 'edition')}{piece.bars && ` · ${quantity(locale, piece.bars, '小節', 'bar')}`}</p>
+          {summary && <p class="summary" lang={sourceLanguage(summary)}>{summary}</p>}
+          <span class="open">{t('查看版本與下載 →', 'See editions and downloads →')}</span>
         </a>;
       })}
     </div>
-    <p id="piece-empty" hidden>沒有符合的曲目，請試試其他關鍵字。</p>
-    <p class="collection-note muted">只收錄有 HarpScore 製作紀錄的版本，不收原始來源譜與單純匯入檔。樂譜授權與網站程式的 MIT 授權分開；原曲及第三方編曲權利屬各權利人，個別授權範圍待補。</p>
+    <p id="piece-empty" hidden>{t('沒有符合的曲目，請試試其他關鍵字。', 'No matching scores. Try another search.')}</p>
+    <p class="collection-note muted">{t('只收錄有 HarpScore 製作紀錄的版本，不收原始來源譜與單純匯入檔。樂譜授權與網站程式的 MIT 授權分開；原曲及第三方編曲權利屬各權利人，個別授權範圍待補。', 'The catalogue contains editions with a HarpScore production record. Scores carry their own rights, separate from the website’s MIT license. The original works and third-party arrangements remain with their respective rights holders. Individual license details are pending.')}</p>
   </div>
 </Base>
 <script>
@@ -44,7 +55,9 @@ const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
         || (notation.value !== '' && !card.dataset.notations!.split(' ').includes(notation.value));
       if (!card.hidden) count++;
     });
-    document.querySelector('#piece-count')!.textContent = `顯示 ${count} 首曲目`;
+    document.querySelector('#piece-count')!.textContent = document.documentElement.lang === 'en'
+      ? `Showing ${count} ${count === 1 ? 'piece' : 'pieces'}`
+      : `顯示 ${count} 首曲目`;
     (document.querySelector('#piece-empty') as HTMLElement).hidden = count > 0;
   }
   input.addEventListener('input', filter);

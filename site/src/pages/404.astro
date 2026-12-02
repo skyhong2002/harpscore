@@ -1,12 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
-import { url } from '../lib/site';
+import { localize } from '../lib/i18n';
+
+const { t, page } = localize(Astro.currentLocale);
 ---
-<Base title="找不到頁面">
+<Base title={t('找不到頁面', 'Page unavailable')} notFound>
   <div class="wrap page-head">
     <p class="eyebrow">404</p>
-    <h1>找不到這個頁面</h1>
-    <p class="lead">回到首頁，或從文件查找需要的資訊。</p>
-    <div class="actions"><a class="button" href={url()}>回首頁</a><a class="button quiet" href={url('docs/')}>查看文件</a></div>
+    <h1>{t('找不到這個頁面', 'Page unavailable')}</h1>
+    <p class="lead">{t('回到首頁，或從文件查找需要的資訊。', 'Return home or look for what you need in the docs.')}</p>
+    <div class="actions">
+      <a class="button" href={page()}>{t('回首頁', 'Home')}</a>
+      <a class="button quiet" href={page('docs/')}>{t('查看文件', 'Browse docs')}</a>
+    </div>
   </div>
 </Base>

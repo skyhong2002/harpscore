@@ -1,37 +1,43 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { docHref, handbook, url } from '../../lib/site';
+import { localize } from '../../lib/i18n';
+import { docCopy } from '../../lib/documentation';
+import { handbook } from '../../lib/site';
+
+const { locale, t, page, doc: chapter } = localize(Astro.currentLocale);
 
 const sections = await handbook();
 ---
-<Base title="手冊" description="HarpScore 的完整規則、流程、偏好與決策紀錄。" current="docs">
+<Base title={t('手冊', 'Handbook')} description={t('HarpScore 的完整規則、流程、偏好與決策紀錄。', 'The HarpScore rules, workflow, preferences and decision history.')} current="docs">
   <div class="wrap">
     <header class="page-head">
-      <h1>HarpScore 文件</h1>
+      <h1>{t('HarpScore 文件', 'HarpScore docs')}</h1>
       <p class="lead">
-        從 MuseScore 自動簡譜到口琴配器。網站與 agent skill 共用同一份規範。
+        {t('從 MuseScore 自動簡譜到口琴配器。網站與 agent skill 共用同一份規範。', 'From automatic Jianpu in MuseScore to arranging for harmonica. The website and agent skill share the same rules.')}
       </p>
+      {locale === 'en' && <p class="muted">Chapter titles and summaries are in English. The full handbook is available in Traditional Chinese.</p>}
     </header>
 
-    <nav class="grid quick-links" aria-label="常用文件">
-      <a class="card" href={docHref('engraving/jianpu-plugin')}><h2>外掛使用說明</h2><p>安裝、版面調整指令、逐頁驗證和已知限制。</p></a>
-      <a class="card" href={url('rules/?q=J08a')}><h2>依規則編號查找</h2><p>從 J08a 的字形對齊開始，或輸入想找的關鍵字。</p></a>
-      <a class="card" href={url('download/#agent')}><h2>安裝 agent skill</h2><p>取得 SKILL.md、協作指令和可攜式文件包。</p></a>
+    <nav class="grid quick-links" aria-label={t('常用文件', 'Frequently used resources')}>
+      <a class="card" href={chapter('engraving/jianpu-plugin')}><h2>{t('外掛使用說明', 'Plugin guide')}</h2><p>{t('安裝、版面調整指令、逐頁驗證和已知限制。', 'Installation, layout commands, page-by-page verification and known limitations.')}</p></a>
+      <a class="card" href={page('rules/?q=J08a')}><h2>{t('依規則編號查找', 'Find a rule by ID')}</h2><p>{t('從 J08a 的字形對齊開始，或輸入想找的關鍵字。', 'Start with J08a on glyph alignment or enter a keyword.')}</p></a>
+      <a class="card" href={page('download/#agent')}><h2>{t('安裝 agent skill', 'Install the agent skill')}</h2><p>{t('取得 SKILL.md、協作指令和可攜式文件包。', 'Get SKILL.md, the starter prompt and the portable reference kit.')}</p></a>
     </nav>
 
     {sections.map((section) => (
       <section class="section">
         <div class="section-label">
-          <h2>{section.label}</h2>
-          <p class="muted">{section.blurb}</p>
+          <h2>{t(section.label, section.labelEn)}</h2>
+          <p class="muted">{t(section.blurb, section.blurbEn)}</p>
         </div>
         <div class="grid">
-          {section.docs.map((doc) => (
-            <a class="card" href={docHref(doc)}>
-              <h3>{doc.data.title}</h3>
-              {doc.data.summary && <p>{doc.data.summary}</p>}
-            </a>
-          ))}
+          {section.docs.map((doc) => {
+            const { title, summary } = docCopy(doc, locale);
+            return <a class="card" href={chapter(doc.id)}>
+              <h3>{title}</h3>
+              {summary && <p>{summary}</p>}
+            </a>;
+          })}
         </div>
       </section>
     ))}

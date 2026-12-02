@@ -1,21 +1,24 @@
 ---
+import { localize } from '../lib/i18n';
 import { url } from '../lib/site';
 import assets from '../data/jianpu-demo.json';
 
+const { t, page } = localize(Astro.currentLocale);
 const formats = [
-  { id: 'numbered', label: '簡譜' },
-  { id: 'staff', label: '五線譜' },
-  { id: 'both', label: '並排' },
+  { id: 'numbered', label: t('簡譜', 'Jianpu') },
+  { id: 'staff', label: t('五線譜', 'Staff notation') },
+  { id: 'both', label: t('並排', 'Side by side') },
 ] as const;
 const passages = ['9-12', '33-36'] as const;
+const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`, `Bars ${passage.replace('-', '–')}`);
 ---
 <figure class="comparison" id="comparison" data-comparison data-format="numbered" data-passage="9-12" aria-labelledby="comparison-title">
   <div class="comparison-bar">
     <div class="comparison-title">
       <strong id="comparison-title">The Entertainer</strong>
-      <span>Scott Joplin · 口琴四重奏</span>
+      <span>Scott Joplin · {t('口琴四重奏', 'Harmonica quartet')}</span>
     </div>
-    <div class="segmented" role="group" aria-label="記譜方式">
+    <div class="segmented" role="group" aria-label={t('記譜方式', 'Notation mode')}>
       {formats.map((format) => <button type="button" data-format-option={format.id} aria-pressed={format.id === 'numbered'}>{format.label}</button>)}
     </div>
   </div>
@@ -27,10 +30,10 @@ const passages = ['9-12', '33-36'] as const;
           const { width, height } = assets[file];
           return <div class="version-panel" data-notation={format.id}>
             <span class="version-label">{format.label}</span>
-            <a href={url(`images/jianpu/${file}`)} aria-label={`放大 ${format.label}第 ${passage.replace('-', ' 至 ')} 小節`}>
+            <a href={url(`images/jianpu/${file}`)} aria-label={t(`放大 ${format.label}${bars(passage)}`, `Enlarge ${format.label}, ${bars(passage).toLowerCase()}`)}>
               <img src={url(`images/jianpu/${file}`)} width={width} height={height}
                 loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
-                alt={`The Entertainer 四重奏${format.label}第 ${passage.replace('-', ' 至 ')} 小節`} />
+                alt={t(`The Entertainer 四重奏${format.label}${bars(passage)}`, `The Entertainer quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} />
             </a>
           </div>;
         })}
@@ -38,12 +41,12 @@ const passages = ['9-12', '33-36'] as const;
     ))}
   </div>
   <figcaption class="comparison-footer">
-    <div class="passages" role="group" aria-label="對照小節">
-      {passages.map((passage, i) => <button type="button" data-passage-option={passage} aria-pressed={i === 0}>第 {passage.replace('-', '–')} 小節</button>)}
+    <div class="passages" role="group" aria-label={t('對照小節', 'Compare passages')}>
+      {passages.map((passage, i) => <button type="button" data-passage-option={passage} aria-pressed={i === 0}>{bars(passage)}</button>)}
     </div>
-    <a href={url('pieces/entertainer/')}>看完整譜 <span aria-hidden="true">↗</span></a>
+    <a href={page('pieces/entertainer/')}>{t('看完整譜', 'Full score')} <span aria-hidden="true">↗</span></a>
   </figcaption>
-  <noscript><p class="comparison-noscript"><a href={url('images/jianpu/entertainer-staff-9-12.webp')}>開啟第 9–12 小節五線譜</a></p></noscript>
+  <noscript><p class="comparison-noscript"><a href={url('images/jianpu/entertainer-staff-9-12.webp')}>{t('開啟第 9–12 小節五線譜', 'Open bars 9–12 in staff notation')}</a></p></noscript>
 </figure>
 
 <script>
@@ -66,7 +69,7 @@ const passages = ['9-12', '33-36'] as const;
 
 <style>
   .comparison { min-width: 0; border-radius: var(--radius); background: var(--paper); color: var(--ink); overflow: hidden; border: 1px solid var(--line); box-shadow: 0 18px 40px -24px rgb(31 32 48 / 35%); }
-  .comparison-bar, .comparison-footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.15rem; gap: .75rem; }
+  .comparison-bar, .comparison-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 1rem 1.15rem; gap: .75rem; }
   .comparison-title { display: grid; line-height: 1.35; }
   .comparison-title strong { font-size: 1rem; }
   .comparison-title span { color: var(--muted); font-size: .76rem; margin-top: .15rem; }

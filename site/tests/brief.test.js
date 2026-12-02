@@ -43,3 +43,14 @@ test('briefs have the same keys as the published example', () => {
   const example = JSON.parse(readFileSync(new URL('../../examples/brief.json', import.meta.url), 'utf8'));
   assert.deepEqual(Object.keys(makeBrief(base)).sort(), Object.keys(example).sort());
 });
+
+test('English brief and prompt keep the same schema, user input and edition choices', () => {
+  const input = { ...base, title: 'Rehearsal piece', notes: 'Keep bars 8–12' };
+  const brief = makeBrief(input, 'en');
+  assert.deepEqual(brief, makeBrief(input));
+  assert.match(prompt(brief, '9.9.9', 'en'), /Piece: Rehearsal piece\nReference: 原創素材\nEnsemble: Duet/);
+  assert.match(prompt(brief, '9.9.9', 'en'), /Notation: fixed-C Jianpu/);
+  assert.match(prompt(brief, '9.9.9', 'en'), /combined harmonica score and full score with piano/);
+  assert.match(prompt(brief, '9.9.9', 'en'), /Other requirements: Keep bars 8–12/);
+  assert.throws(() => makeBrief({ ...input, notation: [] }, 'en'), /Choose at least one type of notation/);
+});

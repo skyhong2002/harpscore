@@ -1,0 +1,67 @@
+---
+import { localize } from '../lib/i18n';
+import { REPO, url } from '../lib/site';
+
+interface Props { showFiles?: boolean }
+const { showFiles = false } = Astro.props;
+const { t, page } = localize(Astro.currentLocale);
+const prompt = t(
+  `請使用 $harpscore。若尚未安裝，請從 ${REPO} 讀取 SKILL.md、AGENTS.md 和相關規範。以我提供的實際樂譜為來源，先確認需求並試排代表段落，再完成全譜。轉簡譜時請執行 HarpScore Jianpu 外掛，核對音樂事件並檢查實際渲染的每一頁。`,
+  `Use $harpscore. If it is unavailable, read SKILL.md, AGENTS.md and the relevant rules at ${REPO}. Work from the score I provide. Confirm the requirements and test a representative passage before completing the piece. For Jianpu, run the HarpScore plugin, compare native musical events and inspect every rendered page.`,
+);
+---
+<section id="agent" class="agent" aria-labelledby="agent-title">
+  <div>
+    <h2 id="agent-title">{t('給 AI agent 的 Prompt', 'Prompt for your AI agent')}</h2>
+    <p>{t('把這段指令和樂譜一起交給你的 agent，讓它依 HarpScore 的規範編曲、排版與驗證。', 'Share this prompt and your score with your agent so it can arrange, engrave and verify the music using the HarpScore rules.')}</p>
+    <a href={page('brief/')}>{t('產生自己的編曲需求 →', 'Build an arrangement brief →')}</a>
+    {showFiles && <p class="agent-files"><a href={url('SKILL.md')}>SKILL.md</a> · <a href={url('llms-full.txt')}>{t('完整規範純文字', 'Full rules in plain text')}</a></p>}
+  </div>
+  <div class="prompt" data-agent-prompt>
+    <button type="button" hidden data-copy
+      data-copied={t('已複製', 'Copied')}
+      data-selected={t('已選取，請手動複製', 'Selected. Copy manually.')}>
+      {t('複製 Prompt', 'Copy prompt')}
+    </button>
+    <pre>{prompt}</pre>
+    <span class="sr-only" role="status"></span>
+  </div>
+</section>
+
+<script>
+  for (const box of document.querySelectorAll('[data-agent-prompt]')) {
+    const button = box.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const prompt = box.querySelector('pre')!;
+    const status = box.querySelector('[role="status"]')!;
+    const label = button.textContent!.trim();
+    let reset: ReturnType<typeof setTimeout>;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(prompt.textContent!);
+        button.textContent = button.dataset.copied!;
+        status.textContent = button.dataset.copied!;
+      } catch {
+        getSelection()?.selectAllChildren(prompt);
+        status.textContent = button.dataset.selected!;
+        button.textContent = button.dataset.selected!;
+      }
+      reset = setTimeout(() => { button.textContent = label; status.textContent = ''; }, 2500);
+    });
+  }
+</script>
+
+<style>
+  .agent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); align-items: center; gap: 1.5rem 2.5rem; padding-top: clamp(1.5rem, 4vw, 2.9rem); }
+  .agent h2 { margin: 0 0 .55rem; }
+  .agent p { margin: 0 0 .7rem; color: var(--muted); }
+  .agent .agent-files { margin: .35rem 0 0; font-size: .9rem; }
+  .prompt { padding: .7rem 1rem .95rem; border-radius: var(--radius); background: var(--ink); color: #eceaf4; }
+  .prompt button { margin: 0 0 .55rem auto; font: 600 .82rem var(--sans); border: 1px solid #ffffff66; background: #ffffff14; color: #fff; border-radius: 6px; padding: .38rem .7rem; cursor: pointer; }
+  .prompt button:not([hidden]) { display: block; }
+  .prompt button:hover { background: #ffffff2a; }
+  .prompt button:focus-visible { outline-color: var(--mark); }
+  .prompt pre { padding: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 690px) { .agent { grid-template-columns: minmax(0, 1fr); } }
+</style>

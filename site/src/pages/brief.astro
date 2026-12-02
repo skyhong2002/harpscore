@@ -1,53 +1,60 @@
 ---
 import Base from '../layouts/Base.astro';
-import { ENSEMBLES, LEVELS } from '../lib/brief.js';
+import { briefOptions } from '../lib/brief.js';
+import { localize } from '../lib/i18n';
 import { VERSION, url } from '../lib/site';
+
+const { locale, t, page } = localize(Astro.currentLocale);
+const { ensembles, levels } = briefOptions(locale);
 ---
-<Base title="需求產生器" description="整理新曲的編制、程度與交付方式，產生給 agent 的協作指令。" current="brief">
+<Base title={t('需求產生器', 'Arrangement brief builder')} description={t('整理新曲的編制、程度與交付方式，產生給 agent 的協作指令。', 'Turn your ensemble, playing level and delivery requirements into an arrangement brief for an AI agent.')} current="brief">
   <div class="wrap brief-layout">
     <header class="page-head">
-      <h1>編曲需求產生器</h1>
-      <p class="lead">填入參考來源、編制和程度，把產生的指令連同 skill 一起交給你的 agent。全部在瀏覽器內完成，不會上傳任何音檔或樂譜。</p>
+      <h1>{t('編曲需求產生器', 'Arrangement brief builder')}</h1>
+      <p class="lead">{t('填入參考來源、編制和程度，把產生的指令連同 skill 一起交給你的 agent。全部在瀏覽器內完成，不會上傳任何音檔或樂譜。', 'Choose a reference, ensemble and playing level to generate a prompt for your agent. Your entries stay in your browser.')}</p>
       <p class="muted note">
-        把指令連同 <a href={url('download/#agent')}>HarpScore skill</a> 交給 agent，並提供實際參考檔案。已有口琴五線譜時，可直接使用<a href={url('download/')}>簡譜外掛</a>。
+        {t('把指令連同 ', 'Share the generated prompt, your actual reference files and the ')}<a href={page('download/#agent')}>HarpScore skill</a>{t(' 交給 agent，並提供實際參考檔案。已有口琴五線譜時，可直接使用', ' with your agent. If you already have harmonica staff notation, use the ')}<a href={page('download/')}>{t('簡譜外掛', 'Jianpu plugin')}</a>{t('。', '.')}
       </p>
     </header>
 
-    <form id="brief-form" class="card" data-version={VERSION}>
-      <label>曲名<input name="title" required placeholder="例如：我的下一首演出曲" /></label>
-      <label>參考音源／原譜<input name="source" required placeholder="連結，或你會提供給 agent 的檔案名稱" /></label>
+    <form id="brief-form" class="card" data-version={VERSION} data-locale={locale}
+      data-generated={t('指令已產生。請連同 agent 文件包一起交給你的 agent。', 'Prompt ready. Share it with the agent reference kit.')}
+      data-copied={t('已複製協作指令。', 'Prompt copied.')}
+      data-selected={t('已選取文字，請用鍵盤快捷鍵複製。', 'Prompt selected. Use your keyboard shortcut to copy it.')}>
+      <label>{t('曲名', 'Piece title')}<input name="title" required placeholder={t('例如：我的下一首演出曲', 'For example, My Next Concert Piece')} /></label>
+      <label>{t('參考音源／原譜', 'Reference recording or score')}<input name="source" required placeholder={t('連結，或你會提供給 agent 的檔案名稱', 'A link or the filename you will provide')} /></label>
       <div class="two">
-        <label>演出編制
+        <label>{t('演出編制', 'Ensemble')}
           <select name="ensemble">
-            {Object.entries(ENSEMBLES).map(([value, label]) => <option value={value} selected={value === 'duet'}>{label}</option>)}
+            {Object.entries(ensembles).map(([value, label]) => <option value={value} selected={value === 'duet'}>{label}</option>)}
           </select>
         </label>
-        <label>演奏程度
+        <label>{t('演奏程度', 'Playing level')}
           <select name="level">
-            {Object.entries(LEVELS).map(([value, label]) => <option value={value}>{label}</option>)}
+            {Object.entries(levels).map(([value, label]) => <option value={value}>{label}</option>)}
           </select>
         </label>
       </div>
       <fieldset>
-        <legend>交付方式</legend>
-        <label class="check"><input type="checkbox" name="staff" checked />五線譜</label>
-        <label class="check"><input type="checkbox" name="jianpu" checked />固定 C 簡譜</label>
-        <label class="check" id="piano-option"><input type="checkbox" name="piano" />另加鋼琴總譜</label>
-        <label class="check"><input type="checkbox" name="pdf" />這次需要 PDF</label>
+        <legend>{t('交付方式', 'Deliverables')}</legend>
+        <label class="check"><input type="checkbox" name="staff" checked />{t('五線譜', 'Staff notation')}</label>
+        <label class="check"><input type="checkbox" name="jianpu" checked />{t('固定 C 簡譜', 'Fixed-C Jianpu')}</label>
+        <label class="check" id="piano-option"><input type="checkbox" name="piano" />{t('另加鋼琴總譜', 'Also include the full score with piano')}</label>
+        <label class="check"><input type="checkbox" name="pdf" />{t('這次需要 PDF', 'Include PDF')}</label>
       </fieldset>
-      <label>其他需求<textarea name="notes" rows="3" placeholder="演出長度、調性、伴奏，或需要保留的段落"></textarea></label>
+      <label>{t('其他需求', 'Other requirements')}<textarea name="notes" rows="3" placeholder={t('演出長度、調性、伴奏，或需要保留的段落', 'Length, key, accompaniment or passages to keep')}></textarea></label>
       <div class="actions">
-        <button class="button" type="submit">產生協作指令</button>
+        <button class="button" type="submit">{t('產生協作指令', 'Generate prompt')}</button>
         <p id="message" role="status" aria-live="polite"></p>
       </div>
 
       <div id="result" hidden>
-        <label for="output">給 agent 的指令</label>
+        <label for="output">{t('給 agent 的指令', 'Prompt for your agent')}</label>
         <textarea id="output" rows="14" readonly></textarea>
         <div class="actions">
-          <button type="button" class="button" id="copy">複製指令</button>
-          <button type="button" class="button quiet" id="download">下載需求 JSON</button>
-          <a class="button quiet" href={url('downloads/agent-kit.zip')}>下載 agent 文件包</a>
+          <button type="button" class="button" id="copy">{t('複製指令', 'Copy prompt')}</button>
+          <button type="button" class="button quiet" id="download">{t('下載需求 JSON', 'Download brief as JSON')}</button>
+          <a class="button quiet" href={url('downloads/agent-kit.zip')}>{t('下載 agent 文件包', 'Download agent reference kit')}</a>
         </div>
       </div>
     </form>
@@ -58,6 +65,7 @@ import { VERSION, url } from '../lib/site';
   import { makeBrief, prompt } from '../lib/brief.js';
 
   const form = document.getElementById('brief-form') as HTMLFormElement;
+  const locale = form.dataset.locale;
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
   const message = document.getElementById('message')!;
   const output = document.getElementById('output') as HTMLTextAreaElement;
@@ -84,10 +92,10 @@ import { VERSION, url } from '../lib/site';
         piano: field('piano').checked,
         pdf: field('pdf').checked,
         notes: field('notes').value,
-      });
-      output.value = prompt(current, form.dataset.version);
+      }, locale);
+      output.value = prompt(current, form.dataset.version, locale);
       document.getElementById('result')!.hidden = false;
-      message.textContent = '指令已產生。請連同 agent 文件包一起交給你的 agent。';
+      message.textContent = form.dataset.generated!;
     } catch (error) {
       message.textContent = (error as Error).message;
     }
@@ -96,10 +104,10 @@ import { VERSION, url } from '../lib/site';
   document.getElementById('copy')!.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(output.value);
-      message.textContent = '已複製協作指令。';
+      message.textContent = form.dataset.copied!;
     } catch {
       output.select();
-      message.textContent = '瀏覽器不允許直接複製，已選取文字，請用鍵盤快捷鍵複製。';
+      message.textContent = form.dataset.selected!;
     }
   });
 
