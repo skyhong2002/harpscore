@@ -49,6 +49,7 @@ test('English brief and prompt keep the same schema, user input and edition choi
   const brief = makeBrief(input, 'en');
   assert.deepEqual(brief, makeBrief(input));
   assert.match(prompt(brief, '9.9.9', 'en'), /Piece: Rehearsal piece\nReference: 原創素材\nEnsemble: Duet/);
+  assert.match(prompt(brief, '9.9.9', 'en'), /English chapters in docs-en\//);
   assert.match(prompt(brief, '9.9.9', 'en'), /Notation: fixed-C Jianpu/);
   assert.match(prompt(brief, '9.9.9', 'en'), /combined harmonica score and full score with piano/);
   assert.match(prompt(brief, '9.9.9', 'en'), /Other requirements: Keep bars 8–12/);

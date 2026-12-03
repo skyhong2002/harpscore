@@ -4,6 +4,8 @@ HarpScore is an agent skill and shared knowledge base for serious harmonica arra
 
 ## When making music
 
+Choose the handbook language from the user’s request or stated preference. Use `docs-en/` for English and `docs/` for Traditional Chinese. For each chapter path below, switch the prefix to match the chosen language. The filenames and rule IDs match, and both sets are available offline.
+
 Read `docs/guide/agent-contract.md`, `docs/guide/workflow.md` and `docs/rules/arranging.md`. For Jianpu, convert with the HarpScore plugins (`docs/engraving/jianpu-plugin.md`); `docs/rules/jianpu.md` is their specification. Use the chosen profile. To reuse the founding user's style read `docs/history/preferences.md`; use `docs/history/conversation-decisions.md` to resolve superseded requirements. Before delivery read `docs/rules/verification.md`.
 
 Keep performed pitch, onset, duration and velocity unchanged for layout-only tasks. Preserve phrases in beginner duets, Bass grooves and Chord's rhythmic role. Validate the actual renderer, not only logical grouping. Rerun the Jianpu plugin after note edits instead of editing its overlay by hand. Follow `docs/guide/tryout.md`: inspect the actual selected reference, copy its verified layout, then check representative passages from the requested piece. Do not generate an original four-bar exercise.
@@ -14,7 +16,7 @@ For instrument tone and articulation, read `docs/rules/harmonica-performance.md`
 
 ## When maintaining this repository
 
-Read `docs/maintaining.md`. `SKILL.md`, `docs/`, profiles and original fixtures are canonical. Build creates the website and portable skill ZIP from them. Keep references relative and runnable after installation. Do not add a fake transcription engine, fabricate verification or substitute stale score thumbnails.
+Read `docs/maintaining.md`. `SKILL.md`, `docs/`, `docs-en/`, profiles and original fixtures are canonical. Build creates the website and portable skill ZIP from them. Keep references relative and runnable after installation. Do not add a fake transcription engine, fabricate verification or substitute stale score thumbnails.
 
 The current naming is HarpScore (display), harpscore (repository and skill). Keep user requests, profiles and piece-specific exceptions distinct. The decision ledger preserves the history; the current contract selects which decisions to execute.
 

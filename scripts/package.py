@@ -10,7 +10,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = ("guide", "rules", "engraving", "history")
 SKILL_FILES = ("SKILL.md", "AGENTS.md", "LICENSE", "VERSION")
-SKILL_DIRS = ("docs", "profiles", "layouts", "pieces", "tools", "plugins", "examples", "agents")
+SKILL_DIRS = ("docs", "docs-en", "profiles", "layouts", "pieces", "tools", "plugins", "examples", "agents")
 EXCLUDED = {"dist", "node_modules", ".git", ".openai", "__pycache__", ".DS_Store"}
 OWNERSHIP = ".harpscore-package.json"
 
@@ -122,6 +122,34 @@ def source_files(target):
     return result
 
 
+def plain_text_references(kit, docs):
+    references = {}
+    profiles = [p.relative_to(ROOT).as_posix() for p in files_in("profiles")]
+    version = kit["VERSION"].decode().strip()
+    for folder, suffix, language in (("docs", "", "Traditional Chinese"), ("docs-en", "-en", "English")):
+        paths = [f"{folder}/{Path(record['path']).relative_to('docs').as_posix()}" for record in docs]
+        full = f"llms-full{suffix}.txt"
+        references[full] = "\n\n".join(
+            f"# FILE: {name}\n{kit[name].decode()}"
+            for name in ["SKILL.md", "AGENTS.md", *paths, *profiles]
+        ).encode()
+        references[f"llms{suffix}.txt"] = (
+            f"# HarpScore {version}\n\n"
+            "MuseScore Jianpu conversion and engraving for harmonica, with an agent-readable arranging skill.\n\n"
+            f"Handbook language: {language}\n"
+            "Agent entrypoint: SKILL.md\n"
+            f"Contract: {folder}/guide/agent-contract.md\n"
+            f"Jianpu plugin and verification: {folder}/engraving/jianpu-plugin.md\n"
+            f"Full rules and decisions: {full}\n"
+            f"Layout validation: {folder}/guide/tryout.md\n"
+            "Profile: profiles/skyhong.json\n"
+            "Repository: https://github.com/skyhong2002/harpscore\n"
+            "MuseScore plugin: downloads/harpscore-musescore-plugin.zip\n"
+            "Bilingual agent skill: downloads/harpscore-skill.zip\n"
+        ).encode()
+    return references
+
+
 def build(out=None):
     target = Path(out) if out is not None else ROOT / "dist"
     target = target.resolve()
@@ -136,23 +164,11 @@ def build(out=None):
     kit = {name: (ROOT / name).read_bytes() for name in SKILL_FILES}
     for folder in SKILL_DIRS:
         kit.update({p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files_in(folder)})
-    canonical = ["SKILL.md", "AGENTS.md"] + [r["path"] for r in docs]
-    canonical += [p.relative_to(ROOT).as_posix() for p in files_in("profiles")]
     templates = ensemble_templates(kit)
     generated = {
         **kit,
         **{"downloads/" + name: data for name, data in templates.items()},
-        "llms.txt": ("# HarpScore " + kit["VERSION"].decode().strip() + "\n\n"
-                     "MuseScore Jianpu conversion and engraving for harmonica, with an agent-readable arranging skill.\n\n"
-                     "Agent entrypoint: SKILL.md\nContract: docs/guide/agent-contract.md\n"
-                     "Jianpu plugin and verification: docs/engraving/jianpu-plugin.md\n"
-                     "Full rules and decisions: llms-full.txt\n"
-                     "Layout validation: docs/guide/tryout.md\n"
-                     "Profile: profiles/skyhong.json\n"
-                     "Repository: https://github.com/skyhong2002/harpscore\n"
-                     "MuseScore plugin: downloads/harpscore-musescore-plugin.zip\n"
-                     "Agent skill: downloads/harpscore-skill.zip\n").encode(),
-        "llms-full.txt": "\n\n".join(f"# FILE: {name}\n{kit[name].decode()}" for name in canonical).encode(),
+        **plain_text_references(kit, docs),
     }
     downloads = {
         "harpscore-skill.zip": {"harpscore/" + name: data for name, data in kit.items()},

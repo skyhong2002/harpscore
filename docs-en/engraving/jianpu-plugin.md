@@ -94,7 +94,7 @@ On 2026-12-02, MuseScore Studio 4.7.7 reopened 194 pages across 23 works refined
 - Within the measurements, small x marks cleared digits and octave dots, and octave dots cleared digits and underlines.
 - MuseScore MIDI exports were byte-identical before and after this repair for all 23 works.
 
-The [page measurement record (CSV)](jianpu-page-audit.csv) lists the per-page symbol counts, horizontal offsets and collision checks by work ID.
+The [page measurement record (CSV)](../../docs/engraving/jianpu-page-audit.csv) lists the per-page symbol counts, horizontal offsets and collision checks by work ID.
 
 These results apply to the named versions and scores. Check actual renders in new pieces under V04a and V22. Inspect dense chords, tuplets and system continuations separately.
 

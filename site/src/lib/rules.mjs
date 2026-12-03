@@ -8,7 +8,7 @@ import { join, relative, resolve, sep } from 'node:path';
 // point at site/src/lib. The site is always built from site/.
 export const ROOT = resolve(process.cwd(), '..');
 export const DOCS = join(ROOT, 'docs');
-export const ENGLISH_DOCS = join(ROOT, 'site/src/content/docs-en');
+export const ENGLISH_DOCS = join(ROOT, 'docs-en');
 
 export const RULE_ID = /\b([GWAJVDSN]\d{2,3}[a-z]?)\b/g;
 // A definition is a paragraph or list item that opens with "ID · ".

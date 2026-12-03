@@ -8,7 +8,7 @@ HarpScore 在 MuseScore 把口琴五線譜轉成固定 C 簡譜。外掛依字�
 - [下載 MuseScore 外掛與 agent skill](https://skyhong2002.github.io/harpscore/download/)
 - Agent entrypoint: [SKILL.md](SKILL.md)
 - Working contract: [AGENTS.md](AGENTS.md)
-- Rules, preferences and decisions: [docs/](docs/)
+- Handbooks: [繁體中文](docs/) · [English](docs-en/)
 
 ## 在 MuseScore 轉成簡譜
 
@@ -22,13 +22,15 @@ HarpScore 在 MuseScore 把口琴五線譜轉成固定 C 簡譜。外掛依字�
 
 ```text
 Use HarpScore: https://github.com/skyhong2002/harpscore
-Read SKILL.md and the references it routes to. Use profile skyhong only when I ask
-for the founding user's style. First try a representative passage in MuseScore,
+Read SKILL.md and the English handbook in docs-en/. Use profile skyhong only
+when I ask for the founding user's style. First try a representative passage in MuseScore,
 verify the actual engraving and playback, then complete the requested work.
 Keep source corrections, musical adaptations and layout-only edits separate.
 ```
 
-已安裝 skill 的 agent 可用 `$harpscore`。其他 agent 可以讀取 repository 的 SKILL.md／AGENTS.md，或取得網站的 `llms-full.txt`、`downloads/harpscore-skill.zip`。核心文件使用可攜的相對路徑；不是只放在某台機器上的私人記憶。
+Both the installable skill and agent reference kit include the English and Traditional Chinese handbooks for offline use.
+
+安裝後可用 `$harpscore`。Skill 安裝包與 Agent 文件包都提供繁中 `docs/` 和英文 `docs-en/` 規範，可離線閱讀。未安裝時，從 [SKILL.md](SKILL.md) 和 [AGENTS.md](AGENTS.md) 開始，或下載純文字規範。 [繁中純文字](https://skyhong2002.github.io/harpscore/llms-full.txt) · [English plain text](https://skyhong2002.github.io/harpscore/llms-full-en.txt) · [雙語下載 / Bilingual downloads](https://skyhong2002.github.io/harpscore/en/download/)
 
 ## What is inside
 
@@ -61,6 +63,7 @@ Keep source corrections, musical adaptations and layout-only edits separate.
 
 ```text
 SKILL.md, AGENTS.md   agent 入口與工作守則
+docs-en/             英文規範，和 docs/ 共用章節路徑與規則編號
 docs/                 手冊：guide 開始、rules 規則、engraving MuseScore 工法、history 偏好與決策
 profiles/             顯示方案與選用偏好
 layouts/              共用版式、聲部設定、字形樣板與來源紀錄
@@ -81,7 +84,7 @@ cd site && npm ci && npm run build && npm test
 npx astro preview      # http://localhost:4321/harpscore/
 ```
 
-`npm run build` 先建置網站，再由 `scripts/package.py` 把 skill 檔案、`llms-full.txt` 與下載包放進 `site/dist`。新增章節或曲目不需要改建置程式：章節靠 frontmatter，曲目靠 `piece.json`。GitHub Actions 在 main 驗證後發布 GitHub Pages。完整流程見 [CONTRIBUTING.md](CONTRIBUTING.md) 與 [維護與發布](docs/maintaining.md)。
+`npm run build` 先建置網站，再由 `scripts/package.py` 把雙語 skill 檔案、純文字規範與下載包放進 `site/dist`。新增章節或曲目不需要改建置程式：章節靠 frontmatter，曲目靠 `piece.json`。GitHub Actions 在 main 驗證後發布 GitHub Pages。完整流程見 [CONTRIBUTING.md](CONTRIBUTING.md) 與 [維護與發布](docs/maintaining.md)。
 
 ## License
 

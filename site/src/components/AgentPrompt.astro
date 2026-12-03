@@ -6,8 +6,8 @@ interface Props { showFiles?: boolean }
 const { showFiles = false } = Astro.props;
 const { t, page } = localize(Astro.currentLocale);
 const prompt = t(
-  `請使用 $harpscore。若尚未安裝，請從 ${REPO} 讀取 SKILL.md、AGENTS.md 和相關規範。以我提供的實際樂譜為來源，先確認需求並試排代表段落，再完成全譜。轉簡譜時請執行 HarpScore Jianpu 外掛，核對音樂事件並檢查實際渲染的每一頁。`,
-  `Use $harpscore. If it is unavailable, read SKILL.md, AGENTS.md and the relevant rules at ${REPO}. Work from the score I provide. Confirm the requirements and test a representative passage before completing the piece. For Jianpu, run the HarpScore plugin, compare native musical events and inspect every rendered page.`,
+  `請使用 $harpscore。若尚未安裝，請從 ${REPO} 讀取 SKILL.md、AGENTS.md，並使用 docs/ 的繁中規範。以我提供的實際樂譜為來源，先確認需求並試排代表段落，再完成全譜。轉簡譜時請執行 HarpScore Jianpu 外掛，核對音樂事件並檢查實際渲染的每一頁。`,
+  `Use $harpscore. If it is unavailable, read SKILL.md and AGENTS.md at ${REPO}. Use the English handbook under docs-en/. Work from the score I provide. Confirm the requirements and test a representative passage before completing the piece. For Jianpu, run the HarpScore plugin, compare native musical events and inspect every rendered page.`,
 );
 ---
 <section id="agent" class="agent" aria-labelledby="agent-title">
@@ -15,7 +15,7 @@ const prompt = t(
     <h2 id="agent-title">{t('給 AI agent 的 Prompt', 'Prompt for your AI agent')}</h2>
     <p>{t('把這段指令和樂譜一起交給你的 agent，讓它依 HarpScore 的規範編曲、排版與驗證。', 'Share this prompt and your score with your agent so it can arrange, engrave and verify the music using the HarpScore rules.')}</p>
     <a href={page('brief/')}>{t('產生自己的編曲需求 →', 'Build an arrangement brief →')}</a>
-    {showFiles && <p class="agent-files"><a href={url('SKILL.md')}>SKILL.md</a> · <a href={url('llms-full.txt')}>{t('完整規範純文字', 'Full rules in plain text')}</a></p>}
+    {showFiles && <p class="agent-files"><a href={url('SKILL.md')}>SKILL.md</a> · <a href={url(t('llms-full.txt', 'llms-full-en.txt'))}>{t('完整規範純文字', 'Full rules in plain text')}</a></p>}
   </div>
   <div class="prompt" data-agent-prompt>
     <button type="button" hidden data-copy

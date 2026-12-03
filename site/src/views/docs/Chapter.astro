@@ -22,7 +22,7 @@ const headingAlternates = Object.fromEntries(headings.map(({ slug }, index) => [
   encodeURI(slug),
   alternateHeadings[index]?.slug,
 ]));
-const source = english ? 'site/src/content/docs-en' : 'docs';
+const source = english ? 'docs-en' : 'docs';
 const sections = await handbook();
 const flat = sections.flatMap((section) => section.docs);
 const index = flat.findIndex((entry) => entry.id === doc.id);

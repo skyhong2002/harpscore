@@ -65,7 +65,7 @@ export function prompt(brief, version, locale = 'zh-Hant') {
     const editions = brief.editions.includes('with-piano-master')
       ? 'combined harmonica score and full score with piano' : 'combined harmonica score';
     const lines = [
-      `Use HarpScore ${version} to arrange the piece. Follow SKILL.md, AGENTS.md and the relevant handbook chapters.`,
+      `Use HarpScore ${version} to arrange the piece. Follow SKILL.md and AGENTS.md. Use the relevant English chapters in docs-en/.`,
       '',
       `Piece: ${brief.title}`,
       `Reference: ${brief.source}`,
@@ -85,7 +85,7 @@ export function prompt(brief, version, locale = 'zh-Hant') {
   const notation = brief.notation.map((n) => (n === 'jianpu' ? '固定 C 簡譜' : '五線譜')).join('、');
   const editions = brief.editions.includes('with-piano-master') ? '口琴合併譜與加鋼琴總譜' : '口琴合併總譜';
   const lines = [
-    `請依 HarpScore ${version} 的 SKILL.md、AGENTS.md 與相關手冊協作編譜。`,
+    `請依 HarpScore ${version} 的 SKILL.md、AGENTS.md 與 docs/ 裡的繁中規範協作編譜。`,
     '',
     `曲名：${brief.title}`,
     `參考：${brief.source}`,

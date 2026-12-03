@@ -33,7 +33,7 @@ def references(path):
             continue
         yield path.parent/unquote(parsed.path), link
     for code in re.findall(r'`([^`\n]+)`', text):
-        refs = set(re.findall(r'(?<![\w/])(?:\.{1,2}/)*(?:docs|profiles|layouts|pieces|tools|plugins|examples|scripts|agents|site)/[\w./-]*', code))
+        refs = set(re.findall(r'(?<![\w/])(?:\.{1,2}/)*(?:docs(?:-en)?|profiles|layouts|pieces|tools|plugins|examples|scripts|agents|site)/[\w./-]*', code))
         refs.update(re.findall(r'(?<![\w/])(?:\.{1,2}/)*(?:[\w.-]+/)+[\w.-]+\.(?:md|json|py|qml|mscz|mscx|mss|xml|png|svg|webp)\b', code))
         for ref in refs:
             root_relative = ref.split('/')[0] in package.SKILL_DIRS + ('scripts', 'site')
@@ -91,32 +91,54 @@ class PackageTests(unittest.TestCase):
             for name, raw in plugins.items():
                 self.assertEqual(z.read(name), raw)
 
-    def test_jianpu_tool_runs_from_extracted_skill(self):
-        with tempfile.TemporaryDirectory() as folder:
-            with zipfile.ZipFile(self.target/'downloads/harpscore-skill.zip') as z:
-                z.extractall(folder)
-            installed = Path(folder)/'harpscore'
-            result = subprocess.run([sys.executable, 'tools/harpscore_jianpu.py', '--help'],
-                                    cwd=installed, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('convert', result.stdout)
-            self.assertTrue((installed/'plugins/HarpScore/HarpScoreJianpu.qml').is_file())
-            self.assertTrue((installed/'plugins/HarpScore/jianpu-core.js').is_file())
-            for path in [installed/'SKILL.md', installed/'AGENTS.md', *sorted((installed/'docs').rglob('*.md'))]:
-                for resolved, ref in references(path):
-                    # Root references in code samples use the installed skill root.
-                    if resolved.is_relative_to(ROOT):
-                        resolved = installed/resolved.relative_to(ROOT)
-                    self.assertTrue(resolved.exists(), f'{path}: {ref}')
+    def test_bilingual_references_resolve_from_both_extracted_packages(self):
+        chapters = {path.relative_to(ROOT/'docs') for path in (ROOT/'docs').rglob('*.md')}
+        for name, prefix in (('harpscore-skill.zip', 'harpscore'), ('agent-kit.zip', '')):
+            with self.subTest(archive=name), tempfile.TemporaryDirectory() as folder:
+                with zipfile.ZipFile(self.target/'downloads'/name) as archive:
+                    archive.extractall(folder)
+                installed = Path(folder)/prefix
+                result = subprocess.run([sys.executable, 'tools/harpscore_jianpu.py', '--help'],
+                                        cwd=installed, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('convert', result.stdout)
+                self.assertTrue((installed/'plugins/HarpScore/HarpScoreJianpu.qml').is_file())
+                self.assertTrue((installed/'plugins/HarpScore/jianpu-core.js').is_file())
+                paths = [installed/'SKILL.md', installed/'AGENTS.md']
+                for language_dir in ('docs', 'docs-en'):
+                    local = installed/language_dir
+                    self.assertEqual({file.relative_to(local) for file in local.rglob('*.md')}, chapters)
+                    for chapter in chapters:
+                        path = local/chapter
+                        self.assertEqual(path.read_bytes(), (ROOT/language_dir/chapter).read_bytes())
+                        paths.append(path)
+                for path in paths:
+                    for resolved, ref in references(path):
+                        if resolved.is_relative_to(ROOT):
+                            resolved = installed/resolved.relative_to(ROOT)
+                        self.assertTrue(resolved.exists(), f'{path}: {ref}')
 
     def test_machine_document_is_independent_of_filesystem_order(self):
-        before = (self.target/'llms-full.txt').read_bytes()
+        before = {name: (self.target/name).read_bytes() for name in ('llms-full.txt', 'llms-full-en.txt')}
         original = Path.rglob
         def reverse(path, pattern):
             return iter(reversed(list(original(path, pattern))))
         with patch.object(Path, 'rglob', reverse):
             package.build(self.target)
-        self.assertEqual(before, (self.target/'llms-full.txt').read_bytes())
+        self.assertEqual(before, {name: (self.target/name).read_bytes() for name in before})
+
+    def test_plain_text_references_use_the_selected_handbook(self):
+        for directory, suffix in (('docs', ''), ('docs-en', '-en')):
+            index = (self.target/f'llms{suffix}.txt').read_text()
+            full = (self.target/f'llms-full{suffix}.txt').read_text()
+            expected = [
+                f"{directory}/{Path(entry['path']).relative_to('docs').as_posix()}"
+                for entry in package.doc_manifest()
+            ]
+            self.assertEqual(re.findall(r'^# FILE: (docs(?:-en)?/.+)$', full, re.M), expected)
+            self.assertIn(f'Full rules and decisions: llms-full{suffix}.txt', index)
+            for path in expected:
+                self.assertIn(f'# FILE: {path}\n{(ROOT/path).read_text()}', full)
 
     def test_manifest_lists_every_doc_in_section_and_frontmatter_order(self):
         manifest = package.doc_manifest()
@@ -149,7 +171,7 @@ class PackageTests(unittest.TestCase):
             self.assertIn('# FILE: '+path.relative_to(ROOT).as_posix()+'\n', full)
 
     def test_every_relative_reference_resolves(self):
-        for path in [ROOT/'SKILL.md', ROOT/'AGENTS.md', *sorted((ROOT/'docs').rglob('*.md'))]:
+        for path in [ROOT/'SKILL.md', ROOT/'AGENTS.md', *(ROOT/'docs').rglob('*.md'), *(ROOT/'docs-en').rglob('*.md')]:
             for resolved, ref in references(path):
                 self.assertTrue(resolved.exists(), f'{path.relative_to(ROOT)}: {ref}')
 

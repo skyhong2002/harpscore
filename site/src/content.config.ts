@@ -14,7 +14,7 @@ const docs = defineCollection({
 });
 
 const docsEn = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/docs-en' }),
+  loader: glob({ pattern: '**/*.md', base: '../docs-en' }),
   schema: handbookSchema,
 });
 

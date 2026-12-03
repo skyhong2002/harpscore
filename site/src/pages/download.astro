@@ -8,8 +8,8 @@ import { REPO, url, VERSION } from '../lib/site';
 const { t, doc } = localize(Astro.currentLocale);
 
 const downloads = [
-  { file: 'harpscore-skill.zip', title: t('可安裝的 skill', 'Installable skill'), description: t('解壓到 agent 的 skills 目錄，從 SKILL.md 進入。', 'Extract it to your agent’s skills folder and start with SKILL.md.') },
-  { file: 'agent-kit.zip', title: t('Agent 文件包', 'Agent reference kit'), description: t('規範、版式、範例和程式工具。', 'Rules, layouts, examples and tools.') },
+  { file: 'harpscore-skill.zip', title: t('可安裝的 skill', 'Installable skill'), description: t('解壓到 agent 的 skills 目錄，從 SKILL.md 進入。內含完整繁中與英文規範。', 'Extract to your agent’s skills folder and start with SKILL.md. The complete English and Traditional Chinese handbooks work offline.') },
+  { file: 'agent-kit.zip', title: t('Agent 文件包', 'Agent reference kit'), description: t('繁中及英文規範、版式、範例和程式工具。', 'English and Traditional Chinese rules, layouts, examples and tools.') },
   { file: 'harpscore-musescore-templates.zip', title: t('MuseScore 版式與範例', 'MuseScore layouts and examples'), description: t('共用版式及隨包展示作品的可編輯譜。', 'Shared layouts and editable scores for the included examples.') },
   { file: 'source.zip', title: t('原始碼', 'Source code'), description: t('網站、外掛、文件與測試的原始檔。', 'Sources for the site, plugin, documentation and tests.') },
 ];

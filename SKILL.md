@@ -9,9 +9,11 @@ HarpScore converts native MuseScore harmonica staves to fixed-C Jianpu, fits the
 
 ## Load only the needed references
 
+Choose the handbook language from the user’s request or stated preference. Use `docs-en/` for English and `docs/` for Traditional Chinese. For each chapter path below, switch the prefix to match the chosen language. The filenames and rule IDs match, and both sets are available offline. [Open the English agent contract](docs-en/guide/agent-contract.md) or the [Traditional Chinese agent contract](docs/guide/agent-contract.md).
+
 - Always: `docs/guide/agent-contract.md`, `docs/guide/workflow.md`, `docs/rules/arranging.md`.
 - Harmonica tone, articulation or ensemble playback: read `docs/rules/harmonica-performance.md`. For SoundFont/VST choices or audio sampling also read `docs/guide/sound-sampling.md`; teaching videos and caption evidence are indexed in `docs/history/dming-studio-sources.md`.
-- Jianpu: produce it with the HarpScore plugins, not by hand. Read `docs/engraving/jianpu-plugin.md`: run HarpScore Ensemble when the parts are not harmonica instruments yet, then HarpScore Jianpu (or `python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz`, which also runs `verify`). Rerun it after any note edit; it rebuilds the overlay. `docs/rules/jianpu.md` is the plugin's specification; only items marked 人工 and the plugin's known limits need your judgement. Use the chosen profile in `profiles/`.
+- Jianpu: produce it with the HarpScore plugins, not by hand. Read `docs/engraving/jianpu-plugin.md`: run HarpScore Ensemble when the parts are not harmonica instruments yet, then HarpScore Jianpu (or `python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz`, which also runs `verify`). Rerun it after any note edit; it rebuilds the overlay. `docs/rules/jianpu.md` is the plugin's specification; only items marked Manual (人工) and the plugin's known limits need your judgement. Use the chosen profile in `profiles/`.
 - Reusing the founding user's style: `docs/history/preferences.md` and `profiles/skyhong.json`.
 - Resolving an old contradictory instruction: `docs/history/conversation-decisions.md`. Later explicit corrections supersede earlier requests; do not average contradictory instructions.
 - MuseScore editing/export: `docs/engraving/musescore-adapter.md`. Machine-specific constraints are conditional.

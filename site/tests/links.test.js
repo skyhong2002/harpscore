@@ -31,7 +31,7 @@ test('internal links resolve in the built site', { skip: !existsSync(join(DIST, 
 });
 
 test('downloads and agent files are published', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
-  for (const file of ['SKILL.md', 'llms.txt', 'llms-full.txt', 'downloads/harpscore-musescore-plugin.zip', 'downloads/harpscore-skill.zip', 'downloads/source.zip']) {
+  for (const file of ['SKILL.md', 'llms.txt', 'llms-full.txt', 'llms-en.txt', 'llms-full-en.txt', 'downloads/agent-kit.zip', 'downloads/harpscore-musescore-plugin.zip', 'downloads/harpscore-skill.zip', 'downloads/source.zip']) {
     assert.ok(existsSync(join(DIST, file)), file);
   }
 });
@@ -77,7 +77,7 @@ test('both homes expose the starter prompt and direct MuseScore templates', { sk
 
 test('each English chapter preserves the original heading structure and rule anchors', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
   const docsDir = new URL('../../docs/', import.meta.url).pathname;
-  const englishDir = new URL('../src/content/docs-en/', import.meta.url).pathname;
+  const englishDir = new URL('../../docs-en/', import.meta.url).pathname;
   const chapters = (dir) => readdirSync(dir, { recursive: true }).filter(name => name.endsWith('.md')).sort();
   const headings = (markdown) => [...markdown.matchAll(/^(#{1,6}) /gm)].map(match => match[1]);
   const ids = (markdown) => [...markdown.matchAll(/^(?:- )?([A-Z]\d{2,3}[a-z]?) · /gm)].map(match => match[1]);
@@ -111,4 +111,14 @@ test('both headers use the site mark and English rule search indexes translated 
   assert.match(jianpu, /href="\/harpscore\/en\/docs\/rules\/verification\/#V21a"/);
   const guide = readFileSync(join(DIST, 'en/docs/engraving/jianpu-plugin/index.html'), 'utf8');
   assert.match(guide, /id="page-by-page-verification"/);
+});
+
+test('downloads and homepage prompts point readers to their language', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
+  for (const [prefix, docs, suffix] of [['', 'docs/', ''], ['en/', 'docs-en/', '-en']]) {
+    const home = readFileSync(join(DIST, prefix, 'index.html'), 'utf8');
+    const downloads = readFileSync(join(DIST, prefix, 'download/index.html'), 'utf8');
+    assert.ok(home.includes(`href="${BASE}llms${suffix}.txt"`));
+    assert.ok(home.match(/<pre\b[^>]*>([^<]+)<\/pre>/)?.[1].includes(docs));
+    assert.ok(downloads.includes(`href="${BASE}llms-full${suffix}.txt"`));
+  }
 });
