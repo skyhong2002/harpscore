@@ -54,7 +54,15 @@ test('every public page has working locale alternates and shared downloads', { s
       assert.ok(html.includes(`hreflang="${lang === 'en' ? 'zh-Hant' : 'en'}" href="${origin}${alternate}"`), local);
       assert.ok(html.includes(`class="language-switch" href="${alternate}"`), local);
     }
-    assert.deepEqual(getDownloads(zhHTML), getDownloads(enHTML), route);
+    const zhDownloads = getDownloads(zhHTML);
+    const enDownloads = getDownloads(enHTML);
+    if (route === 'brief/') {
+      assert.ok(zhDownloads.includes(`${BASE}examples/brief.json`));
+      assert.ok(enDownloads.includes(`${BASE}examples/brief.en.json`));
+      assert.deepEqual(zhDownloads.map(ref => ref.replace(/\/examples\/brief\.json$/, '/examples/brief.en.json')), enDownloads);
+    } else {
+      assert.deepEqual(zhDownloads, enDownloads, route);
+    }
   }
 });
 

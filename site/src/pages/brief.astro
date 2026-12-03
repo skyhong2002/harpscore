@@ -15,6 +15,7 @@ const { ensembles, levels } = briefOptions(locale);
       <p class="muted note">
         {t('把指令連同 ', 'Share the generated prompt, your actual reference files and the ')}<a href={page('download/#agent')}>HarpScore skill</a>{t(' 交給 agent，並提供實際參考檔案。已有口琴五線譜時，可直接使用', ' with your agent. If you already have harmonica staff notation, use the ')}<a href={page('download/')}>{t('簡譜外掛', 'Jianpu plugin')}</a>{t('。', '.')}
       </p>
+      <p><a href={url(t('examples/brief.json', 'examples/brief.en.json'))} download>{t('下載需求範例 JSON', 'Download example brief JSON')}</a></p>
     </header>
 
     <form id="brief-form" class="card" data-version={VERSION} data-locale={locale}

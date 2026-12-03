@@ -32,6 +32,8 @@ Both the installable skill and agent reference kit include the English and Tradi
 
 安裝後可用 `$harpscore`。Skill 安裝包與 Agent 文件包都提供繁中 `docs/` 和英文 `docs-en/` 規範，可離線閱讀。未安裝時，從 [SKILL.md](SKILL.md) 和 [AGENTS.md](AGENTS.md) 開始，或下載純文字規範。 [繁中純文字](https://skyhong2002.github.io/harpscore/llms-full.txt) · [English plain text](https://skyhong2002.github.io/harpscore/llms-full-en.txt) · [雙語下載 / Bilingual downloads](https://skyhong2002.github.io/harpscore/en/download/)
 
+Codex uses the English card in [agents/openai.yaml](agents/openai.yaml). For a Traditional Chinese card, copy the contents of [agents/openai.zh-Hant.yaml](agents/openai.zh-Hant.yaml) into `agents/openai.yaml` in your installed skill. Example briefs are available in [English](examples/brief.en.json) and [繁體中文](examples/brief.json).
+
 ## What is inside
 
 - Agent 守則：何時讀哪些資料、先試做什麼、怎樣才算真的完成。

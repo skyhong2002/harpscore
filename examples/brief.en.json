@@ -1,0 +1,17 @@
+{
+  "schema_version": "0.1",
+  "title": "Original practice piece",
+  "source": "Original melody and demo recording supplied by the user",
+  "ensemble": "duet",
+  "level": "beginner-2-months",
+  "profile": "fixed-c",
+  "editions": [
+    "combined-harmonicas"
+  ],
+  "notation": [
+    "staff",
+    "jianpu"
+  ],
+  "pdf": false,
+  "notes": "Keep complete phrases in one harmonica part and give difficult runs to the accompaniment. Confirm the instrument models and their sounding ranges first."
+}

@@ -39,9 +39,16 @@ test('user contents preserved without execution', () => {
   assert.match(prompt(brief, '0'), /保留 332/);
 });
 
-test('briefs have the same keys as the published example', () => {
-  const example = JSON.parse(readFileSync(new URL('../../examples/brief.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(makeBrief(base)).sort(), Object.keys(example).sort());
+test('both published examples match the brief schema and share machine-readable settings', () => {
+  const zh = JSON.parse(readFileSync(new URL('../../examples/brief.json', import.meta.url), 'utf8'));
+  const en = JSON.parse(readFileSync(new URL('../../examples/brief.en.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(makeBrief(base)).sort(), Object.keys(zh).sort());
+  for (const field of ['title', 'source', 'notes']) {
+    assert.match(en[field], /^[\x20-\x7E]+$/);
+    assert.notEqual(en[field], zh[field]);
+  }
+  assert.deepEqual(en, { ...zh, title: en.title, source: en.source, notes: en.notes });
+  assert.deepEqual(makeBrief(en, 'en'), en);
 });
 
 test('English brief and prompt keep the same schema, user input and edition choices', () => {
