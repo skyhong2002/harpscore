@@ -193,7 +193,7 @@ def native_events(root):
     fingerprinted anchor rests) and visibility/colour/offset properties are
     ignored: they are display. Ottavas, hairpins and other spanners, ties
     with their endpoints, dynamics, tempo, articulations, note muting,
-    measure lengths and repeats are compared.
+    measure lengths, repeat markers and repeat play counts are compared.
     """
     score = root.find("Score")
     result = {}
@@ -203,7 +203,10 @@ def native_events(root):
         for mi, measure in enumerate(staff.findall("Measure")):
             events.append((mi, "measure", measure.get("len"),
                            tuple(sorted(c.tag for c in measure if c.tag in
-                                        ("startRepeat", "endRepeat", "irregular", "breakMultiMeasureRest")))))
+                                        ("startRepeat", "irregular", "breakMultiMeasureRest")))))
+            end_repeat = measure.find("endRepeat")
+            if end_repeat is not None:
+                events.append((mi, "endRepeat", (end_repeat.text or "").strip()))
             for vi, voice in enumerate(measure.findall("voice")):
                 t, ratios = Fraction(0), []
                 for el in voice:

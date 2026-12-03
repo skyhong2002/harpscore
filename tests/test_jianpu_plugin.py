@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -301,7 +302,6 @@ class VerifyTool(unittest.TestCase):
         return path
 
     def test_overlay_only_changes_pass_and_music_changes_fail(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             src = self.write(tmp, "a.mscx")
             anchor = ('<voice/><voice/><voice><Rest><color r="0" g="0" b="1" a="255"/>'
@@ -323,6 +323,29 @@ class VerifyTool(unittest.TestCase):
                 bad = Path(tmp) / f"{name}.mscx"
                 bad.write_text(changed)
                 self.assertTrue(tool.verify(src, bad), name)
+
+    def test_repeat_play_count_change_fails(self):
+        fixture = ROOT / "pieces" / "entertainer" / "scores" / "HarpScore_Quartet.mscz"
+        root = tool.read_mscx(fixture)
+        measures = root.findall("Score/Staff[@id='1']/Measure")
+        measures[4].insert(0, ET.Element("startRepeat"))
+        end_repeat = ET.Element("endRepeat")
+        end_repeat.text = "3"
+        measures[7].insert(0, end_repeat)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "repeat-3.mscx"
+            converted = Path(tmp) / "converted.mscx"
+            ET.ElementTree(root).write(source, encoding="utf-8")
+
+            # The ending barline stays in bar 8 while the play count changes.
+            end_repeat.text = "2"
+            ET.ElementTree(root).write(converted, encoding="utf-8")
+            self.assertTrue(tool.verify(source, converted))
+
+            end_repeat.text = "3"
+            ET.ElementTree(root).write(converted, encoding="utf-8")
+            self.assertEqual(tool.verify(source, converted), [])
 
     def test_rest_dots_hidden_only_on_overlaid_rests(self):
         root = ET.fromstring(MSCX.format(restcolor='<color r="255" g="255" b="255" a="0"/>', anchor=""))
