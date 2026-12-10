@@ -1371,6 +1371,22 @@ MuseScore {
             }
         }
         if (!marks.length) return;
+        // A tempo mark at the same spot as a rehearsal mark sits right of
+        // it, on the same line (J14). MuseScore aligns the pair only while
+        // autoplace is on; once the marks are fixed the tempo falls back to
+        // the bar's start, under a letter moved past the bar number.
+        var pairs = [], rmAt = {};
+        var markSpot = function (m) {
+            var t = m.parent.tick;
+            return Math.floor(m.track / 4) + ":" + (typeof t === "number" ? t : t.ticks);
+        };
+        marks.forEach(function (m) {
+            if (m.type === Element.REHEARSAL_MARK && m.parent) rmAt[markSpot(m)] = m;
+        });
+        marks.forEach(function (m) {
+            var rm = m.type === Element.TEMPO_TEXT && m.parent ? rmAt[markSpot(m)] : null;
+            if (rm) pairs.push({rm: rm, tempo: m});
+        });
         marks.forEach(function (m) { m.autoplace = true; m.offset = Qt.point(0, 0); });
         curScore.doLayout(frac(0), frac(-1));
         // A rehearsal letter on a system's first bar shares the corner with
@@ -1392,9 +1408,23 @@ MuseScore {
             if (dx > 0) m.offset = Qt.point(m.offset.x + dx, m.offset.y);
         });
         curScore.doLayout(frac(0), frac(-1));
+        // Fixed from here on: autoplace would push a mark into the previous
+        // system to clear the hidden native layer. Switching it off rebases
+        // the offset and can move whole systems (the room autoplace kept for
+        // the marks is released), so heights are measured afterwards and
+        // kept relative to the staff, not to the page.
+        marks.forEach(function (m) { m.autoplace = false; });
+        curScore.doLayout(frac(0), frac(-1));
+        if (pairs.length) {
+            pairs.forEach(function (p) {
+                var dx = inkBox(p.rm).r + 0.6 - inkBox(p.tempo).l;
+                if (dx > 0) p.tempo.offset = Qt.point(p.tempo.offset.x + dx, p.tempo.offset.y);
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
         var obstacles = [];
-        // Keyed by staff and bar: pages share coordinates, so only the
-        // mark's own bar may count.
+        // Keyed by staff and bar: pages share coordinates, so only bars
+        // under the mark in its own system may count.
         var barOf = function (tick) {
             var m = curScore.firstMeasure;
             while (m && m.nextMeasure && m.nextMeasure.tick.ticks <= tick) m = m.nextMeasure;
@@ -1417,22 +1447,28 @@ MuseScore {
             var segs = t.spannerSegments;
             if (segs.length) obstacles.push({key: Math.floor(t.track / 4) + ":" + barOf(t.spannerTick.ticks), el: segs[0]});
         });
-        // Target page heights, from the overlay under each mark (measured
-        // after autoplace has set its horizontal place).
+        // Each mark's bottom, as a distance from a digit of its bar (the
+        // system's top row): {ref, rise}.
+        var anchorY = function (el) { return el.pagePos.y - el.offset.y; };
         var targets = marks.map(function (m) {
             var mb = inkBox(m), staffIdx = Math.floor(m.track / 4), top = null;
             // This system's staff line, from a digit in the mark's bar:
             // only ink around it counts (systems can sit close).
-            var bar = m.parent ? m.parent.parent : null, base = null;
+            var bar = m.parent ? m.parent.parent : null, ref = null;
             inkTexts.forEach(function (c) {
-                if (base === null && bar && c.key === staffIdx + ":" + bar.tick.ticks
+                if (ref === null && bar && c.key === staffIdx + ":" + bar.tick.ticks
                         && (c.kind === "digit" || c.kind === "rest" || c.kind === "dash"))
-                    base = c.el.pagePos.y - c.el.offset.y;
+                    ref = c.el;
             });
-            if (base === null) return null;
-            var key = staffIdx + ":" + (bar ? bar.tick.ticks : -1);
+            if (ref === null) return null;
+            var base = anchorY(ref);
+            // A long mark also covers the next bars of its system.
+            var keys = [staffIdx + ":" + bar.tick.ticks];
+            for (var nb = bar.nextMeasure, px = bar.pagePos.x; nb && nb.pagePos.x > px && nb.pagePos.x < mb.r;
+                    px = nb.pagePos.x, nb = nb.nextMeasure)
+                keys.push(staffIdx + ":" + nb.tick.ticks);
             obstacles.forEach(function (o) {
-                if (o.key !== key || !o.el.visible) return;
+                if (keys.indexOf(o.key) < 0 || !o.el.visible) return;
                 var b = inkBox(o.el);
                 if (b.r < mb.l - 0.3 || b.l > mb.r + 0.3) return;
                 if (b.b < base - 6 || b.t > base + 2) return;
@@ -1442,23 +1478,48 @@ MuseScore {
             // Not where autoplace put it: that can be the previous system.
             var bottom = base - (openingTempo(m) ? 6.5 : 2.0);
             if (top !== null && top - gap < bottom) { bottom = top - gap; raised++; }
-            return bottom;
+            return {ref: ref, rise: base - bottom};
         });
-        // Fixed from here on: autoplace would push a mark into the previous
-        // system to clear the hidden native layer. Switching it off rebases
-        // the offset, so correct against the targets after each layout.
-        marks.forEach(function (m) { m.autoplace = false; });
-        curScore.doLayout(frac(0), frac(-1));
-        for (var pass = 0; pass < 2; pass++) {
+        // A tempo mark beside its rehearsal mark shares one line, the higher.
+        pairs.forEach(function (p) {
+            var a = targets[marks.indexOf(p.rm)], b = targets[marks.indexOf(p.tempo)];
+            if (!a || !b) return;
+            a.rise = b.rise = Math.max(a.rise, b.rise);
+        });
+        for (var pass = 0; pass < 3; pass++) {
             marks.forEach(function (m, k) {
-                if (targets[k] === null) return;
-                var delta = targets[k] - inkBox(m).b;
+                if (!targets[k]) return;
+                var delta = anchorY(targets[k].ref) - targets[k].rise - inkBox(m).b;
                 var dx = openingTempo(m) && frame && frame.type === Element.VBOX ? frame.pagePos.x - inkBox(m).l : 0;
                 if (Math.abs(delta) > 0.005 || Math.abs(dx) > 0.005)
                     m.offset = Qt.point(m.offset.x + dx, m.offset.y + delta);
             });
             curScore.doLayout(frac(0), frac(-1));
         }
+        // The room autoplace kept under a title frame goes with it: where a
+        // mark now reaches into the frame above its system, widen the
+        // frame's bottom gap by what is missing.
+        var framesWidened = 0;
+        var systems = curScore.systems;
+        for (var si = 1; si < systems.length; si++) {
+            var sys = systems[si], above = systems[si - 1];
+            var frame = above.measures && above.measures.length ? above.measures[0] : null;
+            if (!sys.firstMeasure || !frame || frame.type !== Element.VBOX) continue;
+            var from = sys.firstMeasure.tick.ticks, to = sys.lastMeasure.tick.ticks + sys.lastMeasure.ticks.ticks;
+            var frameBottom = frame.pagePos.y + frame.bbox.y + frame.bbox.height, need = 0;
+            if (frame.pagePos.y > sys.firstMeasure.pagePos.y) continue;   // not on the same page
+            marks.forEach(function (m) {
+                var t = m.parent.tick, tick = typeof t === "number" ? t : t.ticks;
+                if (tick >= from && tick < to) need = Math.max(need, frameBottom + gap - inkBox(m).t);
+            });
+            if (need > 0.02) {
+                // The system keeps at least the bottom gap below the frame.
+                frame.bottomGap = Math.ceil((sys.pagePos.y - frameBottom + need) * 10) / 10;
+                framesWidened++;
+            }
+        }
+        if (framesWidened) curScore.doLayout(frac(0), frac(-1));
+        report.titleFramesWidened = framesWidened;
         report.systemMarksRaised = raised;
     }
 

@@ -510,6 +510,16 @@ class PluginFiles(unittest.TestCase):
         # J14: tempo and rehearsal marks clear the overlay of their own bar;
         # a bottom Chord staff's names get room before the next system.
         self.assertIn("raiseSystemMarks();", text)
+        # D134: mark heights follow the system's digits after the marks are
+        # fixed; a tempo at a rehearsal letter sits right of it on one line;
+        # a first-system mark never reaches into the title frame.
+        body = text[text.index("function raiseSystemMarks()"):text.index("function fitUnderlines()")]
+        self.assertLess(body.index("m.autoplace = false;"), body.index("var targets = marks.map("))
+        self.assertIn("anchorY(targets[k].ref) - targets[k].rise", body)
+        self.assertIn("inkBox(p.rm).r + 0.6 - inkBox(p.tempo).l", body)
+        self.assertIn("a.rise = b.rise = Math.max(a.rise, b.rise);", body)
+        self.assertIn("frame.type !== Element.VBOX", body)
+        self.assertIn("frame.bottomGap =", body)
         # J14/D133: every barline ends where the system's opening barline
         # does; the bottom staff keeps MuseScore's one-line defaults.
         self.assertNotIn("extendLastBarline", text)

@@ -30,7 +30,7 @@ Read warnings and `lineResidual` in `last-run.json` before inspecting the pages.
 - Unconverted voices 3 and 4 where their rhythm differs from voice 2.
 - Chord dynamics crowded on both sides or symbols colliding at every tuplet division. First adjust system breaks or bar widths in the staff score and reconvert. Apply and document local edits only if needed.
 - A measure too wide for a system. Change the breaks in the staff edition and reconvert.
-- Tempos and rehearsal marks above the overlay must still clear the title and preceding system.
+- Tempos and rehearsal marks above the overlay must still clear the title and preceding system; a tempo mark at a rehearsal letter sits to its right, so also check that a long tempo text stays inside the right margin (D134).
 
 ## Find anomalously wide measures
 
