@@ -1334,10 +1334,31 @@ MuseScore {
         report.octaveLinesRaised = raised;
     }
 
+    // Marks on a numbered chord that a meter label, tempo or rehearsal
+    // mark above must clear, keyed by staff and bar: the staccato x,
+    // articulations and the tuplet bracket raised over the digits (J23).
+    function chordMarkObstacles() {
+        var out = [], seen = [];
+        numberedChords.forEach(function (c) {
+            var bar = c.chord.parent ? c.chord.parent.parent : null;
+            if (!bar) return;
+            var key = c.staffIdx + ":" + bar.tick.ticks;
+            if (c.staccato) out.push({key: key, el: c.staccato});
+            for (var j = 0; j < c.chord.articulations.length; j++)
+                out.push({key: key, el: c.chord.articulations[j]});
+            var t = c.chord.tuplet;
+            if (t && t.visible && seen.indexOf(t) < 0) { seen.push(t); out.push({key: key, el: t}); }
+        });
+        return out;
+    }
+
     function placeTimeSignatures() {
         var byBar = {};
         inkTexts.forEach(function (item) {
             (byBar[item.key] = byBar[item.key] || []).push(item.el);
+        });
+        chordMarkObstacles().forEach(function (o) {
+            if (o.el.visible) (byBar[o.key] = byBar[o.key] || []).push(o.el);
         });
         timeSigTexts.forEach(function (item) {
             var el = item.el, bar = el.parent.parent;
@@ -1417,7 +1438,7 @@ MuseScore {
         curScore.doLayout(frac(0), frac(-1));
         if (pairs.length) {
             pairs.forEach(function (p) {
-                var dx = inkBox(p.rm).r + 0.6 - inkBox(p.tempo).l;
+                var dx = inkBox(p.rm).r + 1.0 - inkBox(p.tempo).l;
                 if (dx > 0) p.tempo.offset = Qt.point(p.tempo.offset.x + dx, p.tempo.offset.y);
             });
             curScore.doLayout(frac(0), frac(-1));
@@ -1432,12 +1453,7 @@ MuseScore {
         };
         inkTexts.forEach(function (c) { obstacles.push({key: c.key, el: c.el}); });
         timeSigTexts.forEach(function (c) { obstacles.push({key: c.staffIdx + ":" + c.el.parent.parent.tick.ticks, el: c.el}); });
-        numberedChords.forEach(function (c) {
-            var key = c.staffIdx + ":" + barOf(c.chord.parent.tick);
-            if (c.staccato) obstacles.push({key: key, el: c.staccato});
-            for (var j = 0; j < c.chord.articulations.length; j++)
-                obstacles.push({key: key, el: c.chord.articulations[j]});
-        });
+        chordMarkObstacles().forEach(function (o) { obstacles.push(o); });
         createdLines.forEach(function (c) {
             if (c.kind !== "octave") return;
             var segs = c.line.spannerSegments;
@@ -1717,7 +1733,11 @@ MuseScore {
         above.forEach(function (row, index) {
             Object.keys(row).forEach(function (staff) {
                 var area = (occupied[index][staff] || []).concat(noteMarks[index][staff] || []);
-                if (!area.length) return;
+                // A plain staff text (rit., dolce) also clears the digits'
+                // raised accidentals and octave dots it would sit on (J14).
+                var labels = row[staff].some(function (el) { return el.type === Element.STAFF_TEXT && !isOverlay(el); });
+                var glyphBoxes = labels ? (glyphs[index][staff] || []).map(inkBox) : [];
+                if (!area.length && !glyphBoxes.length) return;
                 // A tempo mark or rehearsal mark must also clear a meter
                 // or octave line that was lifted in front of it.
                 row[staff].sort(function (a, b) {
@@ -1729,9 +1749,18 @@ MuseScore {
                 var boxes = area.map(inkBox);
                 row[staff].forEach(function (el) {
                     var box = inkBox(el), top = box.b;
-                    boxes.forEach(function (other) {
-                        if (crosses(box, other, gap)) top = Math.min(top, other.t - gap);
-                    });
+                    var label = el.type === Element.STAFF_TEXT && !isOverlay(el);
+                    var against = label ? boxes.concat(glyphBoxes, row[staff].filter(function (o) {
+                        return o !== el && (o.type === Element.TEMPO_TEXT || o.type === Element.REHEARSAL_MARK);
+                    }).map(inkBox)) : boxes;
+                    // Settle: a lifted label may meet the next mark above.
+                    for (var settle = 0; settle < 4; settle++) {
+                        var before = top, probe = {l: box.l, r: box.r, t: box.t + top - box.b, b: top};
+                        against.forEach(function (other) {
+                            if (crosses(probe, other, gap)) top = Math.min(top, other.t - gap);
+                        });
+                        if (top === before) break;
+                    }
                     if (top >= box.b - 0.02) return;
                     var dy = top - box.b;
                     el.offset = Qt.point(el.offset.x, el.offset.y + dy);
@@ -2113,7 +2142,10 @@ MuseScore {
                 var octaveUpper = profile.octaveShorthand && el.notes.length === 2
                         && Math.abs(el.notes[0].pitch - el.notes[1].pitch) === 12
                         && el.notes[n].pitch === Math.max(el.notes[0].pitch, el.notes[1].pitch);
-                tie.visible = !dashTarget && !octaveUpper;
+                // A Chord attack prints one x/X however many reeds sound:
+                // one arc, from its first note (J09a).
+                var hiddenReed = role === "chord" && n > 0;
+                tie.visible = !dashTarget && !octaveUpper && !hiddenReed;
                 tie.slurDirection = Direction.UP;
                 if (tie.visible) createdTies.push(tie);
             }

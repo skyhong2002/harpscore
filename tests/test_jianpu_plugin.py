@@ -516,10 +516,20 @@ class PluginFiles(unittest.TestCase):
         body = text[text.index("function raiseSystemMarks()"):text.index("function fitUnderlines()")]
         self.assertLess(body.index("m.autoplace = false;"), body.index("var targets = marks.map("))
         self.assertIn("anchorY(targets[k].ref) - targets[k].rise", body)
-        self.assertIn("inkBox(p.rm).r + 0.6 - inkBox(p.tempo).l", body)
+        self.assertIn("inkBox(p.rm).r + 1.0 - inkBox(p.tempo).l", body)
         self.assertIn("a.rise = b.rise = Math.max(a.rise, b.rise);", body)
         self.assertIn("frame.type !== Element.VBOX", body)
         self.assertIn("frame.bottomGap =", body)
+        # D135: meter labels, tempos and rehearsal marks clear the staccato x,
+        # articulations and raised tuplet brackets; plain staff texts clear
+        # raised accidentals and octave dots, then any tempo above them; a
+        # Chord attack draws one tie arc.
+        self.assertIn("function chordMarkObstacles()", text)
+        self.assertIn("var t = c.chord.tuplet;", text)
+        self.assertIn("chordMarkObstacles().forEach(function (o) { obstacles.push(o); });", body)
+        self.assertIn("var glyphBoxes = labels ? (glyphs[index][staff] || []).map(inkBox) : [];", text)
+        self.assertIn("o.type === Element.TEMPO_TEXT || o.type === Element.REHEARSAL_MARK", text)
+        self.assertIn('var hiddenReed = role === "chord" && n > 0;', text)
         # J14/D133: every barline ends where the system's opening barline
         # does; the bottom staff keeps MuseScore's one-line defaults.
         self.assertNotIn("extendLastBarline", text)
