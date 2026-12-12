@@ -437,7 +437,7 @@ function timeSigLabel(num, den) {
 
 // A bar's share follows its printed columns. The ratio corrects the
 // renderer’s existing width while leaving its rhythmic spacing in place.
-function measureStretchPlan(bars) {
+function measureStretchPlan(bars, printLayout) {
     if (bars.length < 2 || bars.some(function (bar) { return !(bar.width > 0 && bar.ink > 0 && bar.stretch > 0); }))
         return bars.map(function (bar) { return bar.stretch; });
     var width = 0, ink = 0;
@@ -450,7 +450,35 @@ function measureStretchPlan(bars) {
         return bars.map(function (bar) { return bar.stretch; });
     return bars.map(function (bar, index) {
         var ratio = ratios[index];
-        if (Math.abs(ratio - 1) < 0.08) return bar.stretch;
+        if (!printLayout && Math.abs(ratio - 1) < 0.08) return bar.stretch;
+        // MuseScore applies stretch only to the flexible portion of a bar.
+        // Compensate for fixed margins when the print preset has locked wraps.
+        if (printLayout) ratio = Math.pow(ratio, 1.55);
         return Math.max(0.1, Math.min(10, bar.stretch * Math.max(0.55, Math.min(1.8, ratio))));
     });
+}
+
+// Rendered row ends are zero-based indices, user-facing systems start at 1.
+// Moving one boundary leaves the following system's end (and all others) intact.
+function layoutRows(ends, moves, pageSizes) {
+    var rows = ends.slice();
+    moves.forEach(function (move) {
+        var i = move[0] - 1, delta = move[1];
+        if (i < 0 || i + 1 >= rows.length || Math.abs(delta) !== 1)
+            throw new Error("move needs two adjacent systems and a change of +1 or -1");
+        var next = rows[i] + delta;
+        if (next <= (i ? rows[i - 1] : -1) || next >= rows[i + 1])
+            throw new Error("move would leave an empty system");
+        rows[i] = next;
+    });
+    var pages = [];
+    if (pageSizes.length) {
+        if (pageSizes.some(function (n) { return !(n > 0 && n === Math.floor(n)); }))
+            throw new Error("systems per page must be positive integers");
+        for (var n = 0, p = 0; n < rows.length; p++) {
+            n += pageSizes[Math.min(p, pageSizes.length - 1)];
+            if (n < rows.length) pages.push(n);
+        }
+    }
+    return {ends: rows, pages: pages};
 }

@@ -320,7 +320,50 @@ def load_check(mscore, path, timeout=300):
     return (lines[-1] if lines else f"exit {proc.returncode}")[-300:]
 
 
-def convert(src, dst, mscore=None, plugin_root=None):
+def layout_options(print_layout, systems, moves, gaps):
+    """Validate one-shot layout requests before launching MuseScore."""
+    options = {}
+    if print_layout:
+        options["print"] = True
+    if systems is not None:
+        if not re.fullmatch(r"[1-9]\d*(,[1-9]\d*)*", systems):
+            raise ValueError("--systems expects positive counts, e.g. 4,5")
+        options["systems"] = list(map(int, systems.split(",")))
+    for move in moves:
+        if not re.fullmatch(r"[1-9]\d*:[+-]1", move):
+            raise ValueError("--move expects SYSTEM:+1 or SYSTEM:-1")
+        options.setdefault("moves", []).append(list(map(int, move.split(":"))))
+    for gap in gaps:
+        if not re.fullmatch(r"[1-9]\d*:[1-9]\d*:\d+(?:\.\d+)?", gap):
+            raise ValueError("--gap expects SYSTEM:STAFF:SPACES")
+        row, staff, value = gap.split(":")
+        if int(staff) < 2 or not 0 < float(value) < float("inf"):
+            raise ValueError("--gap needs a preceding staff and a positive distance")
+        options.setdefault("gaps", []).append([int(row), int(staff), float(value)])
+    return options
+
+
+def layout_source(src, folder, options):
+    # Keep one-shot commands out of the user's original and the plugin install.
+    target = Path(folder) / src.name
+    def inject(root):
+        score = root.find("Score")
+        tag = score.find("metaTag[@name='jianpuLayoutRequest']")
+        if tag is None:
+            tag = ET.Element("metaTag", name="jianpuLayoutRequest")
+            score.insert(0, tag)
+        tag.text = json.dumps(options)
+    if src.suffix == ".mscx":
+        root = read_mscx(src)
+        inject(root)
+        ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
+    else:
+        shutil.copyfile(src, target)
+        rewrite_mscz(target, inject)
+    return target
+
+
+def convert(src, dst, mscore=None, plugin_root=None, layout=None):
     src, dst = Path(src).resolve(), Path(dst).resolve()
     if src == dst:
         raise SystemExit("write to a new file; keep the staff edition as the source")
@@ -335,7 +378,9 @@ def convert(src, dst, mscore=None, plugin_root=None):
     tmp = dst.with_name(dst.stem + ".harpscore-tmp" + dst.suffix)
     if tmp.exists():
         tmp.unlink()
-    code, output = run_plugin(mscore, src, tmp)
+    with tempfile.TemporaryDirectory() as folder:
+        source = layout_source(src, folder, layout) if layout else src
+        code, output = run_plugin(mscore, source, tmp)
     if not tmp.exists():
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
@@ -375,6 +420,10 @@ def main(argv=None):
     p = sub.add_parser("convert", help="headless conversion of harmonica staves to jianpu")
     p.add_argument("source"); p.add_argument("output")
     p.add_argument("--mscore"); p.add_argument("--plugin-root")
+    p.add_argument("--print-layout", action="store_true", help="apply print typography and spacing")
+    p.add_argument("--systems", help="systems per page, repeat last count (e.g. 4,5)")
+    p.add_argument("--move", action="append", default=[], help="move a system boundary, e.g. 2:+1 or 2:-1")
+    p.add_argument("--gap", action="append", default=[], help="minimum staff gap in sp, e.g. 2:3:9.5")
     p = sub.add_parser("verify", help="check that native playback data is unchanged")
     p.add_argument("source"); p.add_argument("output")
     args = ap.parse_args(argv)
@@ -386,7 +435,11 @@ def main(argv=None):
         problems = verify(args.source, args.output)
         print("native music unchanged" if not problems else "\n".join(problems))
         return 1 if problems else 0
-    report = convert(args.source, args.output, args.mscore, args.plugin_root)
+    try:
+        layout = layout_options(args.print_layout, args.systems, args.move, args.gap)
+    except ValueError as exc:
+        ap.error(str(exc))
+    report = convert(args.source, args.output, args.mscore, args.plugin_root, layout)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     return 1 if report.get("errors") or report.get("verify") else 0
 

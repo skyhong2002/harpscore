@@ -11,6 +11,8 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | Choose Chromatic, Chord, Bass or Keep for each part. Applies verified instruments (`harmonica-c16c`, `concertina` reed timbre and `bass-harmonica`) and names (C H. 1, C H. 2, Chord and DB H., D124 and D128). Clears short names so later systems omit labels. For Chord, sets a single rhythmic line without printed clef or key signature, up-stems and filled slashes for quarters and shorter or hollow diamonds for halves and longer (A07a). Places chord symbols under the rhythm and dynamics below the symbols (J10). Preserves pitch, duration and velocity. |
 | HarpScore Jianpu: Convert / Rebuild | Creates the overlay for harmonica staves. Rerunning removes the old overlay first. Piano and other parts stay in staff notation (J19). |
+| HarpScore Jianpu: Print Layout | Apply print typography and footers. Distribute measure widths using glyph density and rhythm groups. |
+| HarpScore Jianpu: Adjust Layout | Set systems per page, move a measure across a system break or change one staff gap, then rebuild Jianpu. |
 | HarpScore Jianpu: Balance Measure Widths | Applies the same measure-width allocation to existing Jianpu while keeping notation and system breaks. Supports all-Jianpu and mixed scores. |
 | HarpScore Jianpu: Clear Slurs and Ties | Applies standard curve clearance to existing Jianpu. Checks ties, slurs and system continuations segment by segment. |
 | HarpScore Jianpu: Refine Vertical Spacing | Applies curve clearance and adds clearance around parts with vertically stacked pitches. |
@@ -45,6 +47,23 @@ python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 
 `verify` compares parts using actual timing, including offsets and tuplet ratios. It checks pitch, spelling, duration, muting, techniques, grace notes, tie endpoints, dynamics, tempo, ottavas, hairpins, keys, meters and repeats. Overlay text, underlines, anchor rests, visibility, color and position are display properties outside this comparison. MuseScore reads dynamic velocity 0 as the default for its mark, and `verify` uses the same interpretation. The plugin changes display while preserving playback data.
 
+## Print layout and local adjustments
+
+Save a copy of the staff score. Choose **Print Layout** for a print edition or **Convert / Rebuild** for the original layout. After note edits, **Convert / Rebuild** retains the print edition’s settings.
+
+- The preset styles the existing title frame with a bold title, italic subtitle and smaller credits. The opening tempo sits separately at the left and keeps the original note unit. Later pages center the running title. The footer centers the copyright metadata and places the page count at the right. Add a missing title frame or copyright in MuseScore as needed.
+- The plugin uses actual system breaks, then allocates widths by glyphs and rhythm groups at shared onsets (J03a). A new all-Jianpu quartet uses 7.2 staff spaces between parts with a target of four systems on page one and five thereafter. Other ensembles initially follow the available height. A short last page retains whitespace.
+- Open **Adjust Layout**. Leave the page counts empty to keep page breaks. Enter `4,5` for four systems on the first page and five thereafter, or specify a count for each page. The last value repeats. Count systems from 1 across the entire score. Take the first measure of the next system or send the last measure forward. To set a local gap, check the box and enter the lower Jianpu staff number and the minimum gap above it in staff spaces (sp). Count staves from 1 at the top.
+- **Apply and rebuild** saves native system breaks, page breaks and spacers. They persist on rebuild. Collision clearance can increase a gap. Check `warnings` and `pageStarts` (first measure of each system, grouped by page) when the available space limits the count. Inspect curves, underlines, octave marks and page turns after moving a measure.
+
+These commands create a print edition, bring a measure into system 2 and adjust the gap above staff 3 there, then rebuild. Use `--move 2:-1` to reverse the move. Both `--move` and `--gap` are repeatable.
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz print.mscz --print-layout --systems 4,5
+python3 tools/harpscore_jianpu.py convert print.mscz adjusted.mscz --move 2:+1 --gap 2:3:10
+python3 tools/harpscore_jianpu.py convert adjusted.mscz rebuilt.mscz
+```
+
 ## Role detection
 
 Names take precedence over instrument IDs. Chord in the name selects Chord. `bass-harmonica*`, DB H., D. Bass, Double Bass and BASS select Bass. Other harmonica parts select Chromatic, including harmonica or melodica sounds and names such as C H. 1, Chromatic H. I, Chromonica II, CHR. 3, 1st., Part I and TREMOLO. Piano, glass harmonica and other parts remain in staff notation. Hidden parts such as Chord Playback are skipped.
@@ -70,7 +89,7 @@ The score metaTags `jianpuChromaticUnpointedC` and `jianpuBassUnpointedC` set th
 - Widen dense figures such as thirty-seconds, sixty-fourths and septuplets. Measure visible glyphs at shared positions across the system and allocate space from sparser bars to denser ones, checking line breaks (J03a). Include native noteheads, accidentals, rests and chord symbols in mixed editions. After rebuilding the overlay, measure spaces between adjacent rhythmic positions and increase leading space before a crowded position (J03). If the system is still too wide, adjust breaks under J12.
 - Write chord x/X per J09a. Center symbols below the attack in Avenir Next 9 pt. The baseline is 3.1 staff spaces for quartets and larger and 4.4 for smaller groups. Measure after layout and move down only a symbol that needs room, leaving 0.4 staff spaces below the lowest stacked underline. Hide native symbols while retaining their data (J10). Place triplet brackets above the digits (J23).
 - Clear short names to show part labels only on the first system (J14). The CLI also hides brackets spanning only Jianpu staves, which the plugin API cannot do. Keep the piano brace. Measure and place tempos and rehearsal marks above a bar’s overlay. Move a rehearsal letter to the right of the measure number when it starts a system. If Chord is lowest, allow another 3 staff spaces between systems for symbols. Replace any visible single-line chord staff with the invisible Jianpu staff type.
-- Use invisible single-line staves without stems or clefs. Join barlines across parts, each the length of the system opening line (D133). Remove extra interpart spacing from staff notation. Use the `layouts/summer` defaults of 7.6 for solos and duets and 6.1 for quartets and larger. Turn off vertical spread, which can stretch parts to fill the page when there are few systems. Set the running title (J14 and J15).
+- Use invisible single-line staves without stems or clefs. Join barlines across parts, each the length of the system opening line (D133). Remove extra interpart spacing from staff notation. For the standard layout, use the `layouts/summer` defaults of 7.6 for solos and duets and 6.1 for quartets and larger. Turn off vertical spread, which can stretch parts to fill the page when there are few systems. Set the running title (J14 and J15).
 - After layout, put dynamics 0.3 staff spaces below the part’s lowest ink at that position, including digits, lower dots and underlines. Set chord dynamics level with the symbols. Prefer the left unless it would cross the barline or hit text (D130). When clearance is still needed, add only the space required above the next part (J10, J32 and J32a).
 - On first conversion, turn source page breaks into system breaks, then paginate according to density. A rebuild retains the Jianpu edition’s page breaks, staff and system spacing baselines and top and bottom margins, with local clearance adjusted for the new glyphs (J13a and V22).
 

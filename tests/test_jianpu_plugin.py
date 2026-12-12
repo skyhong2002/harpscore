@@ -10,7 +10,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -42,7 +44,8 @@ vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
   : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
-  : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars)
+  : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars, c.print)
+  : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
   : c.fn === 'chordText' ? ctx.chordSymbolText(c.text)
   : c.fn === 'chordMarkup' ? ctx.chordSymbolMarkup(ctx.chordSymbolText(c.text))
   : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
@@ -86,6 +89,29 @@ def texts(plan, kind=None):
 class CoreRules(unittest.TestCase):
     def plan(self, events, role="melody", **sig):
         return run_core([{"measure": measure(events, **sig), "role": role}])[0]
+
+    def test_boundary_moves_change_only_the_two_adjacent_rows(self):
+        ends = [3, 7, 11, 15, 18, 20]
+        cases = [{"fn": "rows", "ends": ends, "moves": moves, "sizes": [1, 2]}
+                 for moves in ([[2, 1]], [[2, -1]], [[2, 1], [2, -1]])]
+        plus, minus, restored = run_core(cases)
+        self.assertEqual(plus, {"ends": [3, 8, 11, 15, 18, 20], "pages": [1, 3, 5]})
+        self.assertEqual(minus["ends"], [3, 6, 11, 15, 18, 20])
+        self.assertEqual(restored["ends"], ends)
+
+    def test_reject_empty_rows_last_boundary_and_invalid_page_sizes(self):
+        for move, sizes in [([1, -1], []), ([2, 1], []), ([1, 1], [0])]:
+            with self.assertRaises(subprocess.CalledProcessError):
+                run_core([{"fn": "rows", "ends": [0, 3], "moves": [move], "sizes": sizes}])
+
+    def test_print_density_respects_shared_columns_and_manual_stretch(self):
+        bars = [{"width": width, "ink": ink, "stretch": 1.2}
+                for width, ink in [(26.6, 19.3), (26.5, 19.3), (27.4, 21.9), (32, 15.7)]]
+        first, second, dense, sparse = run_core([{"fn": "stretch", "bars": bars, "print": True}])[0]
+        self.assertAlmostEqual(first, second, delta=0.01)
+        self.assertGreater(dense, first)
+        self.assertLess(sparse, 1.2)
+        self.assertGreaterEqual(sparse, 1.2 * 0.55)
 
     def test_sparse_measure_gives_space_to_the_dense_measure(self):
         bars = [
@@ -355,10 +381,37 @@ class NumberedBrackets(unittest.TestCase):
         self.assertEqual(spans, ["0", "1"])  # the piano's brace stays
 
 
+class LayoutRequests(unittest.TestCase):
+    def test_options(self):
+        self.assertEqual(tool.layout_options(False, None, [], []), {})
+        self.assertEqual(tool.layout_options(True, "4,5", ["2:+1", "6:-1"], ["2:3:9.5"]),
+                         {"print": True, "systems": [4, 5], "moves": [[2, 1], [6, -1]], "gaps": [[2, 3, 9.5]]})
+        for args in [("0,5", [], []), ("4,", [], []), (None, ["0:+1"], []), (None, ["2:2"], []),
+                     (None, [], ["1:1:9"]), (None, [], ["1:2:0"]), (None, [], ["1:2:nan"])]:
+            with self.assertRaises(ValueError):
+                tool.layout_options(False, *args)
+
+    def test_source_and_other_archive_entries_untouched(self):
+        options = {"moves": [[1, 1]]}
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as staging:
+            src = Path(tmp) / "source.mscz"
+            with zipfile.ZipFile(src, "w") as archive:
+                archive.writestr("score.mscx", '<museScore><Score><metaTag name="jianpuLayoutRequest"/></Score></museScore>')
+                archive.writestr("other", b"kept")
+            original = src.read_bytes()
+            copy = tool.layout_source(src, staging, options)
+            self.assertEqual(src.read_bytes(), original)
+            self.assertEqual(json.loads(tool.read_mscx(copy).findtext("Score/metaTag")), options)
+            with zipfile.ZipFile(copy) as archive:
+                self.assertEqual(archive.read("other"), b"kept")
+
+
 class PluginFiles(unittest.TestCase):
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
         modes = {
+            "HarpScoreJianpuPrint.qml": "printLayout",
+            "HarpScoreJianpuLayout.qml": "layoutDialog",
             "HarpScoreJianpuSpacing.qml": "spacingOnly",
             "HarpScoreJianpuCurves.qml": "curvesOnly",
             "HarpScoreJianpuPartSpacing.qml": "partSpacingOnly",

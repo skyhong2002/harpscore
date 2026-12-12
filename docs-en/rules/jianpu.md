@@ -21,7 +21,7 @@ J02 · Place a small superscript accidental at the upper left of the digit. With
 
 J03 · Space sixteenths closely, eighths a little wider and quarters wider still. Keep minimum glyph clearance and align simultaneous events vertically across parts. (Plugin measures after layout and widens crowded areas)
 
-J03a · Redistribute measure widths within a system according to the space required by visible digits, accidentals, dots and chord symbols. Count a shared rhythmic position once. For mixed scores, also estimate native staff glyph widths. Leave enough spacing and barline clearance in measures with many rests or held notes so denser measures receive more width. Recheck glyph clearance. If the system is still too wide, regroup under J12. (Plugin allocates width within a system)
+J03a · Redistribute measure widths within a system according to the space required by visible digits, accidentals, dots and chord symbols. Count a shared rhythmic position once. In the print preset, add clearance at rhythm group starts, counting coincident starts once. For mixed scores, also estimate native staff glyph widths. Leave enough spacing and barline clearance in measures with many rests or held notes so denser measures receive more width. Recheck glyph clearance. If the system is still too wide, regroup under J12. (Plugin allocates width within a system)
 
 J04 · Break rhythm underlines between beats. In 2/2 use half-note beats, in 6/8 use dotted-quarter beats, and otherwise use quarter-note beats. (Plugin)
 
@@ -57,7 +57,7 @@ J11 · Use an even-stroked sans-serif for digits. This project uses Avenir Next.
 
 ## A4 page layout
 
-J12 · Start from roughly four bars per system and adjust according to density. If a page has a single-bar system and preceding systems are crowded, redistribute measures across adjacent systems first. Inspect the densest runs, meter and continuing curves at high magnification. If the last page has only one or two bars, try regrouping with the preceding system or page, then verify phrasing, page turns and symbol clearance. End a short final system at ordinary spacing. If the final system has at least four bars and its natural width is at least 35% of the available width, justify it like an ordinary system. Measure natural width after layout. After justifying, zoom in on dense material before the final barline. (Plugin handles final width, manual system breaks)
+J12 · Start from roughly four bars per system and adjust according to density. If a page has a single-bar system and preceding systems are crowded, redistribute measures across adjacent systems first. Inspect the densest runs, meter and continuing curves at high magnification. If the last page has only one or two bars, try regrouping with the preceding system or page, then verify phrasing, page turns and symbol clearance. End a short final system at ordinary spacing. If the final system has at least four bars and its natural width is at least 35% of the available width, justify it like an ordinary system. Measure natural width after layout. After justifying, zoom in on dense material before the final barline. (The plugin handles final width and can move one measure across a specified system break.)
 
 J13 · An ordinary Jianpu page has at most 25 part rows: five quintet systems, six quartet systems or eight trio systems. Use fewer systems where the actual render shows that dense marks, curves or dynamics need more room. All-Jianpu quintets use a default staff space of 1.2 mm. The plugin measures system boundaries for pagination. Reserve the title area on page one, then distribute gaps so the bottom of its last system aligns with ordinary pages. Distribute gaps across ordinary pages. On an incomplete final page, reuse the corresponding ordinary system positions and leave the remaining space below. The plugin caps intersystem gaps for all-Jianpu quintets following V21a’s consistency principle. Check the actual render for unusual paper or staff sizes and collision-driven exceptions.
 
@@ -69,7 +69,7 @@ J13c · When a part contains stacked pitches, target about one staff space of cl
 
 J14 · Join barlines into continuous strokes across the parts. Each matches the system opening line in length. Do not extend them below the chord harmonica part (D133). Show instrument labels only on the opening system in both editions (D128). Put meter above the opening barline and measure numbers only at system starts. Omit left-side brackets in Jianpu. Clear the overlay and measure numbers with tempos and rehearsal marks. (Plugin handles barlines, names, meter, brackets, tempos and rehearsal marks. Measure-number settings are manual.)
 
-J15 · Omit pictures in Jianpu. From page two, center the title at the top and page number / total pages at the foot. (Plugin configures running headers. Follow the layout for page-number format.)
+J15 · Omit pictures in Jianpu. Center the running title from page two. The standard layout centers the page number / total pages at the foot. The print preset uses a bold title, italic subtitle and separate opening tempo at the left. It centers the copyright and sets the page count at the right. (Plugin)
 
 ## Double stops and interpart clearance
 

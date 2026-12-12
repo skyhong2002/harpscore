@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.2.26"
+    version: "0.3.0"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,8 +24,10 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.2.26", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.3.0", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
+    property bool printLayout: false
+    property bool layoutDialog: false
     property bool spacingOnly: false
     property bool curvesOnly: false
     property bool partSpacingOnly: false
@@ -481,26 +483,42 @@ MuseScore {
                 }
             }
         }
+        // Leave breathing room at the start of each group of short notes.
+        // Count coincident underlines (including stacked levels) just once.
+        var groups = {};
+        if (printLayout) {
+            var lines = curScore.spanners;
+            for (var j = 0; j < lines.length; j++) {
+                var line = lines[j];
+                if (line.type === Element.TEXTLINE && String(line.lineColor) === overlayColor
+                        && !line.beginText) groups[line.spannerTick.ticks] = true;
+            }
+        }
         var demands = {};
         Object.keys(columns).forEach(function (tick) {
             var bar = columns[tick];
             // Reserve both barline margins, plus a gap for every column.
             demands[tick] = Object.keys(bar).reduce(function (width, at) {
-                return width + bar[at].r - bar[at].l + 0.65;
+                return width + bar[at].r - bar[at].l + 0.65 + (groups[at] ? 0.85 : 0);
             }, 4);
         });
         return demands;
     }
 
-    // J03a: estimate the printed width required by each bar. Parts that
-    // share a tick also share its horizontal column.
-    function balanceMeasureWidths() {
-        var tag = "jianpuAutoStretch", prior = curScore.metaTag(tag), saved = {};
+    // Restore the pre-allocation width before measuring natural line breaks.
+    function restoreMeasureWidths() {
+        var prior = curScore.metaTag("jianpuAutoStretch"), saved = {};
         try { saved = JSON.parse(prior || "{}") || {}; } catch (e) {}
         for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
             var old = saved[bar.tick.ticks];
             if (old && Math.abs(bar.userStretch - old[1]) < 0.00005) bar.userStretch = old[0];
         }
+    }
+
+    // J03a: parts that share a tick also share its horizontal column.
+    function balanceMeasureWidths() {
+        var tag = "jianpuAutoStretch", prior = curScore.metaTag(tag);
+        if (spacingOnly) restoreMeasureWidths();
         curScore.doLayout(frac(0), frac(-1));
 
         var demands = measureWidthDemands();
@@ -528,7 +546,7 @@ MuseScore {
             var specs = bars.map(function (m) {
                 return {ink: demands[m.tick.ticks], width: m.bbox.width, stretch: m.userStretch};
             });
-            var stretches = Core.measureStretchPlan(specs), edits = [];
+            var stretches = Core.measureStretchPlan(specs, printLayout), edits = [];
             bars.forEach(function (m, index) {
                 var next = stretches[index], base = specs[index].stretch;
                 if (!(Math.abs(next - base) > 0.00005)) return;
@@ -1244,7 +1262,7 @@ MuseScore {
         if (inserted) curScore.doLayout(frac(0), frac(-1));
     }
 
-    function widenNumberedStaffGap(system, staff, extra, cursor) {
+    function staffSpacer(system, staff, cursor) {
         var measure = system.firstMeasure;
         var spacer = measure.vspacerUp(staff);
         if (!spacer) {
@@ -1255,6 +1273,12 @@ MuseScore {
             spacer = newElement(Element.SPACER);
             cursor.add(spacer);
         }
+        return spacer;
+    }
+
+    function widenNumberedStaffGap(system, staff, extra, cursor) {
+        var spacer = staffSpacer(system, staff, cursor);
+        if (!spacer) return false;
         var gap = system.bbox(staff).y - system.bbox(staff - 1).y;
         spacer.space = Math.max(spacer.space, gap + Math.ceil(extra * 10) / 10);
         return spacer;
@@ -1352,7 +1376,13 @@ MuseScore {
         // A rehearsal letter on a system's first bar shares the corner with
         // the bar number, which the plugin API cannot measure: start the
         // letter after a three-digit number instead (J14).
+        var frame = curScore.firstMeasure.prev;
+        function openingTempo(mark) {
+            return printLayout && mark.type === Element.TEMPO_TEXT && mark.parent.tick === 0;
+        }
         marks.forEach(function (m) {
+            if (openingTempo(m) && frame && frame.type === Element.VBOX)
+                m.offset = Qt.point(m.offset.x + frame.pagePos.x - inkBox(m).l, m.offset.y);
             if (m.type !== Element.REHEARSAL_MARK) return;
             var bar = m.parent ? m.parent.parent : null;
             if (!bar || bar.type !== Element.MEASURE) return;
@@ -1410,7 +1440,7 @@ MuseScore {
             });
             // Close above the system's top row, clear of the overlay on it.
             // Not where autoplace put it: that can be the previous system.
-            var bottom = base - 2.0;
+            var bottom = base - (openingTempo(m) ? 6.5 : 2.0);
             if (top !== null && top - gap < bottom) { bottom = top - gap; raised++; }
             return bottom;
         });
@@ -1423,7 +1453,9 @@ MuseScore {
             marks.forEach(function (m, k) {
                 if (targets[k] === null) return;
                 var delta = targets[k] - inkBox(m).b;
-                if (Math.abs(delta) > 0.005) m.offset = Qt.point(m.offset.x, m.offset.y + delta);
+                var dx = openingTempo(m) && frame && frame.type === Element.VBOX ? frame.pagePos.x - inkBox(m).l : 0;
+                if (Math.abs(delta) > 0.005 || Math.abs(dx) > 0.005)
+                    m.offset = Qt.point(m.offset.x + dx, m.offset.y + delta);
             });
             curScore.doLayout(frac(0), frac(-1));
         }
@@ -1919,7 +1951,7 @@ MuseScore {
         // regular-page gap without stretching a partial last page to the footer.
         if (fullQuintet && !rebuild) s.setValue("spatium", 1.2 * 1200 / 25.4);
         var values = {
-            minMeasureWidth: 26, measureSpacing: 2.0, minNoteDistance: 0.55,
+            minMeasureWidth: curScore.metaTag("jianpuRowLayout") === "1" ? 19 : 26, measureSpacing: 2.0, minNoteDistance: 0.55,
             barNoteDistance: 2.2, noteBarDistance: 2.5, spacingDensity: 1.5,
             // Keep the ending at its natural width when the final system is short.
             smallNoteMag: 0.6, lastSystemFillLimit: 1, startBarlineSingle: true,
@@ -2347,6 +2379,137 @@ MuseScore {
         }
     }
 
+    function printStyle() {
+        var style = curScore.style;
+        var settings = {
+            titleFontFace: "Helvetica Neue", titleFontSize: 21, titleFontStyle: 1,
+            subTitleFontFace: "Times New Roman", subTitleFontSize: 10.5, subTitleFontStyle: 2,
+            composerFontFace: "Helvetica Neue", composerFontSize: 9.5,
+            longInstrumentFontFace: "Avenir Next", measureNumberFontFace: "Helvetica Neue",
+            measureNumberFontSize: 7, measureNumberFontStyle: 0,
+            headerFontFace: "Times New Roman", headerFontStyle: 2,
+            footerFontFace: "Helvetica Neue", footerFontSize: 8, showFooter: true,
+            oddFooterL: "", evenFooterL: "", oddFooterC: "$:copyright:", evenFooterC: "$:copyright:",
+            oddFooterR: "$P / $n", evenFooterR: "$P / $n"
+        };
+        for (var key in settings) style.setValue(key, settings[key]);
+        var frame = curScore.firstMeasure.prev;
+        if (!frame || frame.type !== Element.VBOX) return;
+        // MuseScore 4 exposes the built-in text substyles as numeric IDs.
+        var names = ["", "title", "subTitle", "composer"], compact = true;
+        for (var j = 0; j < frame.elements.length; j++) {
+            var t = frame.elements[j], name = names[t.subStyle];
+            if (t.type !== Element.TEXT || !name) { compact = false; continue; }
+            var size = settings[name + "FontSize"];
+            t.fontFace = settings[name + "FontFace"];
+            t.fontSize = size;
+            t.fontStyle = settings[name + "FontStyle"] || 0;
+            // A leading inline size overrides the style in imported scores.
+            t.text = String(t.text).replace(/^<font size="[^"]+"\/>/, '<font size="' + size + '"/>');
+        }
+        if (!compact || !frame.elements.length) return;
+        curScore.doLayout(frac(0), frac(-1));
+        var height = 0;
+        for (var k = 0; k < frame.elements.length; k++)
+            height = Math.max(height, inkBox(frame.elements[k]).b - frame.pagePos.y);
+        frame.boxAutoSize = false;
+        frame.boxHeight = Math.ceil(height + 3);
+    }
+
+    function musicSystems() {
+        return Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
+    }
+
+    function layoutBreakAt(bar) {
+        for (var i = 0; i < bar.elements.length; i++)
+            if (bar.elements[i].type === Element.LAYOUT_BREAK) return bar.elements[i];
+        return null;
+    }
+
+    function prepareLayout(request, newPrint, rebuild) {
+        var quartet = curScore.nstaves === 4 && report.staves.length === 4;
+        var sizes = request.systems || (newPrint && quartet ? [4, 5] : []);
+        var moves = request.moves || [], gaps = request.gaps || [];
+        if (newPrint) printStyle();
+        if (newPrint && !rebuild && quartet) curScore.style.setValue("staffDistance", 7.2);
+        if (!printLayout && !sizes.length && !moves.length && !gaps.length
+                && curScore.metaTag("jianpuRowLayout") !== "1") return;
+        curScore.doLayout(frac(0), frac(-1));
+        var bars = [], index = {};
+        for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
+            index[m.tick.ticks] = bars.length;
+            bars.push(m);
+        }
+        var ends = musicSystems().map(function (row) { return index[row.lastMeasure.tick.ticks]; });
+        var plan = Core.layoutRows(ends, moves, sizes);
+        ends.forEach(function (end, i) {
+            if (i === ends.length - 1) return;
+            var old = layoutBreakAt(bars[end]);
+            var kind = old ? old.layoutBreakType : LayoutBreak.LINE;
+            if (kind !== LayoutBreak.LINE && kind !== LayoutBreak.PAGE) {
+                if (end !== plan.ends[i]) throw new Error("cannot move a section or no-break mark");
+                return;
+            }
+            if (sizes.length) kind = plan.pages.indexOf(i + 1) >= 0 ? LayoutBreak.PAGE : LayoutBreak.LINE;
+            if (end !== plan.ends[i] && layoutBreakAt(bars[plan.ends[i]]))
+                throw new Error("move conflicts with another break");
+            // Replacing a mark also refreshes MuseScore's cached page flags.
+            if (old && (end !== plan.ends[i] || old.layoutBreakType !== kind)) {
+                removeElement(old);
+                old = null;
+            }
+            if (!old) {
+                var mark = newElement(Element.LAYOUT_BREAK);
+                mark.layoutBreakType = kind;
+                bars[plan.ends[i]].add(mark);
+            }
+        });
+        // Fix the original wraps before letting sparse measures shrink.
+        curScore.setMetaTag("jianpuRowLayout", "1");
+        curScore.style.setValue("minMeasureWidth", 19);
+        curScore.doLayout(frac(0), frac(-1));
+        var systems = musicSystems();
+        var cursor = curScore.newCursor();
+        gaps.forEach(function (spec) {
+            var row = systems[spec[0] - 1], staff = spec[1] - 1;
+            if (!row || staff < 1 || staff >= curScore.nstaves || !numberedStaffSet[staff]
+                    || !curScore.staves[staff - 1].show || !(spec[2] > 0))
+                throw new Error("gap needs a numbered staff with a preceding staff in this system");
+            var spacer = staffSpacer(row, staff, cursor);
+            if (!spacer) throw new Error("cannot insert staff spacer");
+            spacer.space = spec[2];
+        });
+        report.plannedEnds = plan.ends.map(function (i) { return i + 1; });
+        if (sizes.length) report.systemsPerPage = sizes;
+    }
+
+    function checkLayout(request) {
+        if (!report.plannedEnds) return;
+        curScore.doLayout(frac(0), frac(-1));
+        var index = {}, n = 0;
+        for (var m = curScore.firstMeasure; m; m = m.nextMeasure) index[m.tick.ticks] = ++n;
+        var ends = [], pages = [];
+        for (var p = 0; p < curScore.pages.length; p++) {
+            var systems = curScore.pages[p].systems, starts = [];
+            for (var i = 0; i < systems.length; i++) {
+                if (!systems[i].firstMeasure) continue;
+                starts.push(index[systems[i].firstMeasure.tick.ticks]);
+                ends.push(index[systems[i].lastMeasure.tick.ticks]);
+            }
+            pages.push(starts);
+        }
+        report.pageStarts = pages;
+        if (ends.join() !== report.plannedEnds.join()) {
+            if (request.moves || request.gaps) throw new Error("requested layout does not fit the available system width");
+            warn("MuseScore wrapped additional systems; check pageStarts");
+        }
+        var sizes = report.systemsPerPage;
+        if (sizes && pages.some(function (page, i) {
+            var target = sizes[Math.min(i, sizes.length - 1)];
+            return page.length > target || (i < pages.length - 1 && page.length < target);
+        })) warn("systems per page limited by available height or existing breaks; check pageStarts");
+    }
+
     function measureLengths() {
         var out = [];
         for (var m = curScore.firstMeasure; m; m = m.nextMeasure) out.push(m.ticks.ticks);
@@ -2358,6 +2521,10 @@ MuseScore {
     }
 
     onRun: {
+        if (!layoutDialog) convertScore(null);
+    }
+
+    function convertScore(options) {
         try {
             fermataBars = ({});
             report.score = curScore.scoreName;
@@ -2366,6 +2533,9 @@ MuseScore {
                         bass: curScore.metaTag("jianpuBassUnpointedC")};
             profile = Core.profileFor(meta);
             report.unpointed = profile.unpointed;
+            var request = options || JSON.parse(curScore.metaTag("jianpuLayoutRequest") || "{}");
+            var wasPrint = curScore.metaTag("jianpuPrintLayout") === "1";
+            printLayout = printLayout || !!request.print || wasPrint;
             var before = measureLengths();
             report.measureTicks = before;   // as MuseScore loaded the score
             curScore.startCmd("HarpScore jianpu");
@@ -2409,8 +2579,13 @@ MuseScore {
                 for (var q = 0; q < curScore.parts.length; q++)
                     if (curScore.parts[q].shortName) curScore.setInstrumentAbbreviature(curScore.parts[q], fraction(0, 1), "");
                 applyStyle(report.staves.length, roles[curScore.nstaves - 1] === "chord", fullQuintet, rebuild);
+                if (curScore.metaTag("jianpuLayoutRequest")) curScore.setMetaTag("jianpuLayoutRequest", "");
+                if (printLayout && !wasPrint) curScore.setMetaTag("jianpuPrintLayout", "1");
+                restoreMeasureWidths();
+                prepareLayout(request, printLayout && !wasPrint, rebuild);
                 finishLines();
-                if (fullQuintet && !rebuild) paginateQuintet();
+                checkLayout(request);
+                if (fullQuintet && !rebuild && !report.plannedEnds) paginateQuintet();
                 if (!meta.chromatic) curScore.setMetaTag("jianpuChromaticUnpointedC", "C" + (Math.floor(profile.unpointed.melody / 12) - 1));
                 if (!meta.bass) curScore.setMetaTag("jianpuBassUnpointedC", "C" + (Math.floor(profile.unpointed.bass / 12) - 1));
             }
