@@ -35,7 +35,11 @@
     }
   },
   "chord": {
-    "staff_notation": "single-line-rhythm; preserve source notehead conventions when re-engraving",
+    "staff_notation": "single-line-rhythm",
+    "staff_clef": "PERC",
+    "staff_notehead_group": "large-diamond",
+    "staff_short_notes": "filled slashes; match size across visible and hidden reeds",
+    "staff_reengraving": "keep stem contact, system breaks and page breaks",
     "staccato_dots": false,
     "symbols_at": [
       "bar-start",

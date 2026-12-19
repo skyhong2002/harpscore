@@ -201,3 +201,5 @@ Later corrections superseded removing all rehearsal marks under D06, flattening 
 - D132 · When small x and > coincide, show only the accent. Preserve staccato playback (J08c).
 
 - D133 · On 2026-12-01, make every barline the same length as the opening line. Stop at the bottom Chord staff instead of extending below its symbol lane (J14).
+
+- D141 · On 2026-12-19 the user chose a two-bar percussion clef on one line, filled short slashes and upright open large diamonds for half and whole notes. When replacing old heads, keep stems attached and preserve the original system and page breaks. This refines D121 and supersedes the old clefless staff and retained cross heads. Jianpu is unchanged.
