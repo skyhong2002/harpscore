@@ -202,8 +202,6 @@ Later corrections superseded removing all rehearsal marks under D06, flattening 
 
 - D133 · On 2026-12-01, make every barline the same length as the opening line. Stop at the bottom Chord staff instead of extending below its symbol lane (J14).
 
-- D141 · On 2026-12-19 the user chose a two-bar percussion clef on one line, filled short slashes and upright open large diamonds for half and whole notes. When replacing old heads, keep stems attached and preserve the original system and page breaks. This refines D121 and supersedes the old clefless staff and retained cross heads. Jianpu is unchanged.
-
 - D134 · On 2026-12-11, a septet Jianpu edition showed the opening rehearsal box over the tempo mark and meter, and worded tempo marks on the digits. Once the plugin fixed the marks, MuseScore released the room it had kept for them and systems moved up, but the marks stayed at the old page heights; a tempo mark also stopped sitting right of a rehearsal mark at the same spot. Keep mark heights relative to the system’s digits and correct them after fixing; put a tempo mark at the same spot right of the letter on the same line; check a long tempo text against every bar it spans; widen the title frame’s bottom gap when a first-system mark reaches into it (J14).
 
 - D135 · The same page check found meter labels on staccato x marks, tempo text and rehearsal boxes on tuplet brackets, rit./dolce on raised accidentals and octave dots, and several tie arcs on one chord harmonica attack (one per hidden reed). Meter labels, tempos and rehearsal marks now also clear staccato x, articulations and tuplet brackets; plain staff texts clear accidentals and octave dots, then the tempo above them; a Chord tie keeps one arc, from the first note (J09a, J14, J23).
@@ -217,3 +215,5 @@ Later corrections superseded removing all rehearsal marks under D06, flattening 
 - D139 · On 2026-12-19 the user requested slightly more space between quintet parts and less blank space between Jianpu systems (J13a).
 
 - D140 · On 2026-12-19 the user requested an adaptive opening template for Jianpu quintets. Reserve the first of five system positions for the title and align four systems with the last four on page two. This supersedes the Jianpu opening in D136. Staff notation stays unchanged (J13, V22).
+
+- D141 · On 2026-12-19 the user chose a two-bar percussion clef on one line, filled short slashes and upright open large diamonds for half and whole notes. When replacing old heads, keep stems attached and preserve the original system and page breaks. This refines D121 and supersedes the old clefless staff and retained cross heads. Jianpu is unchanged.

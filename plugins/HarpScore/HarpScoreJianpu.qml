@@ -1329,15 +1329,13 @@ MuseScore {
             var old = saved[h.track + ":" + h.spannerTick.ticks];
             if (!old) continue;
             var segs = h.spannerSegments;
-            for (var j = 0; j < segs.length; j++) {
-                var part = segs[j], x = part.offset.x, dx = part.userOff2.x;
-                for (var k = 0; k < old.length; k++) {
-                    var item = old[k];
-                    if (Math.abs(x - item[2]) < 0.0001 && item[0] !== item[2])
-                        part.offset = Qt.point(item[0], part.offset.y);
-                    if (Math.abs(dx - item[3]) < 0.0001)
-                        part.userOff2 = Qt.point(item[1], part.userOff2.y);
-                }
+            for (var k = 0; k < old.length; k++) {
+                var item = old[k], part = segs[item[4] ? segs.length - 1 : 0];
+                if (!part) continue;
+                if (Math.abs(part.offset.x - item[2]) < 0.0001 && item[0] !== item[2])
+                    part.offset = Qt.point(item[0], part.offset.y);
+                if (Math.abs(part.userOff2.x - item[3]) < 0.0001)
+                    part.userOff2 = Qt.point(item[1], part.userOff2.y);
             }
         }
         curScore.setMetaTag(tag, "");
@@ -1405,7 +1403,7 @@ MuseScore {
                 var x = part.offset.x, dx = part.userOff2.x, id = h.track + ":" + tick;
                 part.offset = Qt.point(x + trim.left, part.offset.y);
                 part.userOff2 = Qt.point(dx - trim.left - trim.right, part.userOff2.y);
-                (trims[id] = trims[id] || []).push([x, dx, part.offset.x, part.userOff2.x]);
+                (trims[id] = trims[id] || []).push([x, dx, part.offset.x, part.userOff2.x, j > 0]);
                 trimmed++;
             }
         });
@@ -2997,6 +2995,23 @@ MuseScore {
         report.quintetGapsPadded = fitStaffPadding(pages, gaps);
     }
 
+    // Drop only our matching first-staff spacers before reflow. Paper
+    // height changes can otherwise displace the reference page itself.
+    function restoreSystemGaps() {
+        var tag = "jianpuSystemGaps", saved;
+        if (!curScore.metaTag(tag)) return;
+        try { saved = JSON.parse(curScore.metaTag(tag)) || {}; } catch (e) { return; }
+        for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
+            var edit = saved[m.tick.ticks];
+            if (!edit) continue;
+            var spacer = m.vspacerUp(0);
+            if (!spacer || Math.abs(spacer.space - edit[1]) > 0.001) continue;
+            if (edit[0] === null) removeElement(spacer);
+            else spacer.space = edit[0];
+        }
+        curScore.setMetaTag(tag, "");
+    }
+
     // Recompute the automatic gap when the paper or title changes. A
     // manually edited gap or an older edition keeps its own layout.
     function resetOpeningGap() {
@@ -3077,28 +3092,42 @@ MuseScore {
             return rows(p).map(function (s) { return s.firstMeasure.pagePos.y; });
         }
         if (reference.length === 5) {
-            var cursor = curScore.newCursor();
+            var cursor = curScore.newCursor(), saved = {};
             for (var i = 1; i < opening.length; i++) {
                 var diff = Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1];
                 if (Math.abs(diff) < 0.01) continue;
                 var page = diff > 0 ? 0 : 1, index = i + page, systems = rows(page);
                 var prev = systems[index - 1], current = systems[index];
-                var gap = current.firstMeasure.pagePos.y - prev.firstMeasure.pagePos.y
-                          - (prev.bbox(4).y - prev.bbox(0).y);
+                var height = prev.bbox(4).y - prev.bbox(0).y;
+                var gap = current.firstMeasure.pagePos.y - prev.firstMeasure.pagePos.y - height;
                 var old = current.firstMeasure.vspacerUp(0);
                 var spacer = old || staffSpacer(current, 0, cursor);
                 if (!spacer) continue;
-                var baseGap = spacer.space;
-                var opposite = rows(1 - page)[i + 1 - page].firstMeasure.vspacerUp(0);
-                spacer.space = Math.max(old ? baseGap : 0, opposite ? opposite.space : gap + Math.abs(diff));
-                curScore.doLayout(frac(0), frac(-1));
-                if (numberedPageEnds().join("|") !== pages ||
-                        Math.abs(Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1]) >= Math.abs(diff)) {
-                    if (old) spacer.space = baseGap;
+                var baseGap = old ? spacer.space : 0, tick = current.firstMeasure.tick.ticks;
+                var wanted = gap + Math.abs(diff), trial = wanted, best = baseGap, error = Math.abs(diff);
+                // A spacer is a minimum, not the final rendered gap. Correct
+                // for the extra clearance MuseScore adds around it.
+                for (var attempt = 0; attempt < 3 && trial > baseGap; attempt++) {
+                    spacer.space = trial;
+                    curScore.doLayout(frac(0), frac(-1));
+                    if (numberedPageEnds().join("|") !== pages) {
+                        trial = (trial + best) / 2;
+                        continue;
+                    }
+                    var after = starts(page);
+                    var residual = Math.abs(Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1]);
+                    if (residual < error) { error = residual; best = trial; }
+                    if (error < 0.01) break;
+                    trial += wanted - (after[index] - after[index - 1] - height);
+                }
+                if (best > baseGap) saved[tick] = [old ? baseGap : null, best];
+                if (best !== trial || error >= 0.01) {
+                    if (best > 0 || old) spacer.space = best;
                     else removeElement(spacer);
                     curScore.doLayout(frac(0), frac(-1));
                 }
             }
+            if (Object.keys(saved).length) curScore.setMetaTag("jianpuSystemGaps", JSON.stringify(saved));
             // Justification can move page two's first matched row when
             // the available space is redistributed between systems.
             var targets = starts(1).slice(1);
@@ -3305,7 +3334,10 @@ MuseScore {
                 roles[part.startTrack / 4] = role;
                 numberedStaffSet[part.startTrack / 4] = true;
             }
-            if (numbered) restoreHairpinTrims();
+            if (numbered) {
+                restoreHairpinTrims();
+                restoreSystemGaps();
+            }
             for (var staff = 0; staff < curScore.nstaves; staff++) {
                 if (!roles[staff]) continue;
                 convertStaff(staff, roles[staff], firstNumbered);

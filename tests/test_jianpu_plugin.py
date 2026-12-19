@@ -176,6 +176,10 @@ class CoreRules(unittest.TestCase):
         plans = run_core([dict(fn="reflow", rows=[dense, dense, receiver(width), receiver(160)])
                           for width in [152, 160]])
         self.assertEqual(plans, [[9, 9, 8, 8], [8, 8, 9, 9]])
+        # Only the third pair of receivers fits. The first must pass the
+        # incoming bars along without increasing its own count.
+        rows = [dense, dense] + [receiver(152) for _ in range(3)]
+        self.assertEqual(run_core([dict(fn="reflow", rows=rows)]), [[8, 8, 8, 9, 9]])
 
     def test_reflow_moves_whole_bars_only_when_lighter_rows_have_space(self):
         def row(count, columns, eighths=0, width=160):
@@ -539,6 +543,32 @@ class LayoutRequests(unittest.TestCase):
 
 
 class PluginFiles(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_rebuild_restores_only_matching_endpoints_and_automatic_spacers(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helpers = [re.search(r"    function " + name + r"\(\).*?\n    }", text, re.S).group()
+                   for name in ("restoreHairpinTrims", "restoreSystemGaps")]
+        subprocess.run([NODE, "-e", "\n".join(helpers) + """
+            const assert = require("node:assert/strict");
+            const Qt = {point: (x, y) => ({x, y})}, Element = {HAIRPIN: 1};
+            const parts = [0, 1, 2].map(() => ({offset: Qt.point(2, 3), userOff2: Qt.point(-2, 4)}));
+            const tags = {jianpuHairpinTrims: {"4:0": [[1, -1, 2, -2, true]]},
+                          jianpuSystemGaps: {0: [null, 15], 480: [9, 15], 960: [null, 15]}};
+            const gaps = [15, 15, 17].map(space => ({space}));
+            const removeElement = spacer => { spacer.removed = true; };
+            const curScore = {
+                spanners: [{type: 1, track: 4, spannerTick: {ticks: 0}, spannerSegments: parts}],
+                metaTag: key => JSON.stringify(tags[key]), setMetaTag: (key, value) => {tags[key] = value;},
+                firstMeasure: gaps.reduceRight((nextMeasure, gap, i) => ({
+                    nextMeasure, tick: {ticks: 480 * i}, vspacerUp: () => gap
+                }), null)
+            };
+            restoreHairpinTrims();
+            restoreSystemGaps();
+            assert.deepEqual(parts.map(p => [p.offset.x, p.userOff2.x]), [[2, -2], [2, -2], [1, -1]]);
+            assert.deepEqual(gaps, [{space: 15, removed: true}, {space: 9}, {space: 17}]);
+        """], check=True)
+
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
         modes = {

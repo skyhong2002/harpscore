@@ -473,24 +473,28 @@ function reflowEighths(rows) {
             receivers.sort(function (a, b) {
                 return rows[a].columns / rows[a].width - rows[b].columns / rows[b].width;
             });
-            var plan = counts.slice(), bars = [];
-            for (var k = 0; k < needed; k++) {
-                plan[i + k]--;
-                plan[receivers[k]]++;
+            // There are at most three candidates. Try subsets in density
+            // order, checking even the rows that only pass bars along.
+            for (var mask = 1; mask < (1 << receivers.length); mask++) {
+                var chosen = receivers.filter(function (_, n) { return mask & (1 << n); });
+                if (chosen.length !== needed) continue;
+                var plan = counts.slice(), bars = [];
+                for (var k = 0; k < needed; k++) {
+                    plan[i + k]--;
+                    plan[chosen[k]]++;
+                }
+                var last = Math.max.apply(null, chosen);
+                for (j = i; j <= last; j++) bars = bars.concat(rows[j].bars);
+                // Budget 5.6 per beat or 3 per dense column in each slice.
+                var offset = 0, fits = true;
+                for (j = i; j <= last; j++) {
+                    var width = 0;
+                    for (k = 0; k < plan[j]; k++)
+                        width += Math.max(5.6 * rows[j].beats, 3 * bars[offset++].columns);
+                    if (j >= end && width > rows[j].width) fits = false;
+                }
+                if (fits) { counts = plan; break; }
             }
-            var last = Math.max.apply(null, receivers.slice(0, needed));
-            for (j = i; j <= last; j++) bars = bars.concat(rows[j].bars);
-            // Several dense bars can land on the same row even though its
-            // count only grows by one. Budget the actual slice, including
-            // intervening rows, at 5.6 per beat or 3 per dense column.
-            var offset = 0, fits = true;
-            for (j = i; j <= last; j++) {
-                var width = 0;
-                for (k = 0; k < plan[j]; k++)
-                    width += Math.max(5.6 * rows[j].beats, 3 * bars[offset++].columns);
-                if (j >= end && width > rows[j].width) fits = false;
-            }
-            if (fits) counts = plan;
         }
         i = end - 1;
     }
