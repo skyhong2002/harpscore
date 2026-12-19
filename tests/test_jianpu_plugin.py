@@ -552,7 +552,7 @@ class PluginFiles(unittest.TestCase):
             const assert = require("node:assert/strict");
             const Qt = {point: (x, y) => ({x, y})}, Element = {HAIRPIN: 1};
             const parts = [0, 1, 2].map(() => ({offset: Qt.point(2, 3), userOff2: Qt.point(-2, 4)}));
-            const tags = {jianpuHairpinTrims: {"4:0": [[1, -1, 2, -2, true]]},
+            const tags = {jianpuHairpinTrims: {"4:0": [[1, -1, 2, -2, true, 2]]},
                           jianpuSystemGaps: {0: [null, 15], 480: [9, 15], 960: [null, 15]}};
             const gaps = [15, 15, 17].map(space => ({space}));
             const removeElement = spacer => { spacer.removed = true; };
@@ -567,6 +567,10 @@ class PluginFiles(unittest.TestCase):
             restoreSystemGaps();
             assert.deepEqual(parts.map(p => [p.offset.x, p.userOff2.x]), [[2, -2], [2, -2], [1, -1]]);
             assert.deepEqual(gaps, [{space: 15, removed: true}, {space: 9}, {space: 17}]);
+            // A new break reused index 1 as a middle segment.
+            tags.jianpuHairpinTrims = {"4:0": [[0, 0, 2, -2, true, 1]]};
+            restoreHairpinTrims();
+            assert.deepEqual(parts.map(p => [p.offset.x, p.userOff2.x]), [[2, -2], [0, 0], [1, -1]]);
         """], check=True)
 
     def test_plugins_declare_metadata_before_first_brace(self):
