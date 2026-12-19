@@ -55,7 +55,7 @@ J09 · Use x, X and 0 on the same baseline. X represents an existing accent or s
 
 J09a · If the part has written accents, use X only for accented attacks. If it has no written accents, use X for velocities at the profile threshold or higher and above the part’s weakest attack. Use x when velocity data is absent (D126). (Plugin)
 
-J10 · Place chord symbols at bar starts and at actual changes, below the chord rhythm in Jianpu and staff notation (D122). In Jianpu center the symbol directly below x/X and close to the underline with clear separation. Put chord dynamics on the same level next to the symbol. Prefer the left side, switching right if needed to clear a barline or text (D130). For staff notation, use a single rhythmic line, slash noteheads, up-stems and no printed key signature. Place dynamics below the symbols (D123, configured by Ensemble). (Plugin)
+J10 · Place chord symbols at bar starts and at actual changes, below the chord rhythm in Jianpu and staff notation (D122). In Jianpu center the symbol directly below x/X and close to the underline with clear separation. Put chord dynamics on the same level next to the symbol. Prefer the left side, switching right if needed to clear a barline or text (D130). Keep dynamics in beat order. If neither side fits, place the dynamic below its original onset and flag the staff gap for review. For staff notation, use a single rhythmic line, slash noteheads, up-stems and no printed key signature. Place dynamics below the symbols (D123, configured by Ensemble). (Plugin)
 
 J10a · Clear the lowest underline with the entire chord symbol. For sixteenths and shorter values, lower the symbol according to the actual underline stack. Preserve harmony and key signatures. (Plugin)
 
@@ -101,7 +101,7 @@ J22 · Identify an unexpected dot before removing it. It may be an octave dot, a
 
 J23 · Keep the triplet bracket and numeral 3 close above the group, clear of the preceding part. (Plugin keeps the native bracket. Check crowded passages manually.)
 
-J23a · Bracket the actual members and center the 3 over the group. Clear accidentals, octave dots and curves. Check doubtful rhythms against the source. (The plugin raises the bracket and number together over accidentals. Verify membership and clearance.)
+J23a · Bracket the actual members and center the 3 over the group. Clear accidentals, octave dots and curves. Check doubtful rhythms against the source. (The plugin raises an unadjusted bracket and number together over accidentals, octave dots and accents. Verify membership and clearance.)
 
 J24 · Put more bars in systems with sustained notes and fewer in dense passages. When one page is crowded and its neighbor sparse, regroup according to phrases, the actual rhythms and page turns. Rebuild the overlay after line breaks change. (Manual system breaks, plugin rebuild)
 

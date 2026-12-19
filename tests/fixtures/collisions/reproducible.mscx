@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MIT synthetic spacing regression. In 0.3.1, octave dots cross the first
+     two triplets in bar 1 and the four Chord dynamics pile up in bar 3.
+     The tie and slur continuations have narrow but visible gaps. -->
+<museScore version="4.70">
+  <Score><Division>480</Division>
+    <Part id="1"><Staff id="1"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff><trackName>C H. 1</trackName><Instrument id="harmonica-c16c"><longName>C H. 1</longName><trackName>C H. 1</trackName><Channel><program value="22"/></Channel></Instrument></Part>
+    <Part id="2"><Staff id="2"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff><trackName>Chord</trackName><Instrument id="concertina"><longName>Chord</longName><trackName>Chord</trackName><Channel><program value="22"/></Channel></Instrument></Part>
+    <Staff id="1">
+      <Measure><LayoutBreak><subtype>line</subtype></LayoutBreak>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>eighth</baseNote></Tuplet>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Articulation><subtype>articAccentAbove</subtype></Articulation><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <endTuplet/>
+          <Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>eighth</baseNote></Tuplet>
+          <Chord><durationType>eighth</durationType><Note><pitch>84</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>84</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>84</pitch><tpc>14</tpc></Note></Chord>
+          <endTuplet/>
+          <Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>eighth</baseNote></Tuplet>
+          <Chord><durationType>eighth</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+          <endTuplet/>
+          <Chord><durationType>eighth</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc><Spanner type="Tie"><Tie/><next><location><measures>1</measures><fractions>-7/8</fractions></location></next></Spanner></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure><LayoutBreak><subtype>line</subtype></LayoutBreak>
+        <voice>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc><Spanner type="Tie"><prev><location><measures>-1</measures><fractions>7/8</fractions></location></prev></Spanner></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Spanner type="Slur"><Slur/><next><location><measures>1</measures><fractions>-7/8</fractions></location></next></Spanner><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Chord><durationType>eighth</durationType><Spanner type="Slur"><prev><location><measures>-1</measures><fractions>7/8</fractions></location></prev></Spanner><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>96</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+    <Staff id="2">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>15</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>pp</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>maj7</name><root>14</root></harmonyInfo><placement>below</placement></Harmony>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+          <Dynamic><subtype>mf</subtype><velocity>0</velocity><direction>down</direction></Dynamic>
+          <Chord><durationType>eighth</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>

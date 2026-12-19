@@ -1,0 +1,110 @@
+"""Inspection orchestration and the native checks used by the render gate."""
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import harpscore_jianpu as cli  # noqa: E402
+import jianpu_inspect as audit  # noqa: E402
+
+
+class InspectionTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        self.source = self.work / "譜 example.mscz"
+        self.source.write_bytes(b"source")
+        self.output = self.work / "new"
+        self.plugins = self.work / "plugins"
+        self.installed = self.plugins / "harpscore"
+        self.installed.mkdir(parents=True)
+        (self.installed / "last-run.json").write_bytes(b"keep")
+
+    def inspect(self, *args):
+        return audit.inspect_score(self.source, self.output, *args, mscore=sys.executable,
+                                   plugin_root=self.plugins)
+
+    def test_unique_extension_cleanup_and_no_overwrite(self):
+        def failed(mscore, score, flag, dest, extension, uri):
+            name = uri.split("/")[-2]
+            self.assertNotEqual(name, "harpscore")
+            self.assertTrue((self.plugins / name / "JianpuGeometry.qml").is_file())
+            self.assertEqual(score, self.source.resolve())
+            Path(dest).write_bytes(b"incomplete")
+            raise ValueError("export failed")
+
+        with patch.object(audit, "run", side_effect=failed) as run:
+            with self.assertRaisesRegex(ValueError, "export failed"):
+                self.inspect(True)
+            with self.assertRaises(FileExistsError):
+                self.inspect()
+            run.assert_called_once()
+        self.assertEqual(self.source.read_bytes(), b"source")
+        self.assertFalse((self.output / "summary.json").exists())
+        self.assertEqual(list(self.plugins.iterdir()), [self.installed])
+        self.assertEqual((self.installed / "last-run.json").read_bytes(), b"keep")
+
+    def test_reject_mismatched_first_page(self):
+        def exported(mscore, *args):
+            if args[0] == "-j":
+                page = Path(json.loads(Path(args[1]).read_text())[0]["out"][0])
+                for n in (1, 2):
+                    page.with_name(f"page-{n}.svg").write_bytes(b"another version")
+            else:
+                Path(args[2]).write_bytes(b"first")
+                temp = self.plugins / args[-1].split("/")[-2]
+                (temp / "layout.json").write_text('{"schema":1,"pages":2}')
+
+        with patch.object(audit, "run", side_effect=exported):
+            with self.assertRaisesRegex(ValueError, "page one changed"):
+                self.inspect()
+        self.assertFalse((self.output / "svg/layout.json").exists())
+        self.assertFalse((self.output / "summary.json").exists())
+
+    def test_review_page_escapes_labels_and_distinguishes_unchecked_music(self):
+        report = {"coverage": [{"page": 1, "issues": 1}], "issues": [
+            dict(page=1, part="<script>1</script>", staff=2, measure=3, marks=["x", "mf"],
+                 confidence="review", estimated=True, crop="crops/p001-0001.svg")]}
+        summary = dict(musicUnchanged=None, renderer="Studio", harpscore="0",
+                       warnings=['a & b'], pages=1, issues=1)
+        audit.write_index(self.work, summary, report, [Path("page-1.svg")])
+        html = (self.work / "index.html").read_text()
+        self.assertNotIn("<script>", html)
+        for label in ("&lt;script&gt;", "a &amp; b", "estimated", "Not compared", "m. 3",
+                      "report/crops/p001-0001.svg", "svg/page-1.svg"):
+            self.assertIn(label, html)
+        self.assertNotIn("regression/", html)
+
+    def test_cli_blocks_music_difference_even_on_clear_pages(self):
+        with patch.object(audit, "inspect_score", return_value={"issues": 0, "musicUnchanged": False}):
+            with redirect_stdout(StringIO()):
+                self.assertEqual(cli.main(["inspect", "a.mscz", "out", "--rebuild"]), 1)
+
+
+class NativeInspectionTests(unittest.TestCase):
+    def test_display_rest_does_not_shift_subsequent_events(self):
+        rest = '<Measure><voice><Rest><durationType>measure</durationType><duration>1/1</duration></Rest></voice></Measure>'
+        display = ('<Measure len="2/1"><multiMeasureRest>2</multiMeasureRest><voice>'
+                   '<Rest><durationType>measure</durationType><duration>2/1</duration></Rest></voice></Measure>')
+        def events(copy, second=rest):
+            return cli.native_events(ET.fromstring(
+                f'<museScore><Score><Staff id="1">{rest}{copy}{second}</Staff></Score></museScore>'))
+        self.assertEqual(events(display), events(""))
+        self.assertNotEqual(events(display, ""), events(""))
+        for extra in ("<Chord/>", "<Dynamic/>"):
+            with self.assertRaises(ValueError):
+                events(display.replace("</voice>", extra + "</voice>"))
+
+    def test_ornament_change_is_a_native_difference(self):
+        root = cli.read_mscx(ROOT / "tests/fixtures/collisions/ornaments.mscx")
+        original = cli.native_events(root)
+        root.find(".//Chord/Ornament/subtype").text = "ornamentTurn"
+        self.assertNotEqual(original, cli.native_events(root))

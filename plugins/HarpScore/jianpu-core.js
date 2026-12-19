@@ -584,6 +584,39 @@ function accidentalShift(mark, digit, label) {
     return Math.max(0, mark.r + 0.12 * height - digit.l - corner);
 }
 
+// J10. A dynamic belongs to its musical onset. Only a symbol at that
+// onset can pull it sideways. Otherwise borrow the row's height, not
+// another beat's horizontal position. All coordinates are in page sp.
+function chordDynamicSlot(box, tick, names, bar, ink, peers) {
+    var w = box.r - box.l, h = box.b - box.t;
+    var match = names.filter(function (n) { return n.tick === tick; });
+    if (!(w > 0 && h > 0 && bar.r - bar.l > w + 0.6) || !names.length || match.length > 1) return null;
+    var name = match.length ? match[0] : names.reduce(function (a, b) {
+        return Math.abs(a.tick - tick) <= Math.abs(b.tick - tick) ? a : b;
+    });
+    var y = (name.t + name.b - h) / 2;
+    function clear(b, x) {
+        return b.r <= x - 0.2 || b.l >= x + w + 0.2 || b.b <= y - 0.1 || b.t >= y + h + 0.1;
+    }
+    // Reserve other dynamics too, including those not yet laid out.
+    // An empty slot on the far side of a later dynamic is unusable.
+    function free(x) {
+        return x >= bar.l + 0.3 && x + w <= bar.r - 0.3 &&
+            ink.every(function (b) { return clear(b, x); }) &&
+            peers.every(function (b) {
+                if (b.tick < tick && b.l >= x + w) return false;
+                if (b.tick > tick && b.r <= x) return false;
+                return clear(b, x);
+            });
+    }
+    var slots = match.length ? [name.l - 0.8 - w, name.r + 0.8] : [box.l];
+    for (var i = 0; i < slots.length; i++) {
+        var x = slots[i];
+        if (free(x)) return {l: x, r: x + w, t: y, b: y + h};
+    }
+    return null;
+}
+
 // J32b. Trim the drawing from either end without changing the musical range.
 function hairpinTrim(box, start, end, gap) {
     var left = start ? Math.max(0, start.r + gap - box.l) : 0;

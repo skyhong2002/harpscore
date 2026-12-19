@@ -1,0 +1,59 @@
+---
+title: Jianpu collisions and comparisons
+order: 7
+summary: Render fixed-C Jianpu in MuseScore, locate overlapping marks, inspect detail views and compare native events and MIDI across a rebuild.
+---
+
+# Check fixed-C Jianpu for collisions
+
+## Choose the editions to inspect
+
+Run these commands at the root of the Git checkout or extracted HarpScore skill. Use Python 3.9 or newer and a MuseScore Studio installation that can load plugins. This workflow was tested with 4.7.7. The standalone MuseScore plugin download omits the Python tools. Save the score and keep the original and manual adjustments. Choose a **new local output directory** for each run and process one score at a time.
+
+Inspect a saved HarpScore Jianpu score with its existing layout.
+
+```sh
+python3 tools/harpscore_jianpu.py inspect numbered.mscz audit-old
+```
+
+To compare editions, start with harmonica parts in staff notation. Convert, reopen the new file, render both editions and compare playback data. Rebuild once more to check for cumulative shifts under V28.
+
+```sh
+python3 tools/harpscore_jianpu.py inspect staff.mscz audit-new --rebuild
+python3 tools/harpscore_jianpu.py inspect audit-new/numbered.mscz audit-repeat --rebuild
+```
+
+Inputs may be MSCZ or MSCX. Specify the executable with `--mscore` if necessary. Use `--plugin-root` for the plugins directory that MuseScore scans in Preferences. It defaults to the same directory lookup as the [conversion tool](jianpu-plugin.md). Each inspection creates its own temporary subdirectory there and removes it on exit, leaving the installed plugin intact.
+
+## Locate a finding
+
+Open `index.html` in the output directory in a browser. This offline summary groups locations, marks and detail views for manual review. After a rebuild it also shows the native event and MIDI comparison.
+
+Use `summary.json` for machine-readable page count, number of overlapping pairs, warnings, renderer and hashes. The `fontsRequested` list records requested fonts. Check actual substitutions on the rendering machine. Without a rebuild, `musicUnchanged` is `null` because there was no comparison.
+
+- **Page inventory** lives in `report.json` inside the report directory. Check every page under `coverage`, then read `warnings` and `issues`. Each finding is one pair of marks. Four marks in one pile can produce six findings.
+- **Location** comes from `page`, `system`, `part`, `staff` and `measure`. Pages, systems, staves and measures count from 1 in score order. Printed measure numbers can differ. Use `marks` and `kind` to identify the symbols and `ticks` for known start times. A continuing curve may start on the preceding system.
+- **Detail views** open at the `crop` path relative to the report directory. Red and blue highlight the two intersecting paths. Check their names and the full-page SVG. When `estimated` is true, a location is missing or `confidence` is `review`, confirm the part and beat in the detail view first. A `high` rating indicates stronger evidence of ink overlap. Check the original page to assess readability.
+
+The analyzer locates marks using layout coordinates from the reopened score and checks intersections of filled glyphs and strokes on MuseScore’s exported SVG pages. Overlapping bounding boxes alone, components of a single chord symbol and underlines crossing barlines do not establish a collision. Identical curves with the same style, staff and tick count separately under `coincidentCurves`. Zoom in on pages with `unmatchedCurvePaths` or `unmatchedTextPaths` to verify marks that could not be located.
+
+Checks focus on the Jianpu overlay, dynamics, tuplet brackets and curves. Some native pairs are outside scope. Tiny contacts, narrow gaps, unusual fonts and unmatched paths may escape detection. Follow V22 in the [verification guide](../rules/verification.md) on every page, even with zero findings.
+
+## Verify a correction
+
+Chord dynamics normally sit beside the chord symbol under J10. If both sides are occupied, the plugin may move the dynamic below the symbol and warn. Check its beat and clearance to the next part. Rebuilds preserve recognized manual dynamic positions. For older Jianpu with no record of automatic placement, keep the original and compare a fresh conversion from staff notation. Magnify tuplet brackets and numbers near octave dots and accents under J23a. Check both ends of cross-system curves under J21. When uncertain, keep the original and record the page, part, measure and marks for review. Rerun the plugin after native note edits.
+
+With `--rebuild`, the tool also saves `numbered.mscz` and `conversion.json`. Open `pages.html` in the regression directory and follow the same measures if page breaks change. See `regression.json` for the native and MIDI comparison and the adjacent files for both sets of events. The tool compares MIDI byte for byte and decodes track, channel, pitch, onset, duration and velocity. It keeps duplicate unisons, pairs overlapping notes of the same pitch in onset order and records extra releases separately. Any MIDI byte difference blocks layout-only delivery even if the notes match. These tests cannot establish timbre, mix or listening results (V07).
+
+An `inspect` exit code of 0 means the inspection completed. Review findings and warnings. Code 1 indicates a failed regression comparison and 2 an incomplete inspection. Stop delivery on either failure. Native verification may stop conversion before the full comparison. Check `conversion.json` in that case. Diagnose export failures before trying again.
+
+## Rerun from saved evidence
+
+These commands reuse the rebuild above without launching MuseScore. Keep both MIDI exports, all SVG pages and each corresponding `layout.json`. Collision checks verify score and page hashes. Page comparison also requires the MIDI hashes recorded by `--rebuild` to catch mismatched exports even when the two MIDI files agree. Omit both SVG arguments to check music only. In that case, verify that each MIDI file came from the matching edition yourself.
+
+```sh
+python3 tools/jianpu_collisions.py --score audit-new/numbered.mscz --svg-dir audit-new/svg --output check-pages
+python3 tools/jianpu_regression.py --before staff.mscz --after audit-new/numbered.mscz --before-midi audit-new/before.mid --after-midi audit-new/after.mid --before-svg audit-new/before-svg --after-svg audit-new/svg --output check-music
+```
+
+Reports, images, MIDI, event files and comparison pages may contain private score content. Keep them within the authorized audience and out of public packages.

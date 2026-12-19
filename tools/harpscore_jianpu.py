@@ -8,6 +8,8 @@ This script only wraps the batch path and checks the result:
   python3 tools/harpscore_jianpu.py install
   python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
   python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
+  python3 tools/harpscore_jianpu.py inspect numbered.mscz audit
+  python3 tools/harpscore_jianpu.py inspect staff.mscz audit --rebuild
 
 `convert` copies the plugin into MuseScore's user plugin folder, runs
 `mscore IN -o OUT --extension ...`, hides native rest dots the plugin API
@@ -77,6 +79,10 @@ def find_mscore(explicit=None):
 
 def install(plugin_root=None):
     dest = Path(plugin_root or default_plugin_root()) / PLUGIN_DIR_NAME
+    return copy_plugin(dest)
+
+
+def copy_plugin(dest):
     dest.mkdir(parents=True, exist_ok=True)
     for src in PLUGIN_SRC.iterdir():
         if src.suffix in (".qml", ".js", ".md"):
@@ -212,6 +218,23 @@ def _location(el):
     return tuple(el.findtext(k) or "0" for k in ("measures", "fractions"))
 
 
+def played_measures(staff):
+    """Exclude MuseScore's display copy of a multimeasure rest.
+
+    The underlying measures, including every real rest, remain in the file.
+    An ambiguous record must never hide music or make verification pass.
+    """
+    for measure in staff.findall("Measure"):
+        count = measure.findtext("multiMeasureRest")
+        if count is None:
+            yield measure
+        elif (not count.isdecimal() or int(count) < 1 or measure.find("voice/Rest") is None
+              or measure.find(".//Chord") is not None or measure.find(".//Note") is not None
+              or any(item.tag not in {"Rest", "TimeSig", "KeySig", "BarLine", "Clef"}
+                     for item in measure.findall("voice/*"))):
+            raise ValueError("unexpected music or invalid multimeasure rest display copy")
+
+
 def native_events(root):
     """Per staff: playback-relevant events keyed by absolute position.
 
@@ -228,7 +251,7 @@ def native_events(root):
     for staff in score.findall("Staff"):
         sid = staff.get("id")
         events = []
-        for mi, measure in enumerate(staff.findall("Measure")):
+        for mi, measure in enumerate(played_measures(staff)):
             events.append((mi, "measure", measure.get("len"),
                            tuple(sorted(c.tag for c in measure if c.tag in
                                         ("startRepeat", "endRepeat", "irregular", "breakMultiMeasureRest")))))
@@ -264,7 +287,7 @@ def native_events(root):
                                 # Above/Below variants are the same mark drawn on the
                                 # other side; MuseScore picks them from layout.
                                 arts = tuple(sorted(re.sub(r"(Above|Below)$", "", a.findtext("subtype") or "")
-                                                    for a in el.findall("Articulation")))
+                                                    for a in el.findall("Articulation") + el.findall("Ornament")))
                                 graces = tuple(sorted(g.tag for g in el if g.tag in ("acciaccatura", "appoggiatura")))
                                 # MuseScore sorts a chord's notes on save; order is not music.
                                 events.append((mi, vi, t, "chord", dur, tuple(sorted(notes)), arts, graces,
@@ -304,7 +327,7 @@ def source_bar_ticks(path):
     """Bars whose file length is explicit (len attribute), in ticks."""
     staff = read_mscx(path).find("Score").find("Staff")
     out = {}
-    for mi, m in enumerate(staff.findall("Measure")):
+    for mi, m in enumerate(played_measures(staff)):
         if m.get("len"):
             out[mi] = int(Fraction(m.get("len")) * 1920)
     return out
@@ -329,8 +352,8 @@ def verify(source, converted):
 
 # ----------------------------------------------------------------- convert
 
-def run_plugin(mscore, src, dst, timeout=600):
-    cmd = [mscore, str(src), "-o", str(dst), "--extension", EXTENSION_URI]
+def run_plugin(mscore, src, dst, timeout=600, uri=EXTENSION_URI):
+    cmd = [mscore, str(src), "-o", str(dst), "--extension", uri]
     # MuseScore 4.7 sometimes aborts during shutdown after writing the file;
     # judge success by the written file and the plugin report, not the code.
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -391,11 +414,11 @@ def layout_source(src, folder, options):
     return target
 
 
-def convert(src, dst, mscore=None, plugin_root=None, layout=None):
+def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None):
     src, dst = Path(src).resolve(), Path(dst).resolve()
     if src == dst:
         raise SystemExit("write to a new file; keep the staff edition as the source")
-    plugin_dir = install(plugin_root)
+    plugin_dir = copy_plugin(isolated_dir) if isolated_dir else install(plugin_root)
     report_file = plugin_dir / "last-run.json"
     if report_file.exists():
         report_file.unlink()
@@ -408,7 +431,13 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None):
         tmp.unlink()
     with tempfile.TemporaryDirectory() as folder:
         source = layout_source(src, folder, layout) if layout else src
-        code, output = run_plugin(mscore, source, tmp)
+        if isolated_dir:
+            uri = f"musescore://extensions/v1/{plugin_dir.name}/harpscorejianpu.qml"
+            code, output = run_plugin(mscore, source, tmp, uri=uri)
+            if code:
+                raise ValueError(f"MuseScore conversion failed (exit {code}): {output[-500:]}")
+        else:
+            code, output = run_plugin(mscore, source, tmp)
     if not tmp.exists():
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
@@ -454,7 +483,23 @@ def main(argv=None):
     p.add_argument("--gap", action="append", default=[], help="minimum staff gap in sp, e.g. 2:3:9.5")
     p = sub.add_parser("verify", help="check that native playback data is unchanged")
     p.add_argument("source"); p.add_argument("output")
+    p = sub.add_parser("inspect", help="render and locate collisions on saved Jianpu pages")
+    p.add_argument("source", type=Path)
+    p.add_argument("output", type=Path, help="new local directory for private render evidence")
+    p.add_argument("--mscore")
+    p.add_argument("--plugin-root", type=Path, help="plugin directory scanned by MuseScore")
+    p.add_argument("--rebuild", action="store_true", help="convert to a new MSCZ and compare native events and MIDI")
     args = ap.parse_args(argv)
+
+    if args.cmd == "inspect":
+        from jianpu_inspect import inspect_score
+        try:
+            summary = inspect_score(args.source, args.output, args.rebuild, args.mscore, args.plugin_root)
+        except (OSError, ValueError, TypeError, KeyError, IndexError, StopIteration, ArithmeticError,
+                ET.ParseError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
+            ap.error(f"inspection incomplete ({type(exc).__name__}): {exc}")
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return 1 if summary["musicUnchanged"] is False else 0
 
     if args.cmd == "install":
         print(install(args.plugin_root))
