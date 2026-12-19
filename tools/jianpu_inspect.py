@@ -3,6 +3,7 @@ from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -63,6 +64,22 @@ def render(mscore, plugin, score, folder, midi=None):
     return layout
 
 
+def locate_warnings(warnings, measures):
+    """Only the layout passes below report absolute ticks. Planner ticks can be bar-relative."""
+    result = []
+    for warning in warnings:
+        if warning.startswith(("Chord dynamic on staff ", "Check adjusted tuplet on staff ",
+                               "Check octave continuation against measure number at tick ")):
+            match = re.search(r" at tick (\d+)\b", warning)
+            if match:
+                tick = int(match[1])
+                bar = next((m for m in reversed(measures) if m["tick"] <= tick), None)
+                if bar and bar["page"]:
+                    warning = f'p. {bar["page"]} · m. {bar["measure"]} · {warning}'
+        result.append(warning)
+    return result
+
+
 def write_index(output, summary, report, pages):
     """Make the local evidence browsable without a server or external assets."""
     def text(value):
@@ -81,7 +98,7 @@ a{color:#005c71;text-underline-offset:.2em}h1{line-height:1.25}li{margin:.4em 0}
 section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(21rem,100%),1fr));gap:1rem}
 figure{padding:1rem;margin:0;border:1px solid #98afb2;border-radius:.5rem}
 img{display:block;width:100%;height:auto}strong{display:block}
-</style><main><h1>簡譜碰撞檢查 · Jianpu inspection</h1>""")
+</style><main id="top"><h1>簡譜碰撞檢查 · <span lang="en">Jianpu inspection</span></h1>""")
         f.write(f'<p>HarpScore {text(summary["harpscore"])} · {text(summary["renderer"])}</p>'
                 f'<p>{summary["pages"]} 頁 / pages · {summary["issues"]} 對 / pairs · '
                 f'{len(summary["warnings"])} 項提醒 / warnings</p>'
@@ -99,22 +116,32 @@ img{display:block;width:100%;height:auto}strong{display:block}
             f.write('</ul>')
         f.write('<h2>全頁 · Pages</h2><ol>')
         for path, coverage in zip(pages, report["coverage"]):
-            f.write(f'<li><a href="svg/{text(path.name)}">第 {coverage["page"]} 頁 / Page {coverage["page"]}</a>'
-                    f' · {coverage["issues"]} 對 / pairs</li>')
+            page, count = coverage["page"], coverage["issues"]
+            f.write(f'<li><a href="svg/{text(path.name)}">第 {page} 頁 / Page {page}</a> · ')
+            f.write(f'<a href="#p{page}">{count} 對 / pairs</a>' if count else "0 對 / pairs")
+            f.write('</li>')
         f.write('</ol>')
         if report["issues"]:
             f.write('<h2>局部圖 · Details</h2><section>')
+            seen = set()
             for issue in report["issues"]:
+                page = issue["page"]
+                anchor = "" if page in seen else f' id="p{page}"'
+                seen.add(page)
                 location = (f'p. {issue["page"]} · {text(issue["part"])} '
                             f'({text(issue["staff"])}) · m. {text(issue["measure"])}')
                 label = ' × '.join(map(text, issue["marks"]))
                 certainty = "較高 / high" if issue["confidence"] == "high" else "待確認 / review"
                 estimate = " · 位置推估 / estimated" if issue.get("estimated") else ""
                 crop = text(issue["crop"])
-                f.write(f'<figure><figcaption><strong>{location}</strong>{label}<br>'
+                beats = " × ".join(map(text, issue.get("ticks", [])))
+                timing = f' · tick {beats}' if beats else ""
+                f.write(f'<figure{anchor}><figcaption><strong>{location}</strong>{label}{timing}<br>'
                         f'可信度 / Confidence · {certainty}{estimate}</figcaption>'
                         f'<a href="report/{crop}"><img loading="lazy" width="840" height="480" '
-                        f'alt="放大 / Enlarge {location} · {label}" src="report/{crop}"></a></figure>')
+                        f'alt="放大 / Enlarge {location} · {label}" src="report/{crop}"></a>'
+                        f'<a href="svg/{text(pages[page-1].name)}">全頁 / Full page</a> · '
+                        '<a href="#top">回頁首 / Back to top</a></figure>')
             f.write('</section>')
         f.write('</main></html>')
 
@@ -158,7 +185,8 @@ def inspect_score(source, output, rebuild=False, mscore=None, plugin_root=None):
         "fontsRequested": sorted({m["font"] for m in layout["marks"] if m["font"] not in ("", "Undefined")}),
         "sourceSha256": initial, "scoreSha256": report["scoreSha256"],
         "pages": report["pages"], "issues": len(report["issues"]),
-        "warnings": report["warnings"] + (conversion["warnings"] if rebuild else []),
+        "warnings": report["warnings"] + (locate_warnings(conversion["warnings"], layout["measures"])
+                                          if rebuild else []),
         "musicUnchanged": music, "report": "report/report.json",
     }
     write_index(output, summary, report, page_files(output / "svg", report["pages"]))

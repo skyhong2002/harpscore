@@ -72,16 +72,25 @@ class InspectionTests(unittest.TestCase):
     def test_review_page_escapes_labels_and_distinguishes_unchecked_music(self):
         report = {"coverage": [{"page": 1, "issues": 1}], "issues": [
             dict(page=1, part="<script>1</script>", staff=2, measure=3, marks=["x", "mf"],
-                 confidence="review", estimated=True, crop="crops/p001-0001.svg")]}
+                 confidence="review", estimated=True, ticks=[1920, 2400], crop="crops/p001-0001.svg")]}
         summary = dict(musicUnchanged=None, renderer="Studio", harpscore="0",
                        warnings=['a & b'], pages=1, issues=1)
         audit.write_index(self.work, summary, report, [Path("page-1.svg")])
         html = (self.work / "index.html").read_text()
         self.assertNotIn("<script>", html)
         for label in ("&lt;script&gt;", "a &amp; b", "estimated", "Not compared", "m. 3",
-                      "report/crops/p001-0001.svg", "svg/page-1.svg"):
+                      "report/crops/p001-0001.svg", "svg/page-1.svg", 'href="#p1"', 'id="p1"',
+                      "tick 1920 × 2400"):
             self.assertIn(label, html)
         self.assertNotIn("regression/", html)
+
+    def test_warning_ticks_map_to_reopened_pages_and_skip_local_ticks(self):
+        warnings = ["Chord dynamic on staff 5 at tick 3840: check clearance below symbols",
+                    "Check adjusted tuplet on staff 1 at tick 4319",
+                    "staff 1 measure 79: octave 4 at tick 0"]
+        measures = [dict(page=1, measure=1, tick=0), dict(page=2, measure=3, tick=3840)]
+        self.assertEqual(audit.locate_warnings(warnings, measures),
+                         ["p. 2 · m. 3 · " + w for w in warnings[:2]] + warnings[2:])
 
     def test_cli_blocks_music_difference_even_on_clear_pages(self):
         with patch.object(audit, "inspect_score", return_value={"issues": 0, "musicUnchanged": False}):

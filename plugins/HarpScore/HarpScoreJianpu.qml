@@ -1726,6 +1726,21 @@ MuseScore {
         return el && el.visible && el.bbox.width > 0 ? inkBox(el) : null;
     }
 
+    // Include explicit mid-system numbers as well as the default one at
+    // the start of a row. A fresh System is required after doLayout().
+    function systemNumbers(system, staff) {
+        var result = [];
+        if (system) {
+            var last = system.lastMeasure.tick.ticks;
+            for (var bar = system.firstMeasure; bar; bar = bar.nextMeasure) {
+                var box = measureNumberBox(bar, staff);
+                if (box) result.push({tick: bar.tick.ticks, box: box});
+                if (bar.tick.ticks >= last) break;
+            }
+        }
+        return result;
+    }
+
     function raiseOctaveLines() {
         var gap = 0.4, raised = 0, tops = {};
         function add(staff, el, tick) {
@@ -1766,13 +1781,18 @@ MuseScore {
                     var delta = Math.min(0, top - gap - lb.b), dx = 0;
                     // Trim only the lead-in of a continuation. Keep its end
                     // fixed and cover at least the centre of the first note.
-                    var system = systems[first + i];
-                    var number = i && system && measureNumberBox(system.firstMeasure, c.staffIdx);
-                    if (number && lb.t + delta < number.b + 0.1 && lb.b + delta > number.t - 0.1 &&
-                            lb.l < number.r + 0.2 && lb.r > number.l) {
-                        if (number.r + 0.2 <= firstRight && number.r + 1.2 < lb.r)
-                            dx = number.r + 0.2 - lb.l;
-                        else if (pass === 1) warn("Check octave continuation against measure number at tick " + lower);
+                    // Leave the initial ⑧ at its anchor. Raising the whole
+                    // symbol to dodge a number can obscure the preceding row.
+                    if (i) {
+                        systemNumbers(systems[first + i], c.staffIdx).forEach(function (entry) {
+                            var number = entry.box;
+                            if (lb.t + delta >= number.b + 0.2 || lb.b + delta <= number.t - 0.2 ||
+                                    lb.l + dx >= number.r + 0.2 || lb.r <= number.l) return;
+                            if (entry.tick === lower && number.r + 0.2 <= firstRight && number.r + 1.2 < lb.r)
+                                dx = number.r + 0.2 - lb.l;
+                            else
+                                delta = Math.min(delta, number.t - 0.25 - lb.b);
+                        });
                     }
                     if (delta >= -0.005 && dx < 0.005) continue;
                     if (dx) segs[i].userOff2 = Qt.point(segs[i].userOff2.x - dx, segs[i].userOff2.y);
@@ -2127,7 +2147,7 @@ MuseScore {
         var parts = systems.map(function () { return {}; });
         var stacks = systems.map(function () { return {}; });
         var noteMarks = systems.map(function () { return {}; });
-        var numbered = {}, ties = [], curves = [];
+        var numbered = {}, ties = [], curves = [], continuations = [];
         function systemAt(tick) {
             var lo = 0, hi = ends.length;
             while (lo < hi) {
@@ -2212,7 +2232,9 @@ MuseScore {
             } else if (line.type === Element.TEXTLINE || line.type === Element.HAIRPIN || line.type === Element.TRILL) {
                 var topLine = line.type === Element.TRILL
                         || (line.type === Element.TEXTLINE && plainText(line.beginText).indexOf("⑧") >= 0);
-                eachSegment(line, function (segment, index, staff) {
+                eachSegment(line, function (segment, index, staff, j) {
+                    if (j && topLine && line.type === Element.TEXTLINE && createdLines.length)
+                        continuations.push(segment);
                     add(topLine ? above[index] : parts[index], staff, segment);
                 });
             }
@@ -2269,6 +2291,7 @@ MuseScore {
             });
         });
         var lifted = 0, staffLabels = [];
+        var currentRows = musicSystems();
         above.forEach(function (row, index) {
             Object.keys(row).forEach(function (staff) {
                 var area = (occupied[index][staff] || []).concat(noteMarks[index][staff] || []);
@@ -2293,6 +2316,9 @@ MuseScore {
                     return priority(a) - priority(b);
                 });
                 var boxes = area.map(inkBox);
+                // Clearing a tie can lift an already clear octave continuation
+                // into a number. Recheck that obstacle during the final lift.
+                var numbers = null;
                 row[staff].forEach(function (el) {
                     var box = inkBox(el), top = box.b;
                     var label = el.type === Element.STAFF_TEXT && !isOverlay(el);
@@ -2306,9 +2332,17 @@ MuseScore {
                         staffLabels.push({el: el, marks: marks});
                     }
                     var against = label ? boxes.concat(glyphBoxes, marks.map(inkBox)) : boxes;
+                    if (continuations.indexOf(el) >= 0) {
+                        if (!numbers) numbers = systemNumbers(currentRows[index], Number(staff))
+                                .map(function (entry) { return entry.box; });
+                        against = against.concat(numbers);
+                    }
                     // Settle: a lifted label may meet the next mark above.
                     for (var settle = 0; settle < 4; settle++) {
-                        var before = top, probe = {l: box.l, r: box.r, t: box.t + top - box.b, b: top};
+                        // The vertical hook has a 0.08 sp stroke. Its centre
+                        // can just miss a slur while its edge clips the arc.
+                        var edge = el.type === Element.TEXTLINE_SEGMENT ? 0.04 : 0;
+                        var before = top, probe = {l: box.l - edge, r: box.r + edge, t: box.t + top - box.b, b: top};
                         against.forEach(function (other) {
                             if (crosses(probe, other, gap)) top = Math.min(top, other.t - gap);
                         });

@@ -590,7 +590,7 @@ class PluginFiles(unittest.TestCase):
     def test_cross_system_octave_trims_only_lead_in_and_refreshes_layout(self):
         text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
         helpers = [re.search(r"    function " + name + r"\(.*?\n    }", text, re.S).group()
-                   for name in ("measureNumberBox", "raiseOctaveLines")]
+                   for name in ("measureNumberBox", "systemNumbers", "raiseOctaveLines")]
         subprocess.run([NODE, "-e", "\n".join(helpers) + """
             const assert = require("node:assert/strict"), report = {};
             const Element = {STAFF_TEXT: 1}, Qt = {point: (x, y) => ({x, y})};
@@ -607,7 +607,7 @@ class PluginFiles(unittest.TestCase):
             const inkBox = el => ({...el, l: el.l + (el.offset?.x || 0)});
             let active;
             const musicSystems = () => active = [0,480].map(ticks => ({
-                firstMeasure:{tick:{ticks},measureNumber: () => label}
+                firstMeasure:{tick:{ticks},measureNumber: () => label}, lastMeasure:{tick:{ticks}}
             }));
             const curScore = {doLayout() { active.forEach(s => {s.firstMeasure=null;}); }};
             raiseOctaveLines();
@@ -616,6 +616,11 @@ class PluginFiles(unittest.TestCase):
             assert.ok(inkBox(segs[1]).l > label.r && inkBox(segs[1]).l < 14);
             assert.equal(segs[1].offset.x + segs[1].userOff2.x, 0);
             assert.equal(measureNumberBox(null, 0), null);
+            assert.equal(segs[0].offset.y, 0); // no lifting the initial octave symbol
+            const later = {tick:{ticks:720},measureNumber: () => label};
+            const start = {tick:{ticks:480},nextMeasure:later};
+            assert.deepEqual(systemNumbers({firstMeasure:start, lastMeasure:later}, 0),
+                             [{tick:720,box:inkBox(label)}]);
         """], check=True)
 
     @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
