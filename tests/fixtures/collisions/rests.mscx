@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MIT synthetic multimeasure-rest case. Tempo and rehearsal
+     text belong to the opening rest in the underlying score. -->
+<museScore version="4.70">
+  <Score>
+    <Division>480</Division>
+    <Style><createMultiMeasureRests>1</createMultiMeasureRests></Style>
+    <Part id="1">
+      <Staff id="1"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 1</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel><program value="22"/></Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Tempo><tempo>1.5</tempo><text>Andante</text></Tempo>
+          <RehearsalMark><text>A</text></RehearsalMark>
+          <Rest><durationType>measure</durationType><duration>4/4</duration></Rest>
+        </voice>
+      </Measure>
+      <Measure><voice><Rest><durationType>measure</durationType><duration>4/4</duration></Rest></voice></Measure>
+      <Measure><voice><Rest><durationType>measure</durationType><duration>4/4</duration></Rest></voice></Measure>
+      <Measure><voice><Chord><durationType>whole</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord></voice></Measure>
+    </Staff>
+  </Score>
+</museScore>

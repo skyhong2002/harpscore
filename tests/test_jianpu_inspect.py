@@ -1,5 +1,5 @@
 """Inspection orchestration and the native checks used by the render gate."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
@@ -97,8 +97,29 @@ class InspectionTests(unittest.TestCase):
             with redirect_stdout(StringIO()):
                 self.assertEqual(cli.main(["inspect", "a.mscz", "out", "--rebuild"]), 1)
 
+    def test_missing_renderer_means_incomplete_check(self):
+        with patch.object(audit, "find_mscore", side_effect=SystemExit("MuseScore not found")):
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                cli.main(["inspect", str(self.source), str(self.output)])
+            self.assertEqual(error.exception.code, 2)
+
 
 class NativeInspectionTests(unittest.TestCase):
+    def test_display_rest_annotations_must_match_the_original(self):
+        rest = "<Rest><durationType>measure</durationType><duration>1/1</duration></Rest>"
+        tempo = "<Tempo><tempo>1.5</tempo><eid>source</eid></Tempo>"
+        copy = "<Tempo><tempo>1.5</tempo><eid>id</eid><linkedTo>source</linkedTo></Tempo>"
+        bar = f"<Measure><voice>{tempo}{rest}</voice></Measure>"
+        def events(mark=None):
+            display = ("" if mark is None else f"<Measure><multiMeasureRest>2</multiMeasureRest>"
+                       f"<voice>{mark}{rest}</voice></Measure>")
+            return cli.native_events(ET.fromstring(
+                f'<museScore><Score><Staff id="1">{bar}{display}{bar}</Staff></Score></museScore>'))
+        self.assertEqual(events(copy), events())
+        for bad in (copy + copy, copy.replace("1.5", "2"), copy.replace("source", "other"), "<Mystery/>"):
+            with self.assertRaises(ValueError):
+                events(bad)
+
     def test_display_rest_does_not_shift_subsequent_events(self):
         rest = '<Measure><voice><Rest><durationType>measure</durationType><duration>1/1</duration></Rest></voice></Measure>'
         display = ('<Measure len="2/1"><multiMeasureRest>2</multiMeasureRest><voice>'

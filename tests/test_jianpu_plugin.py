@@ -658,13 +658,15 @@ class PluginFiles(unittest.TestCase):
             const Qt = {point: (x, y) => ({x, y})}, frac = x => x, warn = w => warnings.push(w);
             const bar = {tick: {ticks: 0}}, parent = {tick: 160, parent: bar};
             const t = {visible:true, p1: Qt.point(0,0), p2: Qt.point(0,0), l:0, r:5, b:3};
-            const manual = {...t, p1: Qt.point(0.4,0), l:8, r:12};
+            const manual = {...t, eid:"custom", p1: Qt.point(0.4,0), l:8, r:12};
             const staccato = {visible:true, l:2, r:3, t:2};
             const inkTexts = [{key:"1:0", kind:"octaveDot", el:{l:10, r:11, t:1}}];
             const numberedChords = [t,t,manual].map(tuplet => ({
-                staffIdx:1, staccato, chord:{tuplet, parent, articulations:[]}}));
+                staffIdx:1, staccato, chord:{tuplet, track:4, parent, articulations:[]}}));
             const inkBox = el => el;
-            const curScore = {doLayout() { t.b = 4.1 + t.p1.y; }};
+            const meta = {};
+            const curScore = {doLayout() { t.b = 4.1 + t.p1.y; },
+                metaTag: key => meta[key], setMetaTag: (key, value) => {meta[key] = value;}};
             clearTuplets();
             assert.equal(report.tupletsRaised, 1);
             assert.ok(t.b < staccato.t);
@@ -672,6 +674,22 @@ class PluginFiles(unittest.TestCase):
             assert.equal(warnings.length, 1);
             assert.deepEqual(manual.p1, {x:0.4, y:0});
             assert.deepEqual(manual.p2, {x:0, y:0});
+            // The first import has only a track/tick. Assign the stable
+            // ID on save, add taller ink, then insert a measure.
+            t.eid = "assigned";
+            staccato.t = -1;
+            clearTuplets();
+            assert.ok(t.b < -1);
+            parent.tick += 1920;
+            staccato.t = -3;
+            clearTuplets();
+            assert.ok(t.b < -3);
+            t.p2.x += 0.25;
+            const keep = JSON.stringify([t.p1, t.p2]);
+            staccato.t = -5;
+            clearTuplets();
+            assert.equal(JSON.stringify([t.p1, t.p2]), keep);
+            assert.equal(report.tupletsRaised, 0);
         """], check=True)
 
     @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
@@ -689,6 +707,7 @@ class PluginFiles(unittest.TestCase):
             assert.equal(manualChordDynamic(el, {}), true); // legacy edition
             assert.equal(manualChordDynamic({...el, eid: "inserted"}, saved), true);
             assert.equal(manualChordDynamic({...el, autoplace: true}, saved), true);
+            assert.equal(manualChordDynamic({...el, autoplace: true, offset:{x:0, y:0}}, {original:"manual"}), false);
             assert.equal(manualChordDynamic({...el, offset: {x: -1.4, y: 4}}, saved), true);
             assert.equal(manualChordDynamic(el, {"4:1920": [-1.4, 3.75]}), false);
             assert.equal(manualChordDynamic(el, {"8:1920": [-1.4, 3.75]}), true);

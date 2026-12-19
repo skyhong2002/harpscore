@@ -8,8 +8,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from harpscore_jianpu import rewrite_mscz, verify  # noqa: E402
-from jianpu_inspect import inspect_score  # noqa: E402
+from harpscore_jianpu import find_mscore, read_mscx, rewrite_mscz, verify  # noqa: E402
+from jianpu_inspect import inspect_score, run  # noqa: E402
 
 
 def shift_continuation(root):
@@ -39,13 +39,21 @@ def main():
             raise ValueError(f"{name}: check music or remaining collisions")
         return target
 
-    for name in ("dense", "ornaments", "reproducible"):
+    for name in ("dense", "ornaments", "reproducible", "fermatas"):
         check(fixtures / (name + ".mscx"), name)
     grace_score = check(fixtures / "graces.mscx", "graces")
     marks = json.loads((grace_score / "svg/layout.json").read_text(encoding="utf-8"))["marks"]
     graces = sorted(m["box"] for m in marks if m["text"] == "1" and m["overlay"] and m["size"] == 7)
     if len(graces) != 2 or graces[0][2] >= graces[1][0]:
         raise ValueError("expected two separate grace digits")
+    # Open and save first so Studio actually creates the display copy and
+    # links its annotations. The source XML contains just the real measures.
+    rests = args.output / "rests.mscz"
+    run(find_mscore(args.mscore), (fixtures / "rests.mscx").resolve(), "-o", rests.resolve())
+    display = read_mscx(rests).find(".//multiMeasureRest/..")
+    if display is None or any(display.find("voice/" + tag) is None for tag in ("Tempo", "RehearsalMark")):
+        raise ValueError("Studio did not create the annotated multimeasure rest")
+    check(rests, "rests")
     original = args.output / "reproducible" / "numbered.mscz"
     first = check(original, "rebuild-1")
     second = check(first / "numbered.mscz", "rebuild-2")
@@ -55,8 +63,23 @@ def main():
         return [(m["page"], m["staff"], m["measure"], m["kind"], m["text"],
                  tuple(round(v, 3) for v in m["box"])) for m in layout["marks"]]
 
-    if sorted(geometry(first)) != sorted(geometry(second)):
+    if not (sorted(geometry(original.parent)) == sorted(geometry(first)) == sorted(geometry(second))):
         raise ValueError("geometry drift between rebuilds")
+    def change_notes(score):
+        # Add two octaves and a sharp to every member of the second triplet.
+        for chord in score.findall("Score/Staff/Measure/voice/Chord")[3:6]:
+            chord.find("Note/pitch").text = "109"
+            chord.find("Note/tpc").text = "21"
+        return {}
+
+    edited = args.output / "changed-notes.mscz"
+    shutil.copyfile(original, edited)
+    rewrite_mscz(edited, change_notes)
+    changed = check(edited, "changed-notes")
+    def second_height(path):
+        return float(read_mscx(path).findall(".//Tuplet")[1].find("p1").get("y"))
+    if second_height(changed / "numbered.mscz") >= second_height(edited):
+        raise ValueError("previously raised bracket did not clear the new high notes")
     damaged = args.output / "shifted-slur.mscz"
     shutil.copyfile(original, damaged)
     rewrite_mscz(damaged, shift_continuation)

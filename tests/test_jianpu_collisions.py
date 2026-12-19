@@ -97,7 +97,9 @@ class CollisionTests(unittest.TestCase):
         arpeggio = ('<path class="Arpeggio" transform="matrix(0,-0.685714,0.685714,0,24,32)" '
                     'd="M2,5 L5,8 L4,12 Z"/>')
         self.export([LABEL + arpeggio + MF], [mark(), MF_MARK])
-        issue, = self.run_audit()["issues"]
+        issues = self.run_audit()["issues"]
+        self.assertEqual({i["kind"] for i in issues}, {"Arpeggio/StaffText", "Dynamic/StaffText"})
+        issue = next(i for i in issues if i["kind"] == "Arpeggio/StaffText")
         self.assertIn("matrix(0,-0.685714", (self.out / issue["crop"]).read_text())
 
     def test_multifont_label_paths_are_one_annotation(self):
@@ -105,6 +107,22 @@ class CollisionTests(unittest.TestCase):
         self.export([LABEL + LABEL.replace("10,10", "11,10") + MF], [mark(), MF_MARK])
         issue, = self.run_audit()["issues"]
         self.assertEqual(issue["kind"], "Dynamic/StaffText")
+
+    def test_native_marks_can_obscure_a_numbered_digit(self):
+        kinds = ["Ornament", "TrillSegment", "Fermata", "Lyrics", "Arpeggio",
+                 "SystemText", "VoltaSegment", "Breath", "GlissandoSegment"]
+        self.export([LABEL + MF.replace("Dynamic", kind) for kind in kinds],
+                    [mark(page=i+1) for i in range(len(kinds))])
+        issues = self.run_audit()["issues"]
+        self.assertEqual([i["marks"][1] for i in issues], kinds)
+
+    def test_unmatched_dynamics_and_tuplets_warn_even_without_a_location(self):
+        self.export([LABEL + MF*2 + BRACKET], [mark()])
+        report = self.run_audit()
+        page, = report["coverage"]
+        self.assertEqual((page["unmatchedDynamicPaths"], page["unmatchedTupletPaths"]), (2, 1))
+        self.assertEqual(len(report["warnings"]), 2)
+        self.assertTrue(all("Page 1" in w for w in report["warnings"]))
 
     def test_clipped_barline_and_invisible_marks(self):
         bar = ('<defs><clipPath id="1"><path d="M0,40 L50,40 L50,80 L0,80 Z"/></clipPath></defs>'

@@ -23,7 +23,10 @@ import xml.etree.ElementTree as ET
 CURVES = {"SlurSegment", "TieSegment"}
 NATIVE = CURVES | {"Tuplet", "Dynamic", "HairpinSegment"}
 CHECK = NATIVE | {"StaffText", "TextLineSegment", "Articulation", "BarLine",
-                  "Tempo", "RehearsalMark", "MeasureNumber", "Expression", "Harmony"}
+                  "Tempo", "RehearsalMark", "MeasureNumber", "Expression", "Harmony",
+                  "Ornament", "TrillSegment", "Fermata", "Lyrics", "OttavaSegment",
+                  "VoltaSegment", "SystemText", "Marker", "Jump", "Breath", "Arpeggio",
+                  "GlissandoSegment", "TremoloSingleChord"}
 NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?")
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -438,6 +441,8 @@ def inspect_page(raw, page, marks, layout, output):
         "systemStarts": [s["measure"] for s in layout.get("systems", []) if s["page"] == page],
         "coincidentCurves": len(checked) - len(distinct),
         "unmatchedCurvePaths": sum(s.kind in CURVES and s.mark is None for s in checked),
+        "unmatchedDynamicPaths": sum(s.kind == "Dynamic" and s.mark is None for s in checked),
+        "unmatchedTupletPaths": sum(s.kind == "Tuplet" and s.mark is None for s in checked),
         "overlayTextPaths": len(glyphs), "unmatchedTextPaths": sum(s.mark is None for s in glyphs),
         "renderer": svg.findtext(SVG + "desc"),
     }
@@ -498,6 +503,9 @@ def analyze(score, svg_dir, output):
             report["warnings"].append(f"Page {page}: check unmatched numbered text paths manually")
         if coverage["unmatchedCurvePaths"]:
             report["warnings"].append(f"Page {page}: check unassigned slurs or ties manually")
+        for field, name in (("unmatchedDynamicPaths", "dynamic"), ("unmatchedTupletPaths", "tuplet")):
+            if coverage[field]:
+                report["warnings"].append(f"Page {page}: check {coverage[field]} unassigned {name} paths manually")
     with (output / "report.json").open("x", encoding="utf-8") as out:
         json.dump(report, out, indent=2, ensure_ascii=False, allow_nan=False)
         out.write("\n")

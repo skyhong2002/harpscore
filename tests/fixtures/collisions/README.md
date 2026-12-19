@@ -6,7 +6,7 @@ From the repository root, choose a fresh output directory for each run.
 
 ```sh
 work=$(mktemp -d)
-for score in dense reproducible ornaments graces
+for score in dense reproducible ornaments graces rests fermatas
 do
     python3 tools/harpscore_jianpu.py inspect "tests/fixtures/collisions/$score.mscx" "$work/$score" --rebuild || break
 done
@@ -19,8 +19,10 @@ Read the offline index in each output directory, then compare the before and aft
 | dense.mscx | The first system has a triplet above chromatic notes and sixteenth-note Chord labels with accidentals. In the second system the tie resumes above the octave dot. Separate strokes, adjacent labels and a chord symbol’s internal glyphs should give zero overlapping pairs. |
 | reproducible.mscx | On plugin 0.3.1, the first two triplets cross octave dots in bar 1 and four dynamics pile up in bar 3. The analyzer reports 12 pairs in three clusters. On fresh conversion with the correction, both brackets clear the dots and all four dynamics remain readable. Check any warnings for dynamics moved below the labels. The short curves at the line breaks should remain distinct. |
 | graces.mscx | Two small 1s before a flat remain distinct. The octave-dot alignment pass must not treat the successive attacks as a stacked chord. |
+| fermatas.mscx | Two default fermatas above the staff clear the digits without changing the played pauses. |
+| rests.mscx | After saving in Studio, a display copy of the multimeasure rest contains linked copies of the tempo and rehearsal mark. Count the underlying measures and tempo once. |
 | ornaments.mscx | At 480 ticks per quarter, the first ornament plays pitch 74 at tick 60. The second alternates 67 with 69, followed by a plain 67. Pinning all hidden anchors to line zero on 4.7.7 can replace the auxiliary pitches with 79 even if written pitches match. That change must fail the comparison. |
 
 To reproduce the old visual failures, first convert the synthetic input using an isolated copy of the baseline plugin. Inspect its saved Jianpu with the current inspection command **without** rebuilding. Compare against a fresh conversion from the same staff source. A rebuild of an old numbered edition can preserve earlier manual offsets.
 
-For an automated acceptance run from the checkout, use `python3 scripts/check_jianpu_render.py "$work/acceptance"`. This requires the renderer and fonts above. It checks native events and MIDI on the four conversions, measures drift across two rebuilds, and moves the second segment of a native slur on a separate test copy. The positive case must locate a crossing on page 1, staff 1, measure 3 and produce a crop. Review the resulting pages and warnings even when the command succeeds.
+For an automated acceptance run from the checkout, use `python3 scripts/check_jianpu_render.py "$work/acceptance"`. This requires the renderer and fonts above. It checks native events and MIDI on all six fixtures, compares the initial layout with two rebuilds, raises the second triplet after a pitch edit, and moves the second segment of a native slur on a separate test copy. The positive case must locate a crossing on page 1, staff 1, measure 3 and produce a crop. Review the resulting pages and warnings even when the command succeeds.

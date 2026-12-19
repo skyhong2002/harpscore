@@ -224,15 +224,38 @@ def played_measures(staff):
     The underlying measures, including every real rest, remain in the file.
     An ambiguous record must never hide music or make verification pass.
     """
+    def signature(item):
+        return (item.tag, sorted(item.attrib.items()), (item.text or "").strip(),
+                [signature(c) for c in item if c.tag not in {"eid", "linkedTo"}])
+
+    copied = {"Tempo", "RehearsalMark", "StaffText", "SystemText", "Harmony",
+              "InstrumentChange", "Fermata", "location"}
+    previous = None
     for measure in staff.findall("Measure"):
         count = measure.findtext("multiMeasureRest")
         if count is None:
+            previous = measure
             yield measure
-        elif (not count.isdecimal() or int(count) < 1 or measure.find("voice/Rest") is None
-              or measure.find(".//Chord") is not None or measure.find(".//Note") is not None
-              or any(item.tag not in {"Rest", "TimeSig", "KeySig", "BarLine", "Clef"}
-                     for item in measure.findall("voice/*"))):
+            continue
+        if (previous is None or not count.isdecimal() or int(count) < 1
+                or measure.find("voice/Rest") is None or measure.find(".//Chord") is not None
+                or measure.find(".//Note") is not None or measure.find(".//Dynamic") is not None):
             raise ValueError("unexpected music or invalid multimeasure rest display copy")
+        # Studio writes the display measure just after the first real rest.
+        # It may duplicate tempo and text with a fresh eid and a linkedTo
+        # reference. Only discard a one-to-one match on the real measure.
+        originals = list(previous.findall("voice/*"))
+        for item in measure.findall("voice/*"):
+            if item.tag in {"Rest", "TimeSig", "KeySig", "BarLine", "Clef"}:
+                continue
+            link = item.findtext("linkedTo")
+            match = next((entry for entry in originals if item.tag in copied
+                          and (not link or entry.findtext("eid") == link)
+                          and signature(entry) == signature(item)), None)
+            if match is None:
+                raise ValueError(f"unmatched {item.tag} in multimeasure rest display copy")
+            originals.remove(match)
+        previous = None
 
 
 def native_events(root):
@@ -495,6 +518,8 @@ def main(argv=None):
         from jianpu_inspect import inspect_score
         try:
             summary = inspect_score(args.source, args.output, args.rebuild, args.mscore, args.plugin_root)
+        except SystemExit as exc:
+            ap.error(f"inspection incomplete: {exc}")
         except (OSError, ValueError, TypeError, KeyError, IndexError, StopIteration, ArithmeticError,
                 ET.ParseError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
             ap.error(f"inspection incomplete ({type(exc).__name__}): {exc}")
@@ -505,14 +530,17 @@ def main(argv=None):
         print(install(args.plugin_root))
         return 0
     if args.cmd == "verify":
-        problems = verify(args.source, args.output)
+        try:
+            problems = verify(args.source, args.output)
+        except ValueError as exc:
+            ap.error(str(exc))
         print("native music unchanged" if not problems else "\n".join(problems))
         return 1 if problems else 0
     try:
         layout = layout_options(args.print_layout, args.systems, args.move, args.gap)
+        report = convert(args.source, args.output, args.mscore, args.plugin_root, layout)
     except ValueError as exc:
         ap.error(str(exc))
-    report = convert(args.source, args.output, args.mscore, args.plugin_root, layout)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     return 1 if report.get("errors") or report.get("verify") else 0
 

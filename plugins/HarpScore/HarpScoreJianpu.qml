@@ -1285,6 +1285,8 @@ MuseScore {
     }
 
     function manualChordDynamic(el, saved) {
+        // Reset to automatic placement in Studio releases a previous manual lock.
+        if (el.autoplace && !el.offset.x && !el.offset.y) return false;
         var old = saved[chordDynamicKey(el)] || saved[el.track + ":" + el.parent.tick];
         if (!old) return !el.autoplace;
         return !Array.isArray(old) || old.length !== 2 || el.autoplace || el.placement !== Placement.BELOW ||
@@ -1830,6 +1832,12 @@ MuseScore {
     // complete bracket and its number, then let the slur pass clear it.
     function clearTuplets() {
         var rows = {}, seen = {}, tuplets = [], count = 0;
+        // A moved bracket can belong to this plugin or to the engraver.
+        // Only adjust a nonzero bracket again if all four offsets still
+        // match the last automatic placement (allow Studio save rounding).
+        var prior = {}, saved = {};
+        try { prior = JSON.parse(curScore.metaTag("jianpuTuplets") || "{}") || {}; } catch (e) {}
+        function endpoints(t) { return [t.p1.x, t.p1.y, t.p2.x, t.p2.y]; }
         inkTexts.forEach(function (c) {
             if (c.kind === "digit" || c.kind === "rest" || c.kind === "accidental" ||
                     c.kind === "octaveDot" || c.kind === "grace" ||
@@ -1852,8 +1860,18 @@ MuseScore {
             var key = row + ":" + box.l + ":" + box.r;
             if (seen[key] || !rows[row]) return;
             seen[key] = true;
+            // On the first import from plain XML Studio may not have assigned
+            // EIDs yet. Use the first chord's track and tick until first save.
+            var at = c.chord.track + ":" + c.chord.parent.tick;
+            var id = t.eid && t.eid !== "//////////P_//////////P" ? t.eid : at;
+            var previous = prior[id] || prior[at], points = endpoints(t);
+            var automatic = Array.isArray(previous) && previous.length === 4 &&
+                    points.every(function (x, i) {
+                        return typeof previous[i] === "number" && Math.abs(x - previous[i]) < 0.0001;
+                    });
             tuplets.push({el: t, marks: rows[row], staff: c.staffIdx, tick: c.chord.parent.tick,
-                          manual: !!(t.p1.x || t.p1.y || t.p2.x || t.p2.y)});
+                          id: id, automatic: automatic,
+                          manual: !automatic && points.some(function (x) { return x !== 0; })});
         });
         // A custom bracket can rebase after its first adjustment. Recheck
         // the actual new position before placing lines or adjacent staves.
@@ -1872,7 +1890,9 @@ MuseScore {
                     }
                     if (mark.r > box.l - 1 && mark.l < box.r + 1) top = Math.min(top, mark.t);
                 });
-                var dy = box.b + (pass ? 0.25 : 0.55) - top;
+                // A saved automatic bracket already went through the first
+                // layout. Keep the settled clearance on subsequent rebuilds.
+                var dy = box.b + (pass || item.automatic ? 0.25 : 0.55) - top;
                 if (dy <= 0.01) return;
                 if (item.manual || pass === 2) {
                     if (box.b >= top - 0.04 && !item.warned) {
@@ -1889,6 +1909,11 @@ MuseScore {
             if (!moved) break;
             curScore.doLayout(frac(0), frac(-1));
         }
+        tuplets.forEach(function (item) {
+            if (item.moved || item.automatic) saved[item.id] = endpoints(item.el);
+        });
+        if (Object.keys(saved).length || curScore.metaTag("jianpuTuplets"))
+            curScore.setMetaTag("jianpuTuplets", JSON.stringify(saved));
         report.tupletsRaised = count;
     }
 
@@ -2180,6 +2205,14 @@ MuseScore {
                 var el = seg.annotations[j];
                 var staff = Math.floor(el.track / 4);
                 if (el.type === Element.DYNAMIC) add(parts[index], staff, el);
+                // Keep manually moved and below-staff fermatas. Only lift an
+                // automatic mark still at the score's own style position.
+                if (el.type === Element.FERMATA && numberedStaffSet[staff] && el.autoplace &&
+                        el.placement === Placement.ABOVE) {
+                    var pos = curScore.style.value("fermataPosAbove");
+                    if (pos && Math.abs(el.offset.x - pos.x) < 0.0001 && Math.abs(el.offset.y - pos.y) < 0.0001)
+                        add(above[index], staff, el);
+                }
                 if (el.type === Element.TEMPO_TEXT || el.type === Element.REHEARSAL_MARK
                         || el.type === Element.SYSTEM_TEXT || (el.type === Element.STAFF_TEXT && !isOverlay(el)))
                     add(above[index], staff, el);
@@ -2299,7 +2332,9 @@ MuseScore {
                 var area = (occupied[index][staff] || []).concat(noteMarks[index][staff] || []);
                 // A plain staff text (rit., dolce) also clears the digits'
                 // raised accidentals and octave dots it would sit on (J14).
-                var labels = row[staff].some(function (el) { return el.type === Element.STAFF_TEXT && !isOverlay(el); });
+                var labels = row[staff].some(function (el) {
+                    return (el.type === Element.STAFF_TEXT && !isOverlay(el)) || el.type === Element.FERMATA;
+                });
                 var glyphBoxes = labels ? (glyphs[index][staff] || []).map(inkBox) : [];
                 if (!area.length && !glyphBoxes.length) return;
                 var marks = row[staff].filter(function (o) {
@@ -2334,6 +2369,8 @@ MuseScore {
                         staffLabels.push({el: el, marks: marks});
                     }
                     var against = label ? boxes.concat(glyphBoxes, marks.map(inkBox)) : boxes;
+                    if (el.type === Element.FERMATA && numbered[staff])
+                        against = boxes.concat(glyphBoxes);
                     if (continuations.indexOf(el) >= 0) {
                         if (!numbers) numbers = systemNumbers(currentRows[index], Number(staff))
                                 .map(function (entry) { return entry.box; });
@@ -2895,6 +2932,10 @@ MuseScore {
                     var nativeLines = usesNativeLines(el, seg.tick, trills);
                     for (var i = 0; i < el.notes.length; i++) {
                         var n = el.notes[i];
+                        if (nativeLines && n.fixed && n.fixedLine === 0 && !report.fixedOrnamentWarning) {
+                            report.fixedOrnamentWarning = true;
+                            warn("An ornament or trill uses an existing fixed line 0. Check playback against the original staff score and reconvert from it if needed.");
+                        }
                         // Existing fixed lines can encode the diatonic
                         // intervals MuseScore uses to play trills.
                         if (!n.fixed && !nativeLines) {
