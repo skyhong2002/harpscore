@@ -41,6 +41,11 @@ def main():
 
     for name in ("dense", "ornaments", "reproducible"):
         check(fixtures / (name + ".mscx"), name)
+    grace_score = check(fixtures / "graces.mscx", "graces")
+    marks = json.loads((grace_score / "svg/layout.json").read_text(encoding="utf-8"))["marks"]
+    graces = sorted(m["box"] for m in marks if m["text"] == "1" and m["overlay"] and m["size"] == 7)
+    if len(graces) != 2 or graces[0][2] >= graces[1][0]:
+        raise ValueError("expected two separate grace digits")
     original = args.output / "reproducible" / "numbered.mscz"
     first = check(original, "rebuild-1")
     second = check(first / "numbered.mscz", "rebuild-2")

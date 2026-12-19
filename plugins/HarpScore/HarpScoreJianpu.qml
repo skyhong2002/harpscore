@@ -1207,7 +1207,9 @@ MuseScore {
                 var columns = [];
                 row.notes.forEach(function (note) {
                     var c = columns.find(function (column) {
-                        return column.grace === note.grace && Math.abs(column.x - centre(note.box)) < 0.7;
+                        // Each grace note is a separate attack, even if two
+                        // narrow digits at one tick are less than 0.7 sp apart.
+                        return !note.grace && !column.grace && Math.abs(column.x - centre(note.box)) < 0.7;
                     });
                     if (!c) {
                         c = {x: centre(note.box), grace: note.grace, notes: [], dots: []};
