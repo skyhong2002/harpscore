@@ -207,3 +207,13 @@ Later corrections superseded removing all rehearsal marks under D06, flattening 
 - D134 · On 2026-12-11, a septet Jianpu edition showed the opening rehearsal box over the tempo mark and meter, and worded tempo marks on the digits. Once the plugin fixed the marks, MuseScore released the room it had kept for them and systems moved up, but the marks stayed at the old page heights; a tempo mark also stopped sitting right of a rehearsal mark at the same spot. Keep mark heights relative to the system’s digits and correct them after fixing; put a tempo mark at the same spot right of the letter on the same line; check a long tempo text against every bar it spans; widen the title frame’s bottom gap when a first-system mark reaches into it (J14).
 
 - D135 · The same page check found meter labels on staccato x marks, tempo text and rehearsal boxes on tuplet brackets, rit./dolce on raised accidentals and octave dots, and several tie arcs on one chord harmonica attack (one per hidden reed). Meter labels, tempos and rehearsal marks now also clear staccato x, articulations and tuplet brackets; plain staff texts clear accidentals and octave dots, then the tempo above them; a Chord tie keeps one arc, from the first note (J09a, J14, J23).
+
+- D136 · On 2026-12-19 the user requested automatic layout during conversion. Leave a fine gap at digit accidentals, equalize matching quarter-beat bars and clear hairpin ends from dynamics. Omit cover photos and place title left and credits right above a thin rule and subtitle. For a four-system staff quintet layout, align the opening three systems with the final three on page two. The Jianpu opening now follows available space. Vary bar count with density (J02a, J03b, J12, J15, J32b, V28).
+
+- D137 · On 2026-12-19 the user requested balanced margins inside both barlines, a little more room for consecutive eighths, even beats before a subdivided last beat and lower mf and mp (J03c, J03d, J32c).
+
+- D138 · On 2026-12-19 the user requested at least one fewer bar per crowded eighth-note system and tighter quarter spacing in looser systems to match neighboring ones (J12a).
+
+- D139 · On 2026-12-19 the user requested slightly more space between quintet parts and less blank space between Jianpu systems (J13a).
+
+- D140 · On 2026-12-19 the user requested an adaptive opening template for Jianpu quintets. Reserve the first of five system positions for the title and align four systems with the last four on page two. This supersedes the Jianpu opening in D136. Staff notation stays unchanged (J13, V22).

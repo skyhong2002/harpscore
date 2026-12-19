@@ -95,19 +95,47 @@ def read_mscx(path):
         return ET.fromstring(z.read(name))
 
 
-def rewrite_mscz(path, transform):
+def restore_audio_settings(source, entries, root):
+    """MuseScore's headless extension export may omit the mixer entirely."""
+    name = "audiosettings.json"
+    if source.suffix.lower() != ".mscz" or any(i.filename == name for i, _ in entries):
+        return False
+    with zipfile.ZipFile(source) as original:
+        if name not in original.namelist():
+            return False
+        parts = [p.get("id") for p in root.findall("./Score/Part")]
+        if not parts or not all(parts) or parts != [p.get("id") for p in read_mscx(source).findall("./Score/Part")]:
+            return False
+        for index, (info, data) in enumerate(entries):
+            if info.filename != "META-INF/container.xml":
+                continue
+            container = ET.fromstring(data)
+            files = container.find("rootfiles")
+            if files is None:
+                return False
+            if not any(f.get("full-path") == name for f in files):
+                ET.SubElement(files, "rootfile", {"full-path": name})
+                entries[index] = info, ET.tostring(container, encoding="utf-8", xml_declaration=True)
+            entries.append((original.getinfo(name), original.read(name)))
+            return True
+    return False
+
+
+def rewrite_mscz(path, transform, source=None):
     """Apply transform(root) to the main .mscx inside an .mscz, in place."""
     path = Path(path)
     with zipfile.ZipFile(path) as z:
         entries = [(i, z.read(i.filename)) for i in z.infolist()]
-    main = next(i.filename for i, _ in entries if i.filename.endswith(".mscx") and "/" not in i.filename)
+    index = next(j for j, (i, _) in enumerate(entries) if i.filename.endswith(".mscx") and "/" not in i.filename)
+    info, data = entries[index]
+    root = ET.fromstring(data)
+    changed = transform(root)
+    entries[index] = info, ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    if source is not None:
+        changed["audioSettingsRestored"] = restore_audio_settings(Path(source), entries, root)
     tmp = path.with_suffix(".tmp.mscz")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
         for info, data in entries:
-            if info.filename == main:
-                root = ET.fromstring(data)
-                changed = transform(root)
-                data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
             out.writestr(info, data)
     tmp.replace(path)
     return changed
@@ -385,12 +413,12 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None):
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
     report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
+    report.update(rewrite_mscz(tmp, finish_numbered, src) if tmp.suffix == ".mscz" else {"restDotsHidden": 0, "bracketsHidden": 0})
     # The output must open in MuseScore: playback data can match while a
     # bar is structurally broken (MuseScore then refuses the file).
     load_error = load_check(mscore, tmp)
     if load_error:
         report.setdefault("errors", []).append("MuseScore cannot open the output: " + load_error)
-    report.update(rewrite_mscz(tmp, finish_numbered) if tmp.suffix == ".mscz" else {"restDotsHidden": 0, "bracketsHidden": 0})
     report["verify"] = verify(src, tmp)
     # MuseScore may re-fit an inconsistent bar while loading (file says one
     # length, the time signature another). The plugin reports the lengths it

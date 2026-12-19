@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.3.0"
+    version: "0.3.1"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.3.0", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.3.1", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
     property bool printLayout: false
     property bool layoutDialog: false
@@ -426,7 +426,7 @@ MuseScore {
     // Kinds that occupy horizontal space in a row and must not touch (J03):
     // digits, rests, x/X, dashes, dots, accidentals; chord names in their lane.
     readonly property var spacedKinds: ({digit: true, rest: true, rhythm: true, dash: true, durationDot: true,
-                                          accidental: true, chordName: true})
+                                          accidental: true, grace: true, graceAccidental: true, chordName: true})
     property var createdTexts: []
     // Every overlay text and its staff/measure, for the dynamics lane.
     property var inkTexts: []
@@ -436,6 +436,24 @@ MuseScore {
     property var numberedDynamics: []
     property var timeSigTexts: []
     property var numberedStaffSet: ({})
+
+    property var irregularBars: ({})
+    // The planner emits each accidental immediately before its own digit.
+    // Keep that association even for stacked notes and multiple voices.
+    property var accidentalPairs: []
+    function separateAccidentals() {
+        if (!accidentalPairs.length) return;
+        curScore.doLayout(frac(0), frac(-1));
+        var moved = 0;
+        accidentalPairs.forEach(function (p) {
+            var dx = Core.accidentalShift(inkBox(p.mark), inkBox(p.digit), p.label);
+            if (dx < 0.005) return;
+            p.mark.offset = Qt.point(p.mark.offset.x - dx, p.mark.offset.y);
+            moved++;
+        });
+        report.accidentalsChecked = accidentalPairs.length;
+        report.accidentalsSeparated = moved;
+    }
 
     function measureWidthDemands() {
         var columns = {}, numbered = {}, overlay = [];
@@ -505,13 +523,32 @@ MuseScore {
         return demands;
     }
 
+    function systemKey(system) {
+        var first = system.firstMeasure, last = system.lastMeasure;
+        return first && last ? first.tick.ticks + ":" + last.tick.ticks : "";
+    }
+    function systemKeys() { return Array.prototype.map.call(curScore.systems, systemKey); }
+
     // Restore the pre-allocation width before measuring natural line breaks.
     function restoreMeasureWidths() {
         var prior = curScore.metaTag("jianpuAutoStretch"), saved = {};
         try { saved = JSON.parse(prior || "{}") || {}; } catch (e) {}
+        // hideNative resets the opening column. Remove only the matching
+        // automatic compensation at the other end before measuring again.
+        var margins = {}, marginTag = "jianpuBarlineSpacing";
+        if (!spacingOnly && curScore.metaTag(marginTag)) {
+            try { margins = JSON.parse(curScore.metaTag(marginTag)) || {}; } catch (e) {}
+            curScore.setMetaTag(marginTag, "");
+        }
         for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
             var old = saved[bar.tick.ticks];
             if (old && Math.abs(bar.userStretch - old[1]) < 0.00005) bar.userStretch = old[0];
+            var amount = margins[bar.tick.ticks];
+            if (amount === undefined) continue;
+            for (var seg = bar.firstSegment; seg; seg = seg.nextInMeasure) {
+                if (seg.segmentType === Segment.EndBarLine && Math.abs(seg.leadingSpace - amount) < 0.00005)
+                    seg.leadingSpace = 0;
+            }
         }
     }
 
@@ -526,12 +563,6 @@ MuseScore {
             report.measureWidthsAdjusted = 0;
             return;
         }
-
-        function systemKey(system) {
-            var first = system.firstMeasure, last = system.lastMeasure;
-            return first && last ? first.tick.ticks + ":" + last.tick.ticks : "";
-        }
-        function systemKeys() { return Array.prototype.map.call(curScore.systems, systemKey); }
 
         var original = systemKeys(), changed = [];
         for (var i = 0; i < curScore.systems.length; i++) {
@@ -588,12 +619,136 @@ MuseScore {
         report.measureWidthsAdjusted = count;
     }
 
+    // J03b. Operate on shared segment positions, never individual overlay
+    // offsets. Recheck line breaks after every pass and keep the last fit.
+    function alignQuarterBeats() {
+        if (Object.keys(numberedStaffSet).length !== curScore.nstaves) return;
+        var tag = "jianpuAutoStretch", applied = {}, floated = {};
+        try { applied = JSON.parse(curScore.metaTag(tag) || "{}") || {}; } catch (e) {}
+        floatingTexts.forEach(function (f) { floated[f.measure.tick.ticks] = true; });
+        var groups = [], bars = [], runs = 0;
+        // Measure the normal digit axis once. It includes the current
+        // typeface's side bearings and the score's spatium.
+        var axis = profile.anchorX;
+        for (var n = 0; n < inkTexts.length; n++) {
+            var item = inkTexts[n];
+            if (item.kind !== "digit" || item.el.fontSize !== 12) continue;
+            var glyph = inkBox(item.el);
+            axis = (glyph.l + glyph.r) / 2 - item.el.parent.pagePos.x;
+            break;
+        }
+        function reduceStep(group, ratio) {
+            group.bars.forEach(function (b) {
+                b.m.userStretch = b.previous + ratio * (b.m.userStretch - b.previous);
+                b.cols.forEach(function (seg, j) {
+                    seg.leadingSpace = b.before[j] + ratio * (seg.leadingSpace - b.before[j]);
+                });
+            });
+        }
+        var original = systemKeys();
+        for (var i = 0; i < curScore.systems.length; i++) {
+            var system = curScore.systems[i], last = system.lastMeasure, byMeter = {}, total = 0;
+            if (!last) continue;
+            for (var m = system.firstMeasure; m && m.tick.ticks <= last.tick.ticks; m = m.nextMeasure) {
+                total++;
+                if (floated[m.tick.ticks] || m.mmRest || m.isMMRestStart || m.timesigNominal.denominator !== 4 ||
+                        m.ticks.ticks !== m.timesigNominal.numerator * 480) continue;
+                var cols = [], ticks = [];
+                for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+                    if (seg.segmentType !== Segment.ChordRest) continue;
+                    cols.push(seg);
+                    ticks.push(seg.tick - m.tick.ticks);
+                }
+                var irregular = irregularBars[m.tick.ticks];
+                if (irregular !== undefined && irregular < m.ticks.ticks - 480) continue;
+                var bar = {m: m, cols: cols, stretch: m.userStretch};
+                if (irregular === undefined && Core.quarterGrid(ticks, m.ticks.ticks, m.timesigNominal.denominator)) {
+                    (byMeter[cols.length] = byMeter[cols.length] || []).push(bar);
+                } else {
+                    var run = Core.regularRun(ticks, m.ticks.ticks);
+                    if (!run) continue;
+                    groups.push({row: i, bars: [bar], run: run, meters: byMeter, beats: m.timesigNominal.numerator});
+                    runs++;
+                }
+                bars.push(bar);
+            }
+            Object.keys(byMeter).forEach(function (key) {
+                groups.push({row: i, bars: byMeter[key], uniform: byMeter[key].length === total});
+            });
+        }
+        if (!bars.length) return;
+        var rounds = 0, skipped = 0;
+        for (var pass = 0; groups.length && pass < 14; pass++) {
+            var worst = 0;
+            groups.forEach(function (g) {
+                var width = g.bars.reduce(function (v, b) { return v + b.m.bbox.width; }, 0) / g.bars.length;
+                g.bars.forEach(function (b) {
+                    var x = b.m.pagePos.x;
+                    var gaps = b.cols.map(function (seg) {
+                        var next = seg.pagePos.x + axis;
+                        var gap = next - x;
+                        x = next;
+                        return gap;
+                    });
+                    gaps.push(b.m.pagePos.x + b.m.bbox.width - x);
+                    b.before = b.cols.map(function (seg) { return seg.leadingSpace; });
+                    b.previous = b.m.userStretch;
+                    var peers = g.run && g.meters[g.beats];
+                    var beat = peers && peers.length >= 2 ?
+                        peers.reduce(function (sum, peer) { return sum + peer.m.bbox.width; }, 0) / peers.length / g.beats : 0;
+                    var change = g.run ? {stretch: b.previous, leading: Core.runCorrection(gaps, g.run, beat)}
+                                       : Core.quarterCorrection(gaps, width, b.previous, g.uniform);
+                    if (!change) return;
+                    b.m.userStretch = change.stretch;
+                    b.cols.forEach(function (seg, j) {
+                        worst = Math.max(worst, Math.abs(change.leading[j]));
+                        seg.leadingSpace = Math.min(8, Math.max(-2.6, b.before[j] + change.leading[j]));
+                    });
+                });
+            });
+            curScore.doLayout(frac(0), frac(-1));
+            var keys = systemKeys();
+            // One automatic break can shift every later system. Only
+            // reduce the step on either side of the first changed break.
+            for (var retry = 0; retry < 4 && keys.join("|") !== original.join("|"); retry++) {
+                var row = original.findIndex(function (key, index) { return key !== keys[index]; });
+                groups = groups.filter(function (g) {
+                    if (g.row !== row && g.row !== row + 1) return true;
+                    reduceStep(g, retry < 2 ? 0.5 : 0);
+                    if (retry < 2) return true;
+                    if (!g.run) skipped += g.bars.length;
+                    return false;
+                });
+                curScore.doLayout(frac(0), frac(-1));
+                keys = systemKeys();
+            }
+            if (keys.join("|") !== original.join("|")) {
+                groups.forEach(function (g) { reduceStep(g, 0); });
+                skipped = bars.length - runs;
+                curScore.doLayout(frac(0), frac(-1));
+                break;
+            }
+            rounds++;
+            if (worst < 0.015 && pass > 0) break;
+        }
+        bars.forEach(function (b) {
+            var tick = b.m.tick.ticks;
+            if (b.m.userStretch !== b.stretch)
+                applied[tick] = [applied[tick] ? applied[tick][0] : b.stretch, b.m.userStretch];
+        });
+        curScore.setMetaTag(tag, JSON.stringify(applied));
+        report.regularRuns = runs;
+        report.quarterBars = bars.length - runs;
+        report.quarterRounds = rounds;
+        report.quarterBarsLimitedByBreaks = skipped;
+    }
+
     // Native spacing follows durations, so dense runs (32nd/64th notes,
     // septuplets) put 12 pt digits on top of each other. After layout, find
     // neighbours in the same row whose ink overlaps or nearly touches and
     // add leading space to the later segment; repeat until clear.
     function spreadCrowdedText() {
-        var gap = 0.35, added = 0, rounds = 0, extra = {};
+        var gap = 0.35, added = 0, rounds = 0;
         for (var pass = 0; pass < 5; pass++) {
             curScore.doLayout(frac(0), frac(-1));
             // One box per segment and row: the digit with its accidental,
@@ -610,6 +765,13 @@ MuseScore {
                 box.right = Math.max(box.right, t.pagePos.x + b.x + b.width);
             });
             var need = {};
+            accidentalPairs.forEach(function (pair) {
+                var seg = pair.mark.parent;
+                if (seg.tick !== seg.parent.tick.ticks) return;
+                var shortfall = seg.parent.pagePos.x + 0.4 - inkBox(pair.mark).l;
+                if (shortfall > 0.02 && (!need[seg.tick] || need[seg.tick].by < shortfall))
+                    need[seg.tick] = {seg: seg, by: shortfall};
+            });
             for (var k in rows) {
                 var boxes = [];
                 for (var id in rows[k]) boxes.push(rows[k][id]);
@@ -619,7 +781,8 @@ MuseScore {
                 boxes.sort(function (p, q) { return p.seg.tick - q.seg.tick; });
                 for (var i = 1; i < boxes.length; i++) {
                     if (boxes[i].left < boxes[i - 1].left) continue;
-                    var overlap = boxes[i - 1].right + gap - boxes[i].left;
+                    var eighth = boxes[i].seg.tick - boxes[i - 1].seg.tick === Core.TICKS_PER_QUARTER / 2;
+                    var overlap = boxes[i - 1].right + (eighth ? 0.54 : gap) - boxes[i].left;
                     if (overlap > 0.02) {
                         var tk = boxes[i].seg.tick;
                         if (!need[tk] || need[tk].by < overlap) need[tk] = {seg: boxes[i].seg, by: overlap};
@@ -629,10 +792,7 @@ MuseScore {
             var any = false;
             for (var tk in need) {
                 any = true;
-                extra[tk] = (extra[tk] || 0) + Math.min(need[tk].by, 3);
-                // leadingSpace is in staff spaces; keep the base value we set.
-                var base0 = (tk % 480 === 0) ? 0.75 : 0.4;
-                need[tk].seg.leadingSpace = base0 + extra[tk];
+                need[tk].seg.leadingSpace += Math.min(need[tk].by, 3);
                 added++;
             }
             if (!any) break;
@@ -640,6 +800,47 @@ MuseScore {
         }
         report.spacingAdjustments = added;
         report.spacingRounds = rounds;
+    }
+
+    // J03d. Transfer space between the opening column and end barline,
+    // keeping the onset grid and the total allocation of each bar intact.
+    function balanceBarlineMargins() {
+        if (Object.keys(numberedStaffSet).length !== curScore.nstaves) return;
+        var limits = {}, edits = [], original = systemKeys().join("|");
+        createdTexts.forEach(function (c) {
+            if (!c.text.visible) return;
+            var tick = c.seg.parent.tick.ticks, box = inkBox(c.text);
+            var row = limits[tick] || (limits[tick] = {l: Infinity, r: -Infinity});
+            row.l = Math.min(row.l, box.l);
+            row.r = Math.max(row.r, box.r);
+        });
+        floatingTexts.forEach(function (f) { delete limits[f.measure.tick.ticks]; });
+        for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
+            var edges = limits[m.tick.ticks];
+            if (!edges || m.mmRest || m.isMMRestStart) continue;
+            var start = null, end = null;
+            for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+                if (seg.segmentType === Segment.ChordRest && !start) start = seg;
+                if (seg.segmentType === Segment.EndBarLine) end = seg;
+            }
+            if (!start || !end || end.leadingSpace !== 0) continue;
+            var dx = Core.barlineShift(edges.l - m.pagePos.x, m.pagePos.x + m.bbox.width - edges.r);
+            if (Math.abs(dx) < 0.02) continue;
+            edits.push({tick: m.tick.ticks, start: start, end: end, base: start.leadingSpace});
+            start.leadingSpace += dx;
+            end.leadingSpace = -dx;
+        }
+        if (!edits.length) return;
+        curScore.doLayout(frac(0), frac(-1));
+        if (systemKeys().join("|") !== original) {
+            edits.forEach(function (e) { e.start.leadingSpace = e.base; e.end.leadingSpace = 0; });
+            curScore.doLayout(frac(0), frac(-1));
+            return;
+        }
+        var applied = {};
+        edits.forEach(function (e) { applied[e.tick] = e.end.leadingSpace; });
+        curScore.setMetaTag("jianpuBarlineSpacing", JSON.stringify(applied));
+        report.barlinesBalanced = edits.length;
     }
 
     // Digit anchor height for each system a line crosses: this staff's
@@ -682,10 +883,13 @@ MuseScore {
     }
 
     function finishLines() {
+        separateAccidentals();
         balanceMeasureWidths();
+        justifyLongEnding();
+        alignQuarterBeats();
         spreadCrowdedText();
         curScore.doLayout(frac(0), frac(-1));
-        justifyLongEnding();
+        balanceBarlineMargins();
         placeFloating();
         var worst = 0, missing = 0, worstBy = {};
         // Correct twice (the first correction is rebased by the next
@@ -744,6 +948,7 @@ MuseScore {
         clearDigitUnderlines();
         separateOctaveDots(false);
         centreArticulations();
+        clearTuplets();
         raiseOctaveLines();
         placeChordNames();
         placeDynamics();
@@ -875,7 +1080,7 @@ MuseScore {
             accidentals.forEach(function (mark) {
                 var note = notes.findIndex(function (n) {
                     var scale = n.el.fontSize / 12;
-                    return !n.grace && Math.abs(mark.offset.x - n.el.offset.x + 0.65) < 0.12
+                    return !n.grace && mark.offset.x < n.el.offset.x && mark.offset.x > n.el.offset.x - 2.5
                             && Math.abs(mark.offset.y - n.el.offset.y + 1.25 * scale) < 0.12;
                 });
                 if (note >= 0) move(mark, axis - centre(notes[note].box), shifts[note]);
@@ -1009,12 +1214,20 @@ MuseScore {
         return true;
     }
 
+    function mezzoDynamic(el) {
+        return String(el.text).indexOf("<sym>dynamicMezzo</sym>") >= 0 || /^(mf|mp)$/.test(plainText(el.text));
+    }
+
     // Chord names start at a fixed baseline under x/X, which a sixteenth's
     // second underline (or a third) reaches. Measure each name against the
     // Chord row's own ink above it and lower it just enough to keep a small
     // gap (J10: close to x/X and the underlines, but clear of them).
     function placeChordNames() {
         var gap = 0.4, ink = {}, names = [], moved = 0;
+        var mezzo = {};
+        numberedDynamics.forEach(function (d) {
+            if (d.chord && mezzoDynamic(d.el)) mezzo[d.key + ":" + d.el.parent.tick] = true;
+        });
         inkTexts.forEach(function (c) {
             if (c.kind === "chordName") names.push(c);
             else (ink[c.key] = ink[c.key] || []).push(c.el);
@@ -1038,7 +1251,7 @@ MuseScore {
                     if (lowest === null || ib.b > lowest) lowest = ib.b;
                 });
                 if (lowest === null) return;
-                var delta = lowest + gap - nb.t;
+                var delta = lowest + (mezzo[n.key + ":" + n.el.parent.tick] ? 0.8 : gap) - nb.t;
                 if (delta <= 0.01) return;
                 n.el.offset = Qt.point(n.el.offset.x, n.el.offset.y + delta);
                 if (pass === 0) moved++;
@@ -1081,8 +1294,10 @@ MuseScore {
                     if (lowest === null || bottom > lowest) lowest = bottom;
                 });
                 if (lowest === null) { if (pass === 0) alone++; return; }
-                var delta = lowest + gap - (el.pagePos.y + b.y);
-                if (Math.abs(delta) > 0.01) el.offset = Qt.point(el.offset.x, el.offset.y + delta);
+                var clearance = mezzoDynamic(el) ? 0.87 : gap;
+                var delta = lowest + clearance - (el.pagePos.y + b.y);
+                var dx = Math.max(0, d.measure.pagePos.x + 0.6 - (el.pagePos.x + b.x));
+                if (dx > 0.01 || Math.abs(delta) > 0.01) el.offset = Qt.point(el.offset.x + dx, el.offset.y + delta);
                 if (pass === 0) placed++;
             });
             curScore.doLayout(frac(0), frac(-1));
@@ -1136,6 +1351,29 @@ MuseScore {
             });
             curScore.doLayout(frac(0), frac(-1));
         }
+        var dynamics = {}, trimmed = 0;
+        numberedDynamics.forEach(function (d) {
+            if (d.el.visible) dynamics[Math.floor(d.el.track / 4) + ":" + d.el.parent.tick] = inkBox(d.el);
+        });
+        hairpins.forEach(function (h) {
+            var segs = h.spannerSegments, key = Math.floor(h.track / 4) + ":", tick = h.spannerTick.ticks;
+            for (var j = 0; j < segs.length; j++) {
+                var part = segs[j], box = inkBox(part);
+                var start = j === 0 && dynamics[key + tick];
+                var end = j === segs.length - 1 && dynamics[key + (tick + h.spannerTicks.ticks)];
+                // An endpoint on the next system has unrelated page coordinates.
+                if (end && (end.r < box.l || end.t > box.b + 1 || end.b < box.t - 1)) end = null;
+                if (!start && !end) continue;
+                var trim = Core.hairpinTrim(box, start, end, 0.7);
+                if (!trim) { warn("short hairpin at tick " + tick + " needs clearance"); continue; }
+                if (trim.left + trim.right < 0.01) continue;
+                part.offset = Qt.point(part.offset.x + trim.left, part.offset.y);
+                part.userOff2 = Qt.point(part.userOff2.x - trim.left - trim.right, part.userOff2.y);
+                trimmed++;
+            }
+        });
+        if (trimmed) curScore.doLayout(frac(0), frac(-1));
+        report.hairpinsTrimmed = trimmed;
         report.hairpinSegmentsPlaced = moved;
     }
 
@@ -1352,6 +1590,38 @@ MuseScore {
         return out;
     }
 
+    // J23a. Tuplet coordinates are local to the measure. Move the
+    // complete bracket and its number, then let the slur pass clear it.
+    function clearTuplets() {
+        var rows = {}, seen = {}, count = 0;
+        inkTexts.forEach(function (c) {
+            if (c.kind === "accidental") (rows[c.key] = rows[c.key] || []).push(c.el);
+        });
+        numberedChords.forEach(function (c) {
+            var t = c.chord.tuplet;
+            if (!t || !t.visible) return;
+            var bar = c.chord.parent.parent, box = inkBox(t), top = Infinity;
+            // MuseScore may return a different JS wrapper for each member.
+            var key = c.staffIdx + ":" + bar.tick.ticks + ":" + box.l + ":" + box.r;
+            if (seen[key]) return;
+            seen[key] = true;
+            (rows[c.staffIdx + ":" + bar.tick.ticks] || []).forEach(function (el) {
+                var mark = inkBox(el);
+                if (mark.r > box.l - 1 && mark.l < box.r + 1) top = Math.min(top, mark.t);
+            });
+            // The default bracket can rebase by half a space when the
+            // numbered score reopens. Keep an already clear bracket.
+            var dy = box.b + 0.55 - top;
+            if (t.p1.y < 0 && t.p2.y < 0 && dy <= 0.5 + 0.01) return;
+            if (dy <= 0.01) return;
+            t.p1 = Qt.point(t.p1.x, t.p1.y - dy);
+            t.p2 = Qt.point(t.p2.x, t.p2.y - dy);
+            count++;
+        });
+        if (count) curScore.doLayout(frac(0), frac(-1));
+        report.tupletsRaised = count;
+    }
+
     function placeTimeSignatures() {
         var byBar = {};
         inkTexts.forEach(function (item) {
@@ -1420,12 +1690,12 @@ MuseScore {
         marks.forEach(function (m) {
             if (openingTempo(m) && frame && frame.type === Element.VBOX)
                 m.offset = Qt.point(m.offset.x + frame.pagePos.x - inkBox(m).l, m.offset.y);
-            if (m.type !== Element.REHEARSAL_MARK) return;
+            if (openingTempo(m) || (m.type === Element.TEMPO_TEXT && rmAt[markSpot(m)])) return;
             var bar = m.parent ? m.parent.parent : null;
             if (!bar || bar.type !== Element.MEASURE) return;
             var prev = bar.prevMeasure;
             if (prev && prev.pagePos.x < bar.pagePos.x) return;   // not first in its system
-            var dx = (bar.pagePos.x + 4.0) - inkBox(m).l;
+            var dx = (bar.pagePos.x + 5.0) - inkBox(m).l;
             if (dx > 0) m.offset = Qt.point(m.offset.x + dx, m.offset.y);
         });
         curScore.doLayout(frac(0), frac(-1));
@@ -1650,6 +1920,7 @@ MuseScore {
                 var chord = seg.elementAt(track);
                 if (!chord || chord.type !== Element.CHORD) continue;
                 var staff = Math.floor(track / 4);
+                if (chord.tuplet) add(row, staff, chord.tuplet);
                 for (var j = 0; j < chord.articulations.length; j++)
                     add(row, staff, chord.articulations[j]);
                 for (var n = 0; n < chord.notes.length; n++) {
@@ -1729,7 +2000,7 @@ MuseScore {
                 add(occupied[index], staff, segment);
             });
         });
-        var lifted = 0;
+        var lifted = 0, staffLabels = [];
         above.forEach(function (row, index) {
             Object.keys(row).forEach(function (staff) {
                 var area = (occupied[index][staff] || []).concat(noteMarks[index][staff] || []);
@@ -1738,10 +2009,17 @@ MuseScore {
                 var labels = row[staff].some(function (el) { return el.type === Element.STAFF_TEXT && !isOverlay(el); });
                 var glyphBoxes = labels ? (glyphs[index][staff] || []).map(inkBox) : [];
                 if (!area.length && !glyphBoxes.length) return;
+                var marks = row[staff].filter(function (o) {
+                    return o.type === Element.TEMPO_TEXT || o.type === Element.REHEARSAL_MARK;
+                });
                 // A tempo mark or rehearsal mark must also clear a meter
                 // or octave line that was lifted in front of it.
                 row[staff].sort(function (a, b) {
                     function priority(el) {
+                        // A curve may lift the rehearsal box or tempo. Settle
+                        // staff text against its new position, regardless of
+                        // the annotation order in the source score.
+                        if (el.type === Element.STAFF_TEXT && !isOverlay(el)) return 2;
                         return el.type === Element.TEXTLINE_SEGMENT || isOverlay(el) ? 0 : 1;
                     }
                     return priority(a) - priority(b);
@@ -1750,9 +2028,16 @@ MuseScore {
                 row[staff].forEach(function (el) {
                     var box = inkBox(el), top = box.b;
                     var label = el.type === Element.STAFF_TEXT && !isOverlay(el);
-                    var against = label ? boxes.concat(glyphBoxes, row[staff].filter(function (o) {
-                        return o !== el && (o.type === Element.TEMPO_TEXT || o.type === Element.REHEARSAL_MARK);
-                    }).map(inkBox)) : boxes;
+                    // The tempo text often extends well past the rehearsal
+                    // frame. A label can overlap just one of the two.
+                    if (label && numbered[staff] && marks.some(function (mark) {
+                        var b = inkBox(mark);
+                        return box.l < b.r && box.r > b.l;
+                    })) {
+                        el.autoplace = false;
+                        staffLabels.push({el: el, marks: marks});
+                    }
+                    var against = label ? boxes.concat(glyphBoxes, marks.map(inkBox)) : boxes;
                     // Settle: a lifted label may meet the next mark above.
                     for (var settle = 0; settle < 4; settle++) {
                         var before = top, probe = {l: box.l, r: box.r, t: box.t + top - box.b, b: top};
@@ -1770,7 +2055,24 @@ MuseScore {
                 });
             });
         });
-        if (lifted) curScore.doLayout(frac(0), frac(-1));
+        if (lifted || staffLabels.length) curScore.doLayout(frac(0), frac(-1));
+        // Disabling autoplace rebases offsets. Measure again against the
+        // final tempo and rehearsal frame, including its border.
+        for (var pass = 0; pass < 2 && staffLabels.length; pass++) {
+            var moved = false;
+            staffLabels.forEach(function (item) {
+                var el = item.el, box = inkBox(el), dy = 0;
+                item.marks.forEach(function (mark) {
+                    var frame = inkBox(mark);
+                    if (crosses(box, frame, 0.65)) dy = Math.min(dy, frame.t - 0.65 - box.b);
+                });
+                if (dy >= -0.01) return;
+                el.offset = Qt.point(el.offset.x, el.offset.y + dy);
+                moved = true;
+            });
+            if (!moved) break;
+            curScore.doLayout(frac(0), frac(-1));
+        }
         var cursor = curScore.newCursor(), widened = 0, stackGaps = [];
         // Layout can replace the system wrappers after a page is rebuilt.
         var laidOut = Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
@@ -1779,7 +2081,9 @@ MuseScore {
             for (var staff = 1; staff < curScore.nstaves; staff++) {
                 if (!numbered[staff] || !numbered[staff - 1]) continue;
                 var aroundStack = stacks[index][staff] || stacks[index][staff - 1];
-                var lower = occupied[index][staff] || [];
+                var lower = (occupied[index][staff] || []).concat((above[index][staff] || []).filter(function (el) {
+                    return el.type === Element.STAFF_TEXT && !isOverlay(el);
+                }));
                 var upper = (glyphs[index][staff - 1] || []).concat(parts[index][staff - 1] || [], occupied[index][staff - 1] || []);
                 var extra = 0;
                 lower.forEach(function (item) {
@@ -1842,7 +2146,7 @@ MuseScore {
         report.curveStaffGapsWidened = widened;
         if (pageCount < curScore.pages.length && openingLast > openingPageEnd())
             keepOpeningPage(openingLast, pageCount);
-        report.stackedStaffGapsWidened = fitStackPadding(originalPages, stackGaps);
+        report.stackedStaffGapsWidened = fitStaffPadding(originalPages, stackGaps);
     }
 
     function numberedPageEnds() {
@@ -1879,14 +2183,14 @@ MuseScore {
 
     // Keep the original page breaks when optional breathing room would
     // push a system onto a page of its own. Preserve required clearance.
-    function fitStackPadding(originalPages, stackGaps) {
-        var retained = stackGaps.length;
+    function fitStaffPadding(originalPages, gaps) {
+        var retained = gaps.length;
         if (!retained) return 0;
         var actual = numberedPageEnds();
         for (var page = 0; page < originalPages.length; page++) {
             if (actual[page] === originalPages[page]) continue;
             var start = page ? originalPages[page - 1] : -1;
-            var edits = stackGaps.filter(function (edit) {
+            var edits = gaps.filter(function (edit) {
                 return edit.tick > start && edit.tick <= originalPages[page];
             });
             if (!edits.length) break;
@@ -1916,7 +2220,7 @@ MuseScore {
     // the following explicit page break. Give it room from the unused
     // title-frame space if the original opening page can still fit.
     function keepOpeningPage(last, pageCount) {
-        var frame = curScore.firstMeasure.prev;
+        var frame = curScore.firstMeasure && curScore.firstMeasure.prev;
         if (!frame || frame.type !== Element.VBOX || !frame.boxAutoSize) return;
         var height = frame.boxHeight, labels = [];
         for (var i = 0; i < frame.elements.length; i++) {
@@ -2041,7 +2345,7 @@ MuseScore {
         // regular-page gap without stretching a partial last page to the footer.
         if (fullQuintet && !rebuild) s.setValue("spatium", 1.2 * 1200 / 25.4);
         var values = {
-            minMeasureWidth: curScore.metaTag("jianpuRowLayout") === "1" ? 19 : 26, measureSpacing: 2.0, minNoteDistance: 0.55,
+            minMeasureWidth: curScore.metaTag("jianpuRowLayout") === "1" ? 19 : (fullQuintet ? 18.5 : 26), measureSpacing: 2.0, minNoteDistance: 0.55,
             barNoteDistance: 2.2, noteBarDistance: 2.5, spacingDensity: 1.5,
             // Keep the ending at its natural width when the final system is short.
             smallNoteMag: 0.6, lastSystemFillLimit: 1, startBarlineSingle: true,
@@ -2067,6 +2371,76 @@ MuseScore {
         for (var k in values) {
             try { s.setValue(k, values[k]); } catch (e) { warn("style " + k + ": " + e); }
         }
+    }
+
+    // J15. Only recompose a standard title frame. Respect unrelated
+    // frames, and reuse the thin rule on scores which already have one.
+    function layoutTitle() {
+        var frame = curScore.firstMeasure && curScore.firstMeasure.prev;
+        if (!frame || frame.type !== Element.VBOX) return;
+        curScore.doLayout(frac(0), frac(-1));
+        var title = null, subtitle = null, credits = [], rule = null, pictures = [];
+        for (var i = 0; i < frame.elements.length; i++) {
+            var el = frame.elements[i];
+            if (!el.visible || el.type === Element.LAYOUT_BREAK) continue;
+            if (el.type === Element.IMAGE) {
+                if (el.bbox.width > frame.bbox.width * 0.8 && el.bbox.height < 1) rule = el;
+                else if (el.bbox.width > frame.bbox.width * 0.45 && el.bbox.height > 5) pictures.push(el);
+                else return;
+            } else if (el.type !== Element.TEXT) return;
+            else if (isOverlay(el) && /^─+$/.test(plainText(el.text))) rule = el;
+            else if (el.subStyle === Tid.TITLE && !title) title = el;
+            else if (el.subStyle === Tid.SUBTITLE && !subtitle) subtitle = el;
+            else if (el.subStyle === Tid.COMPOSER || el.subStyle === Tid.POET) credits.push(el);
+            else return;
+        }
+        if (!title || !plainText(title.text).trim() || !(frame.bbox.width > 0)) return;
+        var width = frame.bbox.width, y = 2.7;
+        var oldTitleY = title.offset.y, oldSubtitleY = subtitle ? subtitle.offset.y : 0;
+        var scale = frame.boxHeight > 0 && frame.bbox.height > 0 ?
+                    frame.boxHeight / frame.bbox.height : curScore.style.value("spatium") / (1200 * 1.75 / 25.4);
+        function place(el, right, top) {
+            // Frame position and paragraph alignment are independent in 4.7.
+            if (typeof el.position === "number") el.position = right ? 1 : 0;
+            el.align = (right ? Align.RIGHT : Align.LEFT) | Align.TOP;
+            el.offset = Qt.point(0, top);
+            return top + el.bbox.height;
+        }
+        var bottom = place(title, false, y), right = y, lower = [];
+        credits.forEach(function (el) {
+            if (subtitle && credits.length > 1 && Math.abs(el.offset.y - oldSubtitleY) < 0.3
+                    && el.offset.y > oldTitleY + 4) {
+                lower.push(el);
+                return;
+            }
+            if (el.bbox.width + title.bbox.width + 2 > width) right = Math.max(right, bottom + 0.4);
+            right = place(el, true, right) + 0.25;
+        });
+        var split = Math.max(bottom, right) + 0.65;
+        if (!rule) {
+            rule = newElement(Element.TEXT);
+            rule.text = "──────────";
+            frame.add(rule);
+            rule.align = Align.LEFT | Align.TOP;
+            rule.fontSize = 9;
+            rule.fontFace = "FreeSans";
+            rule.color = overlayColor;
+            curScore.doLayout(frac(0), frac(-1));
+            var unit = rule.bbox.width / 10;
+            if (unit > 0) rule.text = Array(Math.floor(width / unit) + 1).join("─");
+        }
+        rule.offset = Qt.point(0, split);
+        bottom = right = split + rule.bbox.height + 0.65;
+        if (subtitle) bottom = place(subtitle, false, bottom);
+        lower.forEach(function (el) {
+            if (el.bbox.width + subtitle.bbox.width + 2 > width) right = Math.max(right, bottom + 0.4);
+            right = place(el, true, right) + 0.25;
+        });
+        pictures.forEach(function (image) { image.visible = false; });
+        frame.boxAutoSize = false;
+        frame.boxHeight = (Math.max(bottom, right) + 0.75) * scale;
+        curScore.doLayout(frac(0), frac(-1));
+        report.titleRule = true;
     }
 
     // Numbered staves show register with octave dots only: keep native
@@ -2174,6 +2548,10 @@ MuseScore {
                 if (!el || isOverlay(el)) continue;
                 // Tuplet bracket and number sit above their digits (J23);
                 // only voice 1 keeps a visible bracket.
+                if (el.tuplet || (el.type === Element.CHORD && (el.graceNotesBefore || []).length)) {
+                    var start = measure.tick.ticks;
+                    irregularBars[start] = Math.min(irregularBars[start] === undefined ? Infinity : irregularBars[start], seg.tick - start);
+                }
                 if (el.tuplet) {
                     el.tuplet.direction = Direction.UP;
                     if (v > 0) el.tuplet.visible = false;
@@ -2241,7 +2619,15 @@ MuseScore {
         // Connect barlines through the system (J14), except below the last staff.
         staff.staffBarlineSpan = staffIdx < curScore.nstaves - 1 ? 1 : 0;
         // Staff-edition extra space does not apply to a newly numbered staff.
-        if (!rebuild) staff.staffUserdist = 0;
+        if (!rebuild) {
+            staff.staffUserdist = 0;
+            // A fixed staff-edition spacer would override the measured
+            // clearance of the new one-line rows.
+            for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
+                var down = bar.vspacerDown(staffIdx);
+                if (down && numberedStaffSet[staffIdx + 1]) removeElement(down);
+            }
+        }
     }
 
     // Chord symbols of a numbered chord part, centred directly under the
@@ -2314,6 +2700,7 @@ MuseScore {
                 plan.items.push({tick: 0, kind: "timesig", text: sig, x: -3.4, y: -1.6, size: 9, family: "Avenir Next"});
             lastSig = sig;
             if (role === "chord") chordNames(staffIdx, m).forEach(function (it) { plan.items.push(it); });
+            var accidental = null;
             plan.items.forEach(function (item) {
                 var at = data.tick + item.tick, fl = null;
                 var ok = cursorAt(cursor, staffIdx, at);
@@ -2324,11 +2711,16 @@ MuseScore {
                 }
                 if (ok) {
                     var made = addText(cursor, item);
+                    if (accidental && (item.kind === "digit" || item.kind === "grace"))
+                        accidentalPairs.push({mark: accidental, digit: made, label: item.text});
+                    accidental = item.kind === "accidental" || item.kind === "graceAccidental" ? made : null;
                     if (fl) { fl.el = made; fl.x = item.x; floatingTexts.push(fl); info.floated = (info.floated || 0) + 1; }
                     else if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
                     if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick, kind: item.kind});
                     else timeSigTexts.push({el: made, staffIdx: staffIdx});
                     info.items++;
+                } else {
+                    accidental = null;
                 }
             });
             plan.lines.forEach(function (line) {
@@ -2426,11 +2818,72 @@ MuseScore {
             for (var i = 0; i < els.length; i++) {
                 var e = els[i];
                 if (e.type !== Element.LAYOUT_BREAK || e.layoutBreakType !== LayoutBreak.PAGE) continue;
-                e.layoutBreakType = LayoutBreak.LINE;
+                // Mutating the type alone leaves the old page break active
+                // in MuseScore's in-memory layout until the next open.
+                removeElement(e);
+                var line = newElement(Element.LAYOUT_BREAK);
+                line.layoutBreakType = LayoutBreak.LINE;
+                m.add(line);
                 changed++;
             }
         }
         report.pageBreaksToLines = changed;
+    }
+
+    // J12a. Only regroup fully locked staff systems on initial conversion.
+    // A free break, a section or a meter change ends the candidate range.
+    function reflowQuintet() {
+        curScore.doLayout(frac(0), frac(-1));
+        var rows = [], changes = [];
+        function flush() {
+            var counts = Core.reflowEighths(rows), bars = [], ends = {}, n = 0;
+            rows.forEach(function (row, i) {
+                bars = bars.concat(row.bars);
+                n += counts[i];
+                ends[n] = true;
+            });
+            bars.forEach(function (bar, i) {
+                var kind = ends[i + 1] ? LayoutBreak.LINE : LayoutBreak.NOBREAK;
+                if (kind !== bar.mark.layoutBreakType) changes.push({bar: bar, kind: kind});
+            });
+            rows = [];
+        }
+        for (var i = 0; i < curScore.systems.length; i++) {
+            var system = curScore.systems[i], first = system.firstMeasure, last = system.lastMeasure;
+            if (!first || !last) { flush(); continue; }
+            var beats = first.timesigNominal.numerator;
+            if (rows.length && rows[0].beats !== beats) flush();
+            var row = {beats: beats, bars: [], columns: 0, eighths: 0, width: 0};
+            for (var m = first; m && m.tick.ticks <= last.tick.ticks; m = m.nextMeasure) {
+                if (m.mmRest || m.isMMRestStart || m.timesigNominal.denominator !== 4 ||
+                        m.timesigNominal.numerator !== beats || m.ticks.ticks !== beats * 480) break;
+                var end = m.tick.ticks === last.tick.ticks;
+                var mark = null, elements = m.elements;
+                for (var j = 0; j < elements.length; j++)
+                    if (elements[j].type === Element.LAYOUT_BREAK) mark = elements[j];
+                if (!mark || mark.layoutBreakType !== (end ? LayoutBreak.LINE : LayoutBreak.NOBREAK)) break;
+                var ticks = [];
+                for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure)
+                    if (seg.segmentType === Segment.ChordRest) ticks.push(seg.tick - m.tick.ticks);
+                if (ticks.length === 2 * beats && ticks.every(function (t, k) { return t === 240 * k; }))
+                    row.eighths++;
+                row.columns += ticks.length;
+                row.width += m.bbox.width;
+                row.bars.push({measure: m, mark: mark});
+                if (end) row.count = row.bars.length;
+            }
+            if (row.count) rows.push(row);
+            else flush();
+        }
+        flush();
+        changes.forEach(function (change) {
+            removeElement(change.bar.mark);
+            var mark = newElement(Element.LAYOUT_BREAK);
+            mark.layoutBreakType = change.kind;
+            change.bar.measure.add(mark);
+        });
+        if (changes.length) curScore.doLayout(frac(0), frac(-1));
+        report.lineBreaksMoved = changes.length / 2;
     }
 
     // Use rendered system boundaries, since dense bars can wrap earlier than
@@ -2449,7 +2902,7 @@ MuseScore {
                 if (p === 0) firstPageCount++;
             }
         }
-        var first = Math.min(firstPageCount || 5, 5);
+        var first = Math.min(firstPageCount || 4, 4);
         for (var index = 0; index < ends.length - 1; index++) {
             var row = index + 1;
             var kind = row >= first && (row - first) % 5 === 0 ? LayoutBreak.PAGE : LayoutBreak.LINE;
@@ -2462,14 +2915,110 @@ MuseScore {
                     break;
                 }
             }
-            if (line) {
-                line.layoutBreakType = kind;
-            } else {
-                var pageBreak = newElement(Element.LAYOUT_BREAK);
-                pageBreak.layoutBreakType = kind;
-                measure.add(pageBreak);
+            // As in pageBreaksToLines, changing only the type defers the
+            // new page boundary until reopening, too late for measurement.
+            if (line && kind === LayoutBreak.LINE) continue;
+            if (line) removeElement(line);
+            var pageBreak = newElement(Element.LAYOUT_BREAK);
+            pageBreak.layoutBreakType = kind;
+            measure.add(pageBreak);
+        }
+    }
+
+    // J13a. Transfer a little room from between systems to all four
+    // interpart gaps. Start from the actual collision-cleared distances,
+    // including those already set by local spacers. Run only once.
+    function padQuintetStaves() {
+        curScore.doLayout(frac(0), frac(-1));
+        var pages = numberedPageEnds(), gaps = [], cursor = curScore.newCursor();
+        for (var i = 0; i < curScore.systems.length; i++) {
+            var system = curScore.systems[i], first = system.firstMeasure;
+            if (!first) continue;
+            for (var staff = 1; staff < curScore.nstaves; staff++) {
+                var previous = first.vspacerUp(staff);
+                var base = previous ? previous.space : 0;
+                var spacer = widenNumberedStaffGap(system, staff, 0.4, cursor);
+                if (spacer) gaps.push({spacer: spacer, tick: first.tick.ticks, base: base});
             }
         }
+        curScore.doLayout(frac(0), frac(-1));
+        report.quintetGapsPadded = fitStaffPadding(pages, gaps);
+    }
+
+    // Recompute the automatic gap when the paper or title changes. A
+    // manually edited gap or an older edition keeps its own layout.
+    function resetOpeningGap() {
+        var frame = curScore.firstMeasure.prev, saved;
+        if (!frame || frame.type !== Element.VBOX) return false;
+        try { saved = JSON.parse(curScore.metaTag("jianpuOpeningGap") || "null"); }
+        catch (e) { return false; }
+        if (!Array.isArray(saved) || saved.length !== 2 ||
+                !isFinite(saved[0]) || !isFinite(saved[1]) ||
+                Math.abs(frame.bottomGap - saved[1]) > 0.001) return false;
+        frame.bottomGap = saved[0];
+        return true;
+    }
+
+    // J13. The title occupies the first system's slot. Measure the next
+    // full page after pagination and collision handling, in staff spaces.
+    function alignQuintetOpening() {
+        function rows(p) {
+            if (p >= curScore.pages.length) return [];
+            var page = curScore.pages[p];
+            return page ? Array.prototype.filter.call(page.systems, function (s) { return !!s.firstMeasure; }) : [];
+        }
+        var opening = rows(0), reference = rows(1);
+        if (!opening.length || opening.length > 4) return;
+        var frame = curScore.firstMeasure.prev;
+        if (!frame || frame.type !== Element.VBOX) return;
+        var pages = numberedPageEnds().join("|"), edits = [];
+        // Match each pair of adjacent staves without reducing either
+        // system's clearance. Do not sacrifice a page break for a match.
+        if (reference.length === 5) {
+            opening.forEach(function (system, i) {
+                var other = reference[i + 1];
+                for (var staff = 1; staff < curScore.nstaves; staff++) {
+                    var a = system.bbox(staff).y - system.bbox(staff - 1).y;
+                    var b = other.bbox(staff).y - other.bbox(staff - 1).y;
+                    var spacer = (a < b ? system : other).firstMeasure.vspacerUp(staff);
+                    if (!spacer || Math.abs(a - b) < 0.01) continue;
+                    edits.push({spacer: spacer, base: spacer.space});
+                    spacer.space = Math.max(a, b);
+                }
+            });
+            curScore.doLayout(frac(0), frac(-1));
+            if (numberedPageEnds().join("|") !== pages) {
+                edits.forEach(function (e) { e.spacer.space = e.base; });
+                curScore.doLayout(frac(0), frac(-1));
+            }
+        }
+        reference = rows(1);
+        // Page style dimensions are in inches. Frame gaps are expressed
+        // in default staff spaces, while pagePos uses the score's spatium.
+        var style = curScore.style, perInch = 1200 / style.value("spatium");
+        var top = style.value("pageOddTopMargin") * perInch + style.value("staffUpperBorder");
+        var bottom = (style.value("pageHeight") - style.value("pageOddBottomMargin")) * perInch
+                     - style.value("staffLowerBorder");
+        var target = Core.quintetOpeningTop(rows(0)[0].firstMeasure.pagePos.y,
+                        reference.length === 5 ? reference[1].firstMeasure.pagePos.y : 0, top, bottom);
+        var scale = 25.4 / (1.75 * perInch);
+        var initialGap = frame.bottomGap, ratio = 1;
+        for (var pass = 0; pass < 6; pass++) {
+            var y = rows(0)[0].firstMeasure.pagePos.y, delta = target - y;
+            if (delta < 0.01) break;
+            var base = frame.bottomGap;
+            frame.bottomGap = base + delta * scale * ratio;
+            curScore.doLayout(frac(0), frac(-1));
+            if (numberedPageEnds().join("|") !== pages) {
+                frame.bottomGap = base;
+                curScore.doLayout(frac(0), frac(-1));
+                ratio /= 2;
+            }
+        }
+        curScore.setMetaTag("jianpuOpeningGap", JSON.stringify([initialGap, frame.bottomGap]));
+        report.openingSystems = rows(0).length;
+        report.openingTop = rows(0)[0].firstMeasure.pagePos.y;
+        report.openingTarget = target;
     }
 
     function printStyle() {
@@ -2661,7 +3210,10 @@ MuseScore {
                 if (!role) continue;
                 roles[part.startTrack / 4] = role;
                 numberedStaffSet[part.startTrack / 4] = true;
-                convertStaff(part.startTrack / 4, role, firstNumbered);
+            }
+            for (var staff = 0; staff < curScore.nstaves; staff++) {
+                if (!roles[staff]) continue;
+                convertStaff(staff, roles[staff], firstNumbered);
                 firstNumbered = false;
             }
             if (report.staves.length) {
@@ -2676,9 +3228,19 @@ MuseScore {
                 if (printLayout && !wasPrint) curScore.setMetaTag("jianpuPrintLayout", "1");
                 restoreMeasureWidths();
                 prepareLayout(request, printLayout && !wasPrint, rebuild);
+                var autoQuintet = fullQuintet && !report.plannedEnds;
+                if (autoQuintet && !rebuild && !curScore.firstMeasure.prev)
+                    curScore.addText("title", "");
+                var fitOpening = autoQuintet && (!rebuild || resetOpeningGap());
+                if (!printLayout) layoutTitle();
+                if (autoQuintet && !rebuild) reflowQuintet();
                 finishLines();
                 checkLayout(request);
-                if (fullQuintet && !rebuild && !report.plannedEnds) paginateQuintet();
+                if (autoQuintet && !rebuild) {
+                    paginateQuintet();
+                    padQuintetStaves();
+                }
+                if (fitOpening) alignQuintetOpening();
                 if (!meta.chromatic) curScore.setMetaTag("jianpuChromaticUnpointedC", "C" + (Math.floor(profile.unpointed.melody / 12) - 1));
                 if (!meta.bass) curScore.setMetaTag("jianpuBassUnpointedC", "C" + (Math.floor(profile.unpointed.bass / 12) - 1));
             }

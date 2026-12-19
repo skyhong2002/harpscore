@@ -54,6 +54,8 @@ These preferences came from harmonica engraving work before the project began an
 
 - Break underlines visibly at each beat and make the midpoint clear in 4/4. Familiar syncopated quarters may stay intact where they do not conceal beat three. Group sixteenth details by quarter beat.
 - Space sixteenths closely, eighths slightly farther and quarters wider. Clear glyphs and align shared positions vertically.
+
+- During conversion, space matching quarter-beat measures evenly. Keep accidentals close to their digits with a thin gap and leave room between dynamics and hairpin ends (J02a, J03b, J32b).
 - Leave about one stroke of clearance below digits. Place low octave dots in relation to the underline stack.
 - Give mp and mf clearance below digits and underlines and separate them from chord symbols. Keep Bass and Chord distinct with compact spacing.
 - Put hairpins close to their own digits or x/X and clear the lowest underline, dots and chord symbols. The line and full opening must belong visually to their part. Use rhythm, chord symbol and then hairpin for Chord. Center the entire symbol on its x/X. See J32, V27 and D118.
@@ -68,11 +70,11 @@ These preferences came from harmonica engraving work before the project began an
 - Use a consistent number of systems on ordinary full pages for each edition. Choose the count by ensemble and notation, adjust spacing and pagination, and vary bars by density. Fewer systems on individual full pages require rendered evidence such as special notation, ledger lines or continuations. Record the reason externally. Treat the opening title area and incomplete ending separately. Try four systems for a staff quintet. Jianpu quintets have their own baseline of five, subject to actual legibility (D106 and V21).
 
 - Use A4. Try five systems on ordinary Jianpu quintet pages. Keep clear separation between systems even if interpart gaps are slightly smaller.
-- Leave clear title and credits on page one. The historical opening preference put three Jianpu quintet systems low on the page. Omit images from Jianpu to leave room for music.
+- Use a left title, right credits and a thin rule over the subtitle. Omit the cover photo by default. Use five systems on ordinary Jianpu quintet pages. Reserve the first position for the title and align the four opening systems with systems two through five on page two (J13, J15, D140).
 - Distribute systems evenly on full pages. Keep incomplete last pages top aligned with ordinary spacing.
 - Connect barlines across parts. Show names only on the first system. Keep the opening barline on later systems, without repeated brackets. Include the opening line in solos.
 - Put 4/4 above the opening barline and the tempo a little higher. Center the measure number just above the opening line, lower than the rehearsal mark, and avoid overlap.
-- A staff quintet can use a specified picture in first-page title space. Treat full, opening and final pages according to their different needs.
+- When ordinary staff quintet pages have four systems, align the three opening systems with systems two through four on page two. This preference applies only to staff notation (V21a, D136).
 
 ## Delivery, versions and operation
 
