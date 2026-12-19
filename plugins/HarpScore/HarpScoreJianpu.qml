@@ -3123,25 +3123,14 @@ MuseScore {
                 if (!spacer) { blocked[i] = true; continue; }
                 var baseGap = old ? spacer.space : 0, tick = current.firstMeasure.tick.ticks;
                 var minimum = saved[tick] ? saved[tick][0] : (old ? baseGap : null);
-                var wanted = gap + (reduce ? -1 : 1) * Math.abs(diff);
-                var trial = reduce ? baseGap - Math.abs(diff) : wanted, best = baseGap, error = Math.abs(diff);
-                // A spacer is a minimum, not the final rendered gap. Correct
-                // for the extra clearance MuseScore adds around it.
-                for (var attempt = 0; attempt < 3; attempt++) {
-                    trial = Math.max(minimum || 0, trial);
-                    if (Math.abs(trial - best) < 0.001) break;
+                var delta = page === 0 ? diff : -diff;
+                var best = Core.fitSystemGap(baseGap, minimum || 0, gap, delta, function (trial) {
                     spacer.space = trial;
                     curScore.doLayout(frac(0), frac(-1));
-                    if (numberedPageEnds().join("|") !== pages) {
-                        trial = (trial + best) / 2;
-                        continue;
-                    }
-                    var after = starts(page);
-                    var residual = Math.abs(Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1]);
-                    if (residual < error) { error = residual; best = trial; }
-                    if (error < 0.01) break;
-                    trial += wanted - (after[index] - after[index - 1] - height);
-                }
+                    if (numberedPageEnds().join("|") !== pages) return null;
+                    var remaining = Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1];
+                    return page === 0 ? remaining : -remaining;
+                });
                 if (best !== baseGap) {
                     saved[tick] = [minimum, best];
                     blocked = {};

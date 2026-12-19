@@ -49,6 +49,8 @@ const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
   : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
   : c.fn === 'reflow' ? ctx.reflowEighths(c.rows)
   : c.fn === 'intervals' ? ctx.quintetIntervals(c.opening, c.reference)
+  : c.fn === 'fitGap' ? ctx.fitSystemGap(c.base, c.minimum, c.gap, c.delta, trial =>
+      trial > c.limit ? null : c.gap + c.delta - Math.max(16.25, trial + 2))
   : c.fn === 'opening' ? ctx.quintetOpeningTop(c.current, c.reference, c.top, c.bottom)
   : c.fn === 'accidental' ? ctx.accidentalShift(c.mark, c.digit, c.label)
   : c.fn === 'grid' ? ctx.quarterGrid(c.ticks, c.length, c.den)
@@ -166,6 +168,18 @@ class CoreRules(unittest.TestCase):
         deltas = run_core([dict(fn="intervals", opening=[61, 103, 145, 187], reference=ref)
                            for ref in [[61, 106, 151, 196], [61, 101, 143, 186], [61, 103, 145, 187]]])
         self.assertEqual(deltas, [[3, 3, 3], [-2, 0, 1], [0, 0, 0]])
+
+    def test_opening_finds_a_fitting_spacer_after_a_page_spill_and_flat_trials(self):
+        # 17 spills. 8.5 and 12.75 leave the justified gap unchanged.
+        # 15 fits and gives the required 17 spaces including clearance.
+        fit, blocked, reduced = run_core([
+            dict(fn="fitGap", base=0, minimum=0, gap=16.25, delta=0.75, limit=15),
+            dict(fn="fitGap", base=0, minimum=0, gap=16.25, delta=0.75, limit=14),
+            dict(fn="fitGap", base=16, minimum=15.5, gap=18, delta=-1, limit=16)])
+        self.assertLessEqual(fit, 15)
+        self.assertAlmostEqual(fit, 15, delta=0.005)
+        self.assertEqual(blocked, 0)
+        self.assertEqual(reduced, 15.5)
 
     def test_reflow_checks_the_actual_incoming_bars(self):
         dense = dict(count=9, columns=54, eighths=9, width=153, beats=3, bars=[dict(columns=6)] * 9)

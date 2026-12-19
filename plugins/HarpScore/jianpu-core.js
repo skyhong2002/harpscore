@@ -450,6 +450,31 @@ function quintetIntervals(opening, reference) {
     });
 }
 
+// A spacer sets a minimum. Justification can leave the rendered interval
+// unchanged for several trials. Keep that fitting bound even on a plateau.
+// measure returns the signed remaining distance, or null on a page spill.
+function fitSystemGap(base, minimum, gap, delta, measure) {
+    var low = delta > 0 ? base : minimum;
+    var high = delta > 0 ? Math.max(base, gap) + delta : base;
+    var trial = delta > 0 ? high : Math.max(low, base + delta);
+    var best = base, error = Math.abs(delta);
+    for (var n = 0; n < 15 && high - low > 0.001; n++) {
+        var remaining = measure(trial);
+        if (remaining !== null && Math.abs(remaining) < error) {
+            error = Math.abs(remaining);
+            best = trial;
+            if (error < 0.005) break;
+        }
+        if (remaining === null || remaining < 0) high = trial;
+        else low = trial;
+        // Correct a known offset directly once, then bisect even if
+        // multiple smaller trials all have the same rendered height.
+        var next = remaining === null ? high : trial + remaining;
+        trial = n === 0 && next > low && next < high ? next : (low + high) / 2;
+    }
+    return best;
+}
+
 // J12a. Reflow a run of explicitly grouped systems in one meter. Count
 // shared columns once. A dense system gives up one bar, and a lighter
 // system takes at most one. Commit only a complete redistribution.
