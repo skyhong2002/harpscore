@@ -1317,6 +1317,7 @@ MuseScore {
     }
 
     // Undo our last trim before a new layout can split or join the segments.
+    // The hairpin's EID survives measure insertion, unlike its start tick.
     // A user-edited coordinate supersedes its saved automatic value.
     function restoreHairpinTrims() {
         var tag = "jianpuHairpinTrims", saved = {};
@@ -1326,7 +1327,7 @@ MuseScore {
         for (var i = 0; i < sp.length; i++) {
             var h = sp[i];
             if (h.type !== Element.HAIRPIN) continue;
-            var old = saved[h.track + ":" + h.spannerTick.ticks];
+            var old = saved[h.eid];
             if (!old) continue;
             var segs = h.spannerSegments;
             for (var k = 0; k < old.length; k++) {
@@ -1406,7 +1407,7 @@ MuseScore {
                 var trim = Core.hairpinTrim(box, start, end, 0.7);
                 if (!trim) { warn("short hairpin at tick " + tick + " needs clearance"); continue; }
                 if (trim.left + trim.right < 0.01) continue;
-                var x = part.offset.x, dx = part.userOff2.x, id = h.track + ":" + tick;
+                var x = part.offset.x, dx = part.userOff2.x, id = h.eid;
                 part.offset = Qt.point(x + trim.left, part.offset.y);
                 part.userOff2 = Qt.point(dx - trim.left - trim.right, part.userOff2.y);
                 (trims[id] = trims[id] || []).push([x, dx, part.offset.x, part.userOff2.x, j > 0, j]);
@@ -3003,12 +3004,13 @@ MuseScore {
 
     // Drop only our matching first-staff spacers before reflow. Paper
     // height changes can otherwise displace the reference page itself.
+    // Spacers have no persistent EID in 4.7. Use the owning measure's EID.
     function restoreSystemGaps() {
         var tag = "jianpuSystemGaps", saved;
         if (!curScore.metaTag(tag)) return;
         try { saved = JSON.parse(curScore.metaTag(tag)) || {}; } catch (e) { return; }
         for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
-            var edit = saved[m.tick.ticks];
+            var edit = saved[m.eid];
             if (!edit) continue;
             var spacer = m.vspacerUp(0);
             if (!spacer || Math.abs(spacer.space - edit[1]) > 0.001) continue;
@@ -3112,7 +3114,7 @@ MuseScore {
                 // Undo an earlier automatic overshoot before adding room
                 // to the other page. Never lower a user's original minimum.
                 var opposite = rows(1 - page)[i + 1 - page].firstMeasure;
-                var reduce = saved[opposite.tick.ticks];
+                var reduce = saved[opposite.eid];
                 if (reduce) page = 1 - page;
                 var index = i + page, systems = rows(page);
                 var prev = systems[index - 1], current = systems[index];
@@ -3121,8 +3123,8 @@ MuseScore {
                 var old = current.firstMeasure.vspacerUp(0);
                 var spacer = old || staffSpacer(current, 0, cursor);
                 if (!spacer) { blocked[i] = true; continue; }
-                var baseGap = old ? spacer.space : 0, tick = current.firstMeasure.tick.ticks;
-                var minimum = saved[tick] ? saved[tick][0] : (old ? baseGap : null);
+                var baseGap = old ? spacer.space : 0, id = current.firstMeasure.eid;
+                var minimum = saved[id] ? saved[id][0] : (old ? baseGap : null);
                 var delta = page === 0 ? diff : -diff;
                 var best = Core.fitSystemGap(baseGap, minimum || 0, gap, delta, function (trial) {
                     spacer.space = trial;
@@ -3132,7 +3134,7 @@ MuseScore {
                     return page === 0 ? remaining : -remaining;
                 });
                 if (best !== baseGap) {
-                    saved[tick] = [minimum, best];
+                    saved[id] = [minimum, best];
                     blocked = {};
                 } else blocked[i] = true;
                 if (!best && !old) removeElement(spacer);
