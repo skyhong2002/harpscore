@@ -14,6 +14,7 @@ import tempfile
 import unittest
 import zipfile
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +47,18 @@ const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
   : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
   : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars, c.print)
   : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
+  : c.fn === 'reflow' ? ctx.reflowEighths(c.rows)
+  : c.fn === 'intervals' ? ctx.quintetIntervals(c.opening, c.reference)
+  : c.fn === 'fitGap' ? ctx.fitSystemGap(c.base, c.minimum, c.gap, c.delta, trial =>
+      trial > c.limit ? null : c.gap + c.delta - Math.max(16.25, trial + 2))
+  : c.fn === 'opening' ? ctx.quintetOpeningTop(c.current, c.reference, c.top, c.bottom)
+  : c.fn === 'accidental' ? ctx.accidentalShift(c.mark, c.digit, c.label)
+  : c.fn === 'grid' ? ctx.quarterGrid(c.ticks, c.length, c.den)
+  : c.fn === 'run' ? ctx.regularRun(c.ticks, c.length)
+  : c.fn === 'runFix' ? ctx.runCorrection(c.gaps, c.run, c.beat)
+  : c.fn === 'margin' ? ctx.barlineShift(c.left, c.right)
+  : c.fn === 'correction' ? ctx.quarterCorrection(c.gaps, c.width, c.stretch, c.uniform)
+  : c.fn === 'trim' ? ctx.hairpinTrim(c.box, c.start, c.end, 0.7)
   : c.fn === 'chordText' ? ctx.chordSymbolText(c.text)
   : c.fn === 'chordMarkup' ? ctx.chordSymbolMarkup(ctx.chordSymbolText(c.text))
   : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
@@ -112,6 +125,121 @@ class CoreRules(unittest.TestCase):
         self.assertGreater(dense, first)
         self.assertLess(sparse, 1.2)
         self.assertGreaterEqual(sparse, 1.2 * 0.55)
+
+    def test_accidental_clearance_follows_digit_shape_and_size(self):
+        def case(label, scale=1, x=0):
+            return dict(fn="accidental", label=label,
+                        mark=dict(l=-scale - x, r=0.3 * scale - x, b=scale),
+                        digit=dict(l=0, t=0, b=2 * scale))
+        seven, four, small, clear = run_core([case("7"), case("4"), case("7", 0.6), case("1", x=1)])
+        self.assertGreater(seven, four)
+        self.assertGreater(four, 0)
+        self.assertAlmostEqual(small, seven * 0.6)
+        self.assertEqual(clear, 0)
+        self.assertAlmostEqual(run_core([case("7", x=seven)])[0], 0)
+
+    def test_complete_quarter_columns_only(self):
+        # Shared columns include the rest and sustain anchors made by the planner.
+        plan = self.plan([ev(0, 960, "D5"), ev(960, 480)], num=3)
+        ticks = [i["tick"] for i in plan["items"] if i["kind"] in ("digit", "dash", "rest")]
+        cases = [(ticks, 1440, 4), ([0, 480, 960, 1440], 1920, 4),
+                 ([0, 480, 720], 1440, 4), ([0, 480], 1440, 4), (ticks, 1440, 8)]
+        self.assertEqual(run_core([dict(fn="grid", ticks=t, length=n, den=d) for t, n, d in cases]),
+                         [True, True, False, False, False])
+
+    def test_quarter_feedback_protects_barline_and_stops_at_equal_beats(self):
+        def correction(gaps):
+            return dict(fn="correction", gaps=gaps, width=18, stretch=1, uniform=True)
+        fix, stable, tail, invalid = run_core([correction(gaps) for gaps in
+                                               ([3, 5, 7, 3], [3, 6, 6, 3], [3, 4, 4, 7], [0, 6, 6, 6])])
+        self.assertGreater(fix["leading"][1], 0)
+        self.assertLess(fix["leading"][2], 0)
+        self.assertEqual(stable, {"leading": [0, 0, 0], "stretch": 1})
+        self.assertGreater(3 + tail["leading"][0], 1)
+        self.assertIsNone(invalid)
+
+    def test_quintet_opening_tracks_page_two_and_scales_on_short_scores(self):
+        cases = [(28, 61, 12, 232), (29, 66, 12, 232), (28, 0, 12, 232),
+                 (28, 0, 15, 265), (70, 61, 12, 232)]
+        self.assertEqual(run_core([dict(fn="opening", current=y, reference=ref, top=t, bottom=b)
+                                   for y, ref, t, b in cases]), [61, 66, 56, 65, 70])
+
+    def test_opening_matches_all_four_starts_despite_uneven_system_gaps(self):
+        deltas = run_core([dict(fn="intervals", opening=[61, 103, 145, 187], reference=ref)
+                           for ref in [[61, 106, 151, 196], [61, 101, 143, 186], [61, 103, 145, 187]]])
+        self.assertEqual(deltas, [[3, 3, 3], [-2, 0, 1], [0, 0, 0]])
+
+    def test_opening_finds_a_fitting_spacer_after_a_page_spill_and_flat_trials(self):
+        # 17 spills. 8.5 and 12.75 leave the justified gap unchanged.
+        # 15 fits and gives the required 17 spaces including clearance.
+        fit, blocked, reduced = run_core([
+            dict(fn="fitGap", base=0, minimum=0, gap=16.25, delta=0.75, limit=15),
+            dict(fn="fitGap", base=0, minimum=0, gap=16.25, delta=0.75, limit=14),
+            dict(fn="fitGap", base=16, minimum=15.5, gap=18, delta=-1, limit=16)])
+        self.assertLessEqual(fit, 15)
+        self.assertAlmostEqual(fit, 15, delta=0.005)
+        self.assertEqual(blocked, 0)
+        self.assertEqual(reduced, 15.5)
+
+    def test_reflow_checks_the_actual_incoming_bars(self):
+        dense = dict(count=9, columns=54, eighths=9, width=153, beats=3, bars=[dict(columns=6)] * 9)
+        def receiver(width):
+            return dict(count=8, columns=24, eighths=0, width=width, beats=3, bars=[dict(columns=3)] * 8)
+        # The first receiver inherits two dense bars and loses one regular
+        # bar. A single extra quarter-only bar would fit in both cases.
+        plans = run_core([dict(fn="reflow", rows=[dense, dense, receiver(width), receiver(160)])
+                          for width in [152, 160]])
+        self.assertEqual(plans, [[9, 9, 8, 8], [8, 8, 9, 9]])
+        # Only the third pair of receivers fits. The first must pass the
+        # incoming bars along without increasing its own count.
+        rows = [dense, dense] + [receiver(152) for _ in range(3)]
+        self.assertEqual(run_core([dict(fn="reflow", rows=rows)]), [[8, 8, 8, 9, 9]])
+
+    def test_reflow_moves_whole_bars_only_when_lighter_rows_have_space(self):
+        def row(count, columns, eighths=0, width=160):
+            sizes = [6] * eighths + [3] * (count - eighths)
+            sizes[0] += columns - sum(sizes)
+            return dict(count=count, columns=columns, eighths=eighths, width=width, beats=3,
+                        bars=[dict(columns=n) for n in sizes])
+        rows = [row(9, 56, 7, 153), row(10, 61, 9), row(8, 24), row(8, 26), row(6, 22)]
+        plans = run_core([dict(fn="reflow", rows=group) for group in
+                          [rows, rows[:4], [row(9, 54, 9, 180), row(6, 18)],
+                           [row(10, 60, 2), row(6, 18)], [rows[0], rows[2], rows[-1]]]])
+        self.assertEqual(plans, [[8, 9, 9, 8, 7], [9, 10, 8, 8], [9, 6], [10, 6], [8, 8, 7]])
+
+    def test_regular_beats_before_a_subdivision_and_dense_eighths(self):
+        cases = [[0, 480, 960, 1120, 1280], list(range(0, 1440, 240)),
+                 [0, 480, 720, 960, 1200], [0, 480, 960], [0, 240, 480, 720, 960]]
+        self.assertEqual(run_core([dict(fn="run", ticks=t, length=1440) for t in cases]),
+                         [dict(count=3, eighths=False), dict(count=6, eighths=True),
+                          None, None, None])
+
+    def test_regular_spacing_uses_nearby_beats_and_reclaims_spare_margin(self):
+        quarters, eighths = run_core([
+            dict(fn="runFix", gaps=[3, 9, 5, 3, 3, 2], run=dict(count=3, eighths=False), beat=6),
+            dict(fn="runFix", gaps=[4, 2, 2, 2, 2, 2, 2], run=dict(count=6, eighths=True), beat=0),
+        ])
+        self.assertEqual(quarters[0], 0)
+        self.assertTrue(6 < 9 + quarters[1] < 9)
+        self.assertTrue(5 < 5 + quarters[2] < 6)
+        self.assertAlmostEqual(sum(eighths), 0)
+        self.assertLess(eighths[0], 0)
+        self.assertGreater(eighths[1], 0)
+        self.assertGreater(eighths[2], eighths[1])
+
+    def test_barline_balance_centers_both_directions_and_limits_movement(self):
+        margins = [(3, 1), (1, 3), (2, 2), (0.5, 0.2), (9, 1)]
+        self.assertEqual(run_core([dict(fn="margin", left=l, right=r) for l, r in margins]),
+                         [-1, 1, 0, 0, -2.5])
+
+    def test_hairpin_clears_both_endpoints_without_reversing(self):
+        def trim(l, r):
+            return dict(fn="trim", box=dict(l=l, r=r), start=dict(r=2), end=dict(l=9))
+        both, clear, short = run_core([trim(1, 10), trim(3, 8), trim(1, 2)])
+        self.assertAlmostEqual(both["left"], 1.7)
+        self.assertAlmostEqual(both["right"], 1.7)
+        self.assertEqual(clear, {"left": 0, "right": 0})
+        self.assertIsNone(short)
 
     def test_sparse_measure_gives_space_to_the_dense_measure(self):
         bars = [
@@ -327,7 +455,6 @@ class VerifyTool(unittest.TestCase):
         return path
 
     def test_overlay_only_changes_pass_and_music_changes_fail(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             src = self.write(tmp, "a.mscx")
             anchor = ('<voice/><voice/><voice><Rest><color r="0" g="0" b="1" a="255"/>'
@@ -349,6 +476,29 @@ class VerifyTool(unittest.TestCase):
                 bad = Path(tmp) / f"{name}.mscx"
                 bad.write_text(changed)
                 self.assertTrue(tool.verify(src, bad), name)
+
+    def test_restore_missing_mixer_only_for_matching_parts(self):
+        def score(path, part, audio=None):
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("score.mscx", f'<museScore><Score><Part id="{part}"/></Score></museScore>')
+                z.writestr("META-INF/container.xml", "<container><rootfiles/></container>")
+                if audio:
+                    z.writestr("audiosettings.json", audio)
+            return path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = score(Path(tmp) / "staff.mscz", 7, b'{"volume": 0.6}')
+            dst = score(Path(tmp) / "numbered.mscz", 7)
+            self.assertTrue(tool.rewrite_mscz(dst, tool.finish_numbered, src)["audioSettingsRestored"])
+            self.assertFalse(tool.rewrite_mscz(dst, tool.finish_numbered, src)["audioSettingsRestored"])
+            with zipfile.ZipFile(dst) as z:
+                self.assertEqual(z.read("audiosettings.json"), b'{"volume": 0.6}')
+                files = ET.fromstring(z.read("META-INF/container.xml")).findall("./rootfiles/rootfile")
+                self.assertEqual([f.get("full-path") for f in files], ["audiosettings.json"])
+            score(dst, 8)
+            self.assertFalse(tool.rewrite_mscz(dst, tool.finish_numbered, src)["audioSettingsRestored"])
+            with zipfile.ZipFile(dst) as z:
+                self.assertNotIn("audiosettings.json", z.namelist())
 
     def test_rest_dots_hidden_only_on_overlaid_rests(self):
         root = ET.fromstring(MSCX.format(restcolor='<color r="255" g="255" b="255" a="0"/>', anchor=""))
@@ -407,6 +557,43 @@ class LayoutRequests(unittest.TestCase):
 
 
 class PluginFiles(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_rebuild_restores_only_matching_endpoints_and_automatic_spacers(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helpers = [re.search(r"    function " + name + r"\(\).*?\n    }", text, re.S).group()
+                   for name in ("restoreHairpinTrims", "restoreSystemGaps")]
+        subprocess.run([NODE, "-e", "\n".join(helpers) + """
+            const assert = require("node:assert/strict");
+            const Qt = {point: (x, y) => ({x, y})}, Element = {HAIRPIN: 1};
+            const parts = [0, 1, 2].map(() => ({offset: Qt.point(2, 3), userOff2: Qt.point(-2, 4)}));
+            const tags = {jianpuHairpinTrims: {"lineA": [[1, -1, 2, -2, true, 2]]},
+                          jianpuSystemGaps: {a: [null, 15], b: [9, 15], c: [null, 15]}};
+            // A new measure and hairpin occupy the original tick. The
+            // previous objects moved one measure and retained their EIDs.
+            const gaps = [15, 15, 15, 17].map(space => ({space}));
+            const inserted = {offset: Qt.point(2, 3), userOff2: Qt.point(-2, 4)};
+            const removeElement = spacer => { spacer.removed = true; };
+            const curScore = {
+                spanners: [
+                    {type: 1, eid: "new", track: 4, spannerTick: {ticks: 0}, spannerSegments: [inserted]},
+                    {type: 1, eid: "lineA", track: 4, spannerTick: {ticks: 1440}, spannerSegments: parts}
+                ],
+                metaTag: key => JSON.stringify(tags[key]), setMetaTag: (key, value) => {tags[key] = value;},
+                firstMeasure: gaps.reduceRight((nextMeasure, gap, i) => ({
+                    nextMeasure, eid: ["new", "a", "b", "c"][i], tick: {ticks: 1440 * i}, vspacerUp: () => gap
+                }), null)
+            };
+            restoreHairpinTrims();
+            restoreSystemGaps();
+            assert.deepEqual(parts.map(p => [p.offset.x, p.userOff2.x]), [[2, -2], [2, -2], [1, -1]]);
+            assert.deepEqual([inserted.offset.x, inserted.userOff2.x], [2, -2]);
+            assert.deepEqual(gaps, [{space: 15}, {space: 15, removed: true}, {space: 9}, {space: 17}]);
+            // A new break reused index 1 as a middle segment.
+            tags.jianpuHairpinTrims = {"lineA": [[0, 0, 2, -2, true, 1]]};
+            restoreHairpinTrims();
+            assert.deepEqual(parts.map(p => [p.offset.x, p.userOff2.x]), [[2, -2], [0, 0], [1, -1]]);
+        """], check=True)
+
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
         modes = {
@@ -491,6 +678,17 @@ class PluginFiles(unittest.TestCase):
         self.assertIn("staff.staffBarlineSpanTo = 0;", text)
         # The staff edition's page breaks become line breaks on first run.
         self.assertIn("if (!rebuild) pageBreaksToLines();", text)
+        # Add room after collision handling and pagination, never a second
+        # time on rebuild. Revert optional padding on pages that overflow.
+        run = text[text.index("onRun: {"):]
+        self.assertRegex(run, r"if \(autoQuintet && !rebuild\) \{\s*paginateQuintet\(\);\s*padQuintetStaves\(\);")
+        padding = text[text.index("function padQuintetStaves()"):text.index("function alignQuintetOpening()")]
+        self.assertLess(run.index("padQuintetStaves();"), run.index("alignQuintetOpening();"))
+        page = json.loads((ROOT / "profiles/fixed-c.json").read_text())["page"]
+        self.assertEqual(page["quintet_first_page_systems_target"], 4)
+        self.assertEqual(page["quintet_full_page_systems_target"], 5)
+        self.assertIn("widenNumberedStaffGap(system, staff, 0.4, cursor)", padding)
+        self.assertIn("fitStaffPadding(pages, gaps)", padding)
         # D130: try the slot beside the chord name, then clear the adjacent
         # staff only on the system where ink overlaps.
         self.assertIn("besideChordName(d, names[d.key], row)", text)
@@ -510,6 +708,33 @@ class PluginFiles(unittest.TestCase):
         # J14: tempo and rehearsal marks clear the overlay of their own bar;
         # a bottom Chord staff's names get room before the next system.
         self.assertIn("raiseSystemMarks();", text)
+        # D134: mark heights follow the system's digits after the marks are
+        # fixed; a tempo at a rehearsal letter sits right of it on one line;
+        # a first-system mark never reaches into the title frame.
+        body = text[text.index("function raiseSystemMarks()"):text.index("function fitUnderlines()")]
+        self.assertLess(body.index("m.autoplace = false;"), body.index("var targets = marks.map("))
+        self.assertIn("anchorY(targets[k].ref) - targets[k].rise", body)
+        self.assertIn("inkBox(p.rm).r + 1.0 - inkBox(p.tempo).l", body)
+        self.assertIn("a.rise = b.rise = Math.max(a.rise, b.rise);", body)
+        self.assertIn("frame.type !== Element.VBOX", body)
+        self.assertIn("frame.bottomGap =", body)
+        # D135: meter labels, tempos and rehearsal marks clear the staccato x,
+        # articulations and raised tuplet brackets; plain staff texts clear
+        # raised accidentals and octave dots, then any tempo above them; a
+        # Chord attack draws one tie arc.
+        self.assertIn("function chordMarkObstacles()", text)
+        self.assertIn("var t = c.chord.tuplet;", text)
+        self.assertIn("chordMarkObstacles().forEach(function (o) { obstacles.push(o); });", body)
+        self.assertIn("var glyphBoxes = labels ? (glyphs[index][staff] || []).map(inkBox) : [];", text)
+        # Staff text can overlap a tempo without touching the rehearsal
+        # frame. Recheck both after disabling autoplace and laying out.
+        self.assertIn("if (el.type === Element.STAFF_TEXT && !isOverlay(el)) return 2;", text)
+        labels = text[text.index("var lifted = 0, staffLabels"):text.index("var cursor = curScore.newCursor(), widened")]
+        self.assertIn("return o.type === Element.TEMPO_TEXT || o.type === Element.REHEARSAL_MARK;", labels)
+        self.assertIn("staffLabels.push({el: el, marks: marks});", labels)
+        self.assertLess(labels.index("el.autoplace = false;"), labels.index("curScore.doLayout("))
+        self.assertLess(labels.index("curScore.doLayout("), labels.index("staffLabels.forEach("))
+        self.assertIn("item.marks.forEach(", labels[labels.index("staffLabels.forEach("):])
         # J14/D133: every barline ends where the system's opening barline
         # does; the bottom staff keeps MuseScore's one-line defaults.
         self.assertNotIn("extendLastBarline", text)

@@ -435,6 +435,97 @@ function timeSigLabel(num, den) {
     return num + "/" + den;
 }
 
+// J13. On short scores without a full reference page, reserve one fifth
+// of the usable page for the title. Never push music up into a tall title.
+function quintetOpeningTop(current, reference, top, bottom) {
+    var target = reference > 0 ? reference : top + (bottom - top) / 5;
+    return isFinite(target) ? Math.max(current, target) : current;
+}
+
+// Signed changes to the intervals between starts. Positive widens the
+// opening page, negative widens the reference, never reducing clearance.
+function quintetIntervals(opening, reference) {
+    return opening.slice(1).map(function (y, i) {
+        return reference[i + 1] - reference[i] - (y - opening[i]);
+    });
+}
+
+// A spacer sets a minimum. Justification can leave the rendered interval
+// unchanged for several trials. Keep that fitting bound even on a plateau.
+// measure returns the signed remaining distance, or null on a page spill.
+function fitSystemGap(base, minimum, gap, delta, measure) {
+    var low = delta > 0 ? base : minimum;
+    var high = delta > 0 ? Math.max(base, gap) + delta : base;
+    var trial = delta > 0 ? high : Math.max(low, base + delta);
+    var best = base, error = Math.abs(delta);
+    for (var n = 0; n < 15 && high - low > 0.001; n++) {
+        var remaining = measure(trial);
+        if (remaining !== null && Math.abs(remaining) < error) {
+            error = Math.abs(remaining);
+            best = trial;
+            if (error < 0.005) break;
+        }
+        if (remaining === null || remaining < 0) high = trial;
+        else low = trial;
+        // Correct a known offset directly once, then bisect even if
+        // multiple smaller trials all have the same rendered height.
+        var next = remaining === null ? high : trial + remaining;
+        trial = n === 0 && next > low && next < high ? next : (low + high) / 2;
+    }
+    return best;
+}
+
+// J12a. Reflow a run of explicitly grouped systems in one meter. Count
+// shared columns once. A dense system gives up one bar, and a lighter
+// system takes at most one. Commit only a complete redistribution.
+function reflowEighths(rows) {
+    var counts = rows.map(function (r) { return r.count; });
+    function tight(r) {
+        return r.count > 4 && r.eighths * 4 >= 3 * r.count && r.width < 3 * r.columns;
+    }
+    for (var i = 0; i < rows.length; i++) {
+        if (!tight(rows[i])) continue;
+        var end = i;
+        while (end < rows.length && tight(rows[end])) end++;
+        var needed = end - i, receivers = [];
+        // Keep transfers local. Allow at least 5.6 spaces per column
+        // after adding a regular bar to a predominantly quarter-note row.
+        for (var j = end; j < rows.length && j < end + 3 && !tight(rows[j]); j++) {
+            var row = rows[j];
+            if (row.width >= 5.6 * (row.columns + row.beats)) receivers.push(j);
+        }
+        if (receivers.length >= needed) {
+            receivers.sort(function (a, b) {
+                return rows[a].columns / rows[a].width - rows[b].columns / rows[b].width;
+            });
+            // There are at most three candidates. Try subsets in density
+            // order, checking even the rows that only pass bars along.
+            for (var mask = 1; mask < (1 << receivers.length); mask++) {
+                var chosen = receivers.filter(function (_, n) { return mask & (1 << n); });
+                if (chosen.length !== needed) continue;
+                var plan = counts.slice(), bars = [];
+                for (var k = 0; k < needed; k++) {
+                    plan[i + k]--;
+                    plan[chosen[k]]++;
+                }
+                var last = Math.max.apply(null, chosen);
+                for (j = i; j <= last; j++) bars = bars.concat(rows[j].bars);
+                // Budget 5.6 per beat or 3 per dense column in each slice.
+                var offset = 0, fits = true;
+                for (j = i; j <= last; j++) {
+                    var width = 0;
+                    for (k = 0; k < plan[j]; k++)
+                        width += Math.max(5.6 * rows[j].beats, 3 * bars[offset++].columns);
+                    if (j >= end && width > rows[j].width) fits = false;
+                }
+                if (fits) { counts = plan; break; }
+            }
+        }
+        i = end - 1;
+    }
+    return counts;
+}
+
 // A bar's share follows its printed columns. The ratio corrects the
 // renderer’s existing width while leaving its rhythmic spacing in place.
 function measureStretchPlan(bars, printLayout) {
@@ -481,4 +572,85 @@ function layoutRows(ends, moves, pageSizes) {
         }
     }
     return {ends: rows, pages: pages};
+}
+
+// J02a. Work in rendered staff spaces. The diagonal of 4 and the rounded
+// shoulder of 6 leave an open upper-left corner on Avenir Next digits.
+function accidentalShift(mark, digit, label) {
+    var height = digit.b - digit.t;
+    if (!(height > 0 && mark.r > mark.l) || mark.b <= digit.t) return 0;
+    var corner = (label === "4" || label === "6" ? 0.21 :
+                  label === "7" ? 0 : label === "2" ? 0.075 : 0.05) * height;
+    return Math.max(0, mark.r + 0.12 * height - digit.l - corner);
+}
+
+// J32b. Trim the drawing from either end without changing the musical range.
+function hairpinTrim(box, start, end, gap) {
+    var left = start ? Math.max(0, start.r + gap - box.l) : 0;
+    var right = end ? Math.max(0, box.r + gap - end.l) : 0;
+    if (left + right + 1 > box.r - box.l) return null;
+    return {left: left, right: right};
+}
+
+function barlineShift(left, right) {
+    if (!isFinite(left + right) || left + right < 0.8) return 0;
+    return Math.max(-2.5, Math.min(2.5, (right - left) / 2));
+}
+
+// J03b. Use one grid for all parts. Reject incomplete beats, subdivisions
+// and native mixed notation before changing any segment.
+function quarterGrid(ticks, length, denominator) {
+    if (denominator !== 4 || ticks.length < 2 || length !== ticks.length * 480) return false;
+    return ticks.every(function (tick, i) { return tick === i * 480; });
+}
+
+// An ornament or subdivision in the last beat should not affect the
+// distances between earlier beats. Count the onset of that last beat too.
+function regularRun(ticks, length) {
+    var beat = TICKS_PER_QUARTER, last = length - beat;
+    if (last < 2 * beat || !ticks.length || ticks[0] !== 0) return null;
+    var step = ticks[1];
+    if (step !== beat && step !== beat / 2) return null;
+    var end = last / step;
+    for (var i = 1; i <= end; i++) if (ticks[i] !== i * step) return null;
+    if (ticks[end + 1] === last + step && ticks.length === end + 2) end++;
+    if (end === ticks.length - 1 && (step === beat || ticks[end] + step !== length)) return null;
+    return {count: end + 1, eighths: step === beat / 2};
+}
+
+// Reuse a wide initial margin on dense eighths. Leave a small extra
+// separation between underline groups. For quarters, use the local beat
+// distance where available. Dampen the feedback as the other bars reflow.
+function runCorrection(gaps, run, beat) {
+    var count = run.count - 1;
+    var span = gaps.slice(1, count + 1).reduce(function (a, b) { return a + b; }, 0);
+    var spare = run.eighths ? Math.min(Math.max(0, gaps[0] - 2.55),
+                                        Math.max(0, 2.65 * count - span)) : 0;
+    var groupGap = run.eighths ? 0.24 : 0;
+    var step = (span + spare - groupGap * Math.floor(count / 2)) / count;
+    if (!run.eighths && beat > 0) step = beat;
+    return gaps.slice(0, -1).map(function (gap, i) {
+        if (i === 0) return -spare;
+        if (i > count) {
+            if (run.eighths || !beat) return 0;
+            var subdivisions = gaps.length - 1 - count;
+            return 0.5 * Math.max(0, beat * 1.5 / subdivisions - gap);
+        }
+        return (step + (i % 2 === 0 ? groupGap : 0) - gap) * (run.eighths ? 1 : 0.45);
+    });
+}
+
+// Measured feedback for MuseScore's duration-dependent spacing. Each leading
+// space changes the interval before its column. Stretch controls the tail.
+function quarterCorrection(gaps, width, stretch, uniformRow) {
+    var beat = width / (gaps.length - 1), last = gaps[gaps.length - 1];
+    if (gaps.length < 3 || !(beat > 0 && isFinite(beat) && stretch > 0) ||
+            gaps.some(function (gap) { return !isFinite(gap) || gap <= 0; })) return null;
+    // A long trailing space must never force the first digit onto the barline.
+    var first = uniformRow ? Math.max(beat * 0.3, Math.min(beat * 0.7, beat - last)) : beat / 2;
+    var leading = gaps.slice(0, -1).map(function (gap, i) {
+        return ((i ? beat : first) - gap) * 0.94;
+    });
+    return {leading: leading, stretch: uniformRow ? 1 :
+        Math.min(2.2, Math.max(0.41, stretch + 0.48 * (beat / 2 - last) / beat))};
 }

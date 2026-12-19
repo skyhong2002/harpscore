@@ -151,11 +151,15 @@
     "attachment": "visibly closer to own staff than to next staff or system",
     "clearance": "measure actual ink and full opening per rendered segment; no universal offset",
     "preserve": ["musical endpoints", "direction", "dynamics", "playback", "approved page geometry"],
-    "verification": "J32; V27; D118"
+    "endpoints": "leave a gap between visible line ends and dynamics on the same staff",
+    "verification": "J32, J32b, V27, V28, D118, D136"
   },
   "page_system_consistency": {
     "ordinary_full_pages": "same system count within an edition",
     "target": "choose by instrumentation and notation",
+    "cover_photo": false,
+    "staff_quintet_opening": "when ordinary pages have four systems, align the three opening systems with systems two through four on page two",
+    "jianpu_quintet_opening": "reserve the first slot for the title, aligning four systems with systems two through five of page two using rendered staff positions",
     "bars_per_system": "vary with attack density",
     "exceptions": [
       "title page",
