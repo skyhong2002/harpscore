@@ -789,13 +789,21 @@ MuseScore {
                     }
                 }
             }
-            var any = false;
+            var keys = report.plannedEnds && systemKeys().join("|"), edits = Object.keys(need);
+            if (!edits.length) break;
             for (var tk in need) {
-                any = true;
+                need[tk].base = need[tk].seg.leadingSpace;
                 need[tk].seg.leadingSpace += Math.min(need[tk].by, 3);
-                added++;
             }
-            if (!any) break;
+            if (keys) {
+                curScore.doLayout(frac(0), frac(-1));
+                if (systemKeys().join("|") !== keys) {
+                    edits.forEach(function (t) { need[t].seg.leadingSpace = need[t].base; });
+                    warn("crowding correction limited by requested system breaks");
+                    break;
+                }
+            }
+            added += edits.length;
             rounds++;
         }
         report.spacingAdjustments = added;
@@ -1308,6 +1316,33 @@ MuseScore {
 
     }
 
+    // Undo our last trim before a new layout can split or join the segments.
+    // A user-edited coordinate supersedes its saved automatic value.
+    function restoreHairpinTrims() {
+        var tag = "jianpuHairpinTrims", saved = {};
+        if (!curScore.metaTag(tag)) return;
+        var sp = curScore.spanners;
+        try { saved = JSON.parse(curScore.metaTag(tag)) || {}; } catch (e) {}
+        for (var i = 0; i < sp.length; i++) {
+            var h = sp[i];
+            if (h.type !== Element.HAIRPIN) continue;
+            var old = saved[h.track + ":" + h.spannerTick.ticks];
+            if (!old) continue;
+            var segs = h.spannerSegments;
+            for (var j = 0; j < segs.length; j++) {
+                var part = segs[j], x = part.offset.x, dx = part.userOff2.x;
+                for (var k = 0; k < old.length; k++) {
+                    var item = old[k];
+                    if (Math.abs(x - item[2]) < 0.0001 && item[0] !== item[2])
+                        part.offset = Qt.point(item[0], part.offset.y);
+                    if (Math.abs(dx - item[3]) < 0.0001)
+                        part.userOff2 = Qt.point(item[1], part.userOff2.y);
+                }
+            }
+        }
+        curScore.setMetaTag(tag, "");
+    }
+
     // Hairpins (J32): MuseScore places them for the hidden five-line staff,
     // through the octave dots and underlines. Hang each system's segment
     // just under its own staff's lowest ink over the hairpin's time range.
@@ -1351,7 +1386,7 @@ MuseScore {
             });
             curScore.doLayout(frac(0), frac(-1));
         }
-        var dynamics = {}, trimmed = 0;
+        var dynamics = {}, trimmed = 0, trims = {};
         numberedDynamics.forEach(function (d) {
             if (d.el.visible) dynamics[Math.floor(d.el.track / 4) + ":" + d.el.parent.tick] = inkBox(d.el);
         });
@@ -1367,12 +1402,17 @@ MuseScore {
                 var trim = Core.hairpinTrim(box, start, end, 0.7);
                 if (!trim) { warn("short hairpin at tick " + tick + " needs clearance"); continue; }
                 if (trim.left + trim.right < 0.01) continue;
-                part.offset = Qt.point(part.offset.x + trim.left, part.offset.y);
-                part.userOff2 = Qt.point(part.userOff2.x - trim.left - trim.right, part.userOff2.y);
+                var x = part.offset.x, dx = part.userOff2.x, id = h.track + ":" + tick;
+                part.offset = Qt.point(x + trim.left, part.offset.y);
+                part.userOff2 = Qt.point(dx - trim.left - trim.right, part.userOff2.y);
+                (trims[id] = trims[id] || []).push([x, dx, part.offset.x, part.userOff2.x]);
                 trimmed++;
             }
         });
-        if (trimmed) curScore.doLayout(frac(0), frac(-1));
+        if (trimmed) {
+            curScore.setMetaTag("jianpuHairpinTrims", JSON.stringify(trims));
+            curScore.doLayout(frac(0), frac(-1));
+        }
         report.hairpinsTrimmed = trimmed;
         report.hairpinSegmentsPlaced = moved;
     }
@@ -1676,7 +1716,7 @@ MuseScore {
         });
         marks.forEach(function (m) {
             var rm = m.type === Element.TEMPO_TEXT && m.parent ? rmAt[markSpot(m)] : null;
-            if (rm) pairs.push({rm: rm, tempo: m});
+            if (rm && !openingTempo(m)) pairs.push({rm: rm, tempo: m});
         });
         marks.forEach(function (m) { m.autoplace = true; m.offset = Qt.point(0, 0); });
         curScore.doLayout(frac(0), frac(-1));
@@ -1688,8 +1728,6 @@ MuseScore {
             return printLayout && mark.type === Element.TEMPO_TEXT && mark.parent.tick === 0;
         }
         marks.forEach(function (m) {
-            if (openingTempo(m) && frame && frame.type === Element.VBOX)
-                m.offset = Qt.point(m.offset.x + frame.pagePos.x - inkBox(m).l, m.offset.y);
             if (openingTempo(m) || (m.type === Element.TEMPO_TEXT && rmAt[markSpot(m)])) return;
             var bar = m.parent ? m.parent.parent : null;
             if (!bar || bar.type !== Element.MEASURE) return;
@@ -1706,6 +1744,12 @@ MuseScore {
         // kept relative to the staff, not to the page.
         marks.forEach(function (m) { m.autoplace = false; });
         curScore.doLayout(frac(0), frac(-1));
+        if (printLayout && frame && frame.type === Element.VBOX) {
+            marks.forEach(function (m) {
+                if (openingTempo(m)) m.offset = Qt.point(m.offset.x + frame.pagePos.x - inkBox(m).l, m.offset.y);
+            });
+            curScore.doLayout(frac(0), frac(-1));
+        }
         if (pairs.length) {
             pairs.forEach(function (p) {
                 var dx = inkBox(p.rm).r + 1.0 - inkBox(p.tempo).l;
@@ -1766,7 +1810,14 @@ MuseScore {
             if (top !== null && top - gap < bottom) { bottom = top - gap; raised++; }
             return {ref: ref, rise: base - bottom};
         });
-        // A tempo mark beside its rehearsal mark shares one line, the higher.
+        // Print reserves a separate line for the opening tempo.
+        marks.forEach(function (m, k) {
+            if (!openingTempo(m) || !targets[k]) return;
+            var rm = rmAt[markSpot(m)], other = targets[marks.indexOf(rm)];
+            if (other && inkBox(m).r + gap > inkBox(rm).l)
+                targets[k].rise = Math.max(targets[k].rise, other.rise + rm.bbox.height + gap);
+        });
+        // Later pairs share the higher line.
         pairs.forEach(function (p) {
             var a = targets[marks.indexOf(p.rm)], b = targets[marks.indexOf(p.tempo)];
             if (!a || !b) return;
@@ -2500,6 +2551,7 @@ MuseScore {
             if (!el || el.type !== Element.CHORD) continue;
             numberedChords.push({chord: el, staffIdx: staffIdx,
                                  staccato: role === "chord" ? null : staccatoMark(cursor, staffIdx, el)});
+            var chordArc = false;
             for (var n = 0; n < el.notes.length; n++) {
                 var tie = el.notes[n].tieForward;
                 if (!tie) continue;
@@ -2517,9 +2569,9 @@ MuseScore {
                         && Math.abs(el.notes[0].pitch - el.notes[1].pitch) === 12
                         && el.notes[n].pitch === Math.max(el.notes[0].pitch, el.notes[1].pitch);
                 // A Chord attack prints one x/X however many reeds sound:
-                // one arc, from its first note (J09a).
-                var hiddenReed = role === "chord" && n > 0;
-                tie.visible = !dashTarget && !octaveUpper && !hiddenReed;
+                // one arc from its first tied reed (J09a).
+                tie.visible = !dashTarget && (role === "chord" ? !chordArc : !octaveUpper);
+                if (tie.visible) chordArc = true;
                 tie.slurDirection = Direction.UP;
                 if (tie.visible) createdTies.push(tie);
             }
@@ -2869,7 +2921,7 @@ MuseScore {
                     row.eighths++;
                 row.columns += ticks.length;
                 row.width += m.bbox.width;
-                row.bars.push({measure: m, mark: mark});
+                row.bars.push({measure: m, mark: mark, columns: ticks.length});
                 if (end) row.count = row.bars.length;
             }
             if (row.count) rows.push(row);
@@ -3002,18 +3054,60 @@ MuseScore {
         var target = Core.quintetOpeningTop(rows(0)[0].firstMeasure.pagePos.y,
                         reference.length === 5 ? reference[1].firstMeasure.pagePos.y : 0, top, bottom);
         var scale = 25.4 / (1.75 * perInch);
-        var initialGap = frame.bottomGap, ratio = 1;
-        for (var pass = 0; pass < 6; pass++) {
-            var y = rows(0)[0].firstMeasure.pagePos.y, delta = target - y;
-            if (delta < 0.01) break;
-            var base = frame.bottomGap;
-            frame.bottomGap = base + delta * scale * ratio;
-            curScore.doLayout(frac(0), frac(-1));
-            if (numberedPageEnds().join("|") !== pages) {
-                frame.bottomGap = base;
+        var initialGap = frame.bottomGap;
+        function fitTitle() {
+            for (var pass = 0, ratio = 1; pass < 6; pass++) {
+                var delta = target - rows(0)[0].firstMeasure.pagePos.y;
+                if (Math.abs(delta) < 0.01) break;
+                var base = frame.bottomGap;
+                frame.bottomGap = Math.max(initialGap, base + delta * scale * ratio);
+                if (frame.bottomGap === base) break;
                 curScore.doLayout(frac(0), frac(-1));
-                ratio /= 2;
+                if (numberedPageEnds().join("|") !== pages) {
+                    frame.bottomGap = base;
+                    curScore.doLayout(frac(0), frac(-1));
+                    ratio /= 2;
+                }
             }
+        }
+        fitTitle();
+        // Matching staff gaps does not guarantee equal system intervals.
+        // Fit each remaining pair with an up spacer on the first staff.
+        function starts(p) {
+            return rows(p).map(function (s) { return s.firstMeasure.pagePos.y; });
+        }
+        if (reference.length === 5) {
+            var cursor = curScore.newCursor();
+            for (var i = 1; i < opening.length; i++) {
+                var diff = Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1];
+                if (Math.abs(diff) < 0.01) continue;
+                var page = diff > 0 ? 0 : 1, index = i + page, systems = rows(page);
+                var prev = systems[index - 1], current = systems[index];
+                var gap = current.firstMeasure.pagePos.y - prev.firstMeasure.pagePos.y
+                          - (prev.bbox(4).y - prev.bbox(0).y);
+                var old = current.firstMeasure.vspacerUp(0);
+                var spacer = old || staffSpacer(current, 0, cursor);
+                if (!spacer) continue;
+                var baseGap = spacer.space;
+                var opposite = rows(1 - page)[i + 1 - page].firstMeasure.vspacerUp(0);
+                spacer.space = Math.max(old ? baseGap : 0, opposite ? opposite.space : gap + Math.abs(diff));
+                curScore.doLayout(frac(0), frac(-1));
+                if (numberedPageEnds().join("|") !== pages ||
+                        Math.abs(Core.quintetIntervals(starts(0), starts(1).slice(1))[i - 1]) >= Math.abs(diff)) {
+                    if (old) spacer.space = baseGap;
+                    else removeElement(spacer);
+                    curScore.doLayout(frac(0), frac(-1));
+                }
+            }
+            // Justification can move page two's first matched row when
+            // the available space is redistributed between systems.
+            var targets = starts(1).slice(1);
+            target = targets[0];
+            fitTitle();
+            report.openingResidual = Math.max.apply(null, starts(0).map(function (y, j) {
+                return Math.abs(y - targets[j]);
+            }));
+            if (report.openingResidual > 0.02) warn("opening alignment limited by page or staff spacing");
         }
         curScore.setMetaTag("jianpuOpeningGap", JSON.stringify([initialGap, frame.bottomGap]));
         report.openingSystems = rows(0).length;
@@ -3211,6 +3305,7 @@ MuseScore {
                 roles[part.startTrack / 4] = role;
                 numberedStaffSet[part.startTrack / 4] = true;
             }
+            if (numbered) restoreHairpinTrims();
             for (var staff = 0; staff < curScore.nstaves; staff++) {
                 if (!roles[staff]) continue;
                 convertStaff(staff, roles[staff], firstNumbered);
@@ -3232,7 +3327,7 @@ MuseScore {
                 if (autoQuintet && !rebuild && !curScore.firstMeasure.prev)
                     curScore.addText("title", "");
                 var fitOpening = autoQuintet && (!rebuild || resetOpeningGap());
-                if (!printLayout) layoutTitle();
+                if (!printLayout && !rebuild) layoutTitle();
                 if (autoQuintet && !rebuild) reflowQuintet();
                 finishLines();
                 checkLayout(request);

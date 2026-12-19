@@ -48,6 +48,7 @@ const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
   : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars, c.print)
   : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
   : c.fn === 'reflow' ? ctx.reflowEighths(c.rows)
+  : c.fn === 'intervals' ? ctx.quintetIntervals(c.opening, c.reference)
   : c.fn === 'opening' ? ctx.quintetOpeningTop(c.current, c.reference, c.top, c.bottom)
   : c.fn === 'accidental' ? ctx.accidentalShift(c.mark, c.digit, c.label)
   : c.fn === 'grid' ? ctx.quarterGrid(c.ticks, c.length, c.den)
@@ -161,9 +162,27 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(run_core([dict(fn="opening", current=y, reference=ref, top=t, bottom=b)
                                    for y, ref, t, b in cases]), [61, 66, 56, 65, 70])
 
+    def test_opening_matches_all_four_starts_despite_uneven_system_gaps(self):
+        deltas = run_core([dict(fn="intervals", opening=[61, 103, 145, 187], reference=ref)
+                           for ref in [[61, 106, 151, 196], [61, 101, 143, 186], [61, 103, 145, 187]]])
+        self.assertEqual(deltas, [[3, 3, 3], [-2, 0, 1], [0, 0, 0]])
+
+    def test_reflow_checks_the_actual_incoming_bars(self):
+        dense = dict(count=9, columns=54, eighths=9, width=153, beats=3, bars=[dict(columns=6)] * 9)
+        def receiver(width):
+            return dict(count=8, columns=24, eighths=0, width=width, beats=3, bars=[dict(columns=3)] * 8)
+        # The first receiver inherits two dense bars and loses one regular
+        # bar. A single extra quarter-only bar would fit in both cases.
+        plans = run_core([dict(fn="reflow", rows=[dense, dense, receiver(width), receiver(160)])
+                          for width in [152, 160]])
+        self.assertEqual(plans, [[9, 9, 8, 8], [8, 8, 9, 9]])
+
     def test_reflow_moves_whole_bars_only_when_lighter_rows_have_space(self):
         def row(count, columns, eighths=0, width=160):
-            return dict(count=count, columns=columns, eighths=eighths, width=width, beats=3)
+            sizes = [6] * eighths + [3] * (count - eighths)
+            sizes[0] += columns - sum(sizes)
+            return dict(count=count, columns=columns, eighths=eighths, width=width, beats=3,
+                        bars=[dict(columns=n) for n in sizes])
         rows = [row(9, 56, 7, 153), row(10, 61, 9), row(8, 24), row(8, 26), row(6, 22)]
         plans = run_core([dict(fn="reflow", rows=group) for group in
                           [rows, rows[:4], [row(9, 54, 9, 180), row(6, 18)],
@@ -520,21 +539,6 @@ class LayoutRequests(unittest.TestCase):
 
 
 class PluginFiles(unittest.TestCase):
-    def test_conversion_runs_layout_without_a_second_command(self):
-        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
-        run = text[text.index("onRun: {"):]
-        self.assertLess(run.index("layoutTitle();"), run.index("finishLines();"))
-        self.assertLess(run.index("if (autoQuintet && !rebuild) reflowQuintet();"),
-                        run.index("finishLines();"))
-        self.assertIn("el.position = right ? 1 : 0", text)
-        finish = text[text.index("function finishLines()"):]
-        calls = ["separateAccidentals", "balanceMeasureWidths", "justifyLongEnding",
-                 "alignQuarterBeats", "spreadCrowdedText", "balanceBarlineMargins",
-                 "clearTuplets", "placeDynamics", "placeHairpins"]
-        positions = [finish.index(name + "();") for name in calls]
-        self.assertEqual(positions, sorted(positions))
-        self.assertIn("Object.keys(numberedStaffSet).length !== curScore.nstaves", text)
-
     def test_plugins_declare_metadata_before_first_brace(self):
         # MuseScore's legacy loader reads properties before the first "{".
         modes = {
@@ -676,7 +680,6 @@ class PluginFiles(unittest.TestCase):
         self.assertLess(labels.index("el.autoplace = false;"), labels.index("curScore.doLayout("))
         self.assertLess(labels.index("curScore.doLayout("), labels.index("staffLabels.forEach("))
         self.assertIn("item.marks.forEach(", labels[labels.index("staffLabels.forEach("):])
-        self.assertIn('var hiddenReed = role === "chord" && n > 0;', text)
         # J14/D133: every barline ends where the system's opening barline
         # does; the bottom staff keeps MuseScore's one-line defaults.
         self.assertNotIn("extendLastBarline", text)

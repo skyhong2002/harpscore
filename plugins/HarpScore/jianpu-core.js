@@ -442,6 +442,14 @@ function quintetOpeningTop(current, reference, top, bottom) {
     return isFinite(target) ? Math.max(current, target) : current;
 }
 
+// Signed changes to the intervals between starts. Positive widens the
+// opening page, negative widens the reference, never reducing clearance.
+function quintetIntervals(opening, reference) {
+    return opening.slice(1).map(function (y, i) {
+        return reference[i + 1] - reference[i] - (y - opening[i]);
+    });
+}
+
 // J12a. Reflow a run of explicitly grouped systems in one meter. Count
 // shared columns once. A dense system gives up one bar, and a lighter
 // system takes at most one. Commit only a complete redistribution.
@@ -465,10 +473,24 @@ function reflowEighths(rows) {
             receivers.sort(function (a, b) {
                 return rows[a].columns / rows[a].width - rows[b].columns / rows[b].width;
             });
+            var plan = counts.slice(), bars = [];
             for (var k = 0; k < needed; k++) {
-                counts[i + k]--;
-                counts[receivers[k]]++;
+                plan[i + k]--;
+                plan[receivers[k]]++;
             }
+            var last = Math.max.apply(null, receivers.slice(0, needed));
+            for (j = i; j <= last; j++) bars = bars.concat(rows[j].bars);
+            // Several dense bars can land on the same row even though its
+            // count only grows by one. Budget the actual slice, including
+            // intervening rows, at 5.6 per beat or 3 per dense column.
+            var offset = 0, fits = true;
+            for (j = i; j <= last; j++) {
+                var width = 0;
+                for (k = 0; k < plan[j]; k++)
+                    width += Math.max(5.6 * rows[j].beats, 3 * bars[offset++].columns);
+                if (j >= end && width > rows[j].width) fits = false;
+            }
+            if (fits) counts = plan;
         }
         i = end - 1;
     }
