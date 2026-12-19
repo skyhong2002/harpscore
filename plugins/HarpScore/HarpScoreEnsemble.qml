@@ -10,7 +10,7 @@ import "jianpu-core.js" as Core
 MuseScore {
     id: root
     title: "HarpScore Ensemble: Harmonica Parts"
-    version: "0.1.0"
+    version: "0.2.0"
     description: "Assign chromatic, chord, bass or keep to each part and apply HarpScore's harmonica instruments, names and chord rhythm notation."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -21,7 +21,7 @@ MuseScore {
     // Instruments validated in the HarpScore layouts (layouts/summer).
     readonly property var instrumentFor: ({
         melody: "harmonica-c16c",
-        chord: "concertina",          // reed sound; staff shows x/X rhythm
+        chord: "concertina",          // reed sound; pitched playback under a rhythmic staff
         bass: "bass-harmonica"
     })
     readonly property var roles: ["keep", "melody", "chord", "bass"]
@@ -34,6 +34,7 @@ MuseScore {
         for (var i = 0; i < curScore.parts.length; i++) {
             var p = curScore.parts[i];
             var role = Core.roleForPart(p.instrumentId, [p.longName, p.shortName, p.partName]);
+            if (role === "chord" && !curScore.staves[p.startTrack / 4].show) role = "keep";
             partModel.append({name: p.longName || p.partName || ("Part " + (i + 1)),
                               roleIndex: Math.max(0, roles.indexOf(role || "keep"))});
         }
@@ -78,6 +79,8 @@ MuseScore {
             var role = roles[partModel.get(k).roleIndex];
             if (role === "keep") continue;
             var part = parts[k];
+            var staffIdx = part.startTrack / 4;
+            var oneLine = role === "chord" && curScore.staves[staffIdx].lines(fraction(0, 1)) === 1;
             if (part.instrumentId !== instrumentFor[role]) curScore.replaceInstrument(part, instrumentFor[role]);
             // D124/D128: C H. n, Chord, DB H.; no short names, so only the
             // first system shows part names (J14).
@@ -85,7 +88,7 @@ MuseScore {
                      : total > 1 ? "C H. " + (++melodyCount) : "C H.";
             curScore.setInstrumentName(part, fraction(0, 1), name);
             curScore.setInstrumentAbbreviature(part, fraction(0, 1), "");
-            if (role === "chord") { formatChordStaff(part.startTrack / 4); chordStaves.push(part.startTrack / 4); }
+            if (role === "chord") { formatChordStaff(staffIdx, oneLine); chordStaves.push(staffIdx); }
         }
         // Dynamics need laid-out chord symbols to measure against.
         if (chordStaves.length) {
@@ -95,13 +98,6 @@ MuseScore {
         curScore.endCmd();
     }
 
-    // Chord harmonica in staff notation (A07a, J10, D123): a one-line
-    // rhythm staff without clef or key signature; chord symbols and
-    // dynamics below; stems up so they stay close to the noteheads; slash
-    // heads (a thick stroke for quarters and shorter, an open diamond for
-    // halves and longer). All reeds keep their pitches for playback; only
-    // the display changes. Not the "cross" group: on a pitched staff
-    // MuseScore turns cross heads into dead (muted) notes.
     // The Chord staff's own line: every reed is fixed on it, so any note in
     // the measure gives its page y. Null for a measure of rests.
     function lineY(staffIdx, measure) {
@@ -153,21 +149,47 @@ MuseScore {
         }
     }
 
-    function formatChordStaff(staffIdx) {
-        var hasChange = false, els = curScore.firstMeasure ? curScore.firstMeasure.elements : [];
-        for (var e = 0; e < els.length; e++)
-            if (els[e].type === Element.STAFFTYPE_CHANGE && els[e].staff && els[e].staff.idx === staffIdx) hasChange = true;
-        if (!hasChange) {
-            var c = curScore.newCursor();
-            c.staffIdx = staffIdx; c.voice = 0; c.rewind(Cursor.SCORE_START);
-            var st = newElement(Element.STAFFTYPE_CHANGE);
-            c.add(st);
-            st.staffLines = 1;
-            st.staffGenClef = false;
-            st.staffGenKeysig = false;
-            st.staffShowLedgerlines = false;
-        }
+    function formatChordStaff(staffIdx, oneLine) {
         var first = staffIdx * 4;
+        var els = curScore.firstMeasure.elements;
+        var st = null;
+        for (var e = 0; e < els.length; e++)
+            if (els[e].type === Element.STAFFTYPE_CHANGE && els[e].staff && els[e].staff.idx === staffIdx)
+                st = els[e];
+
+        var c = curScore.newCursor();
+        c.staffIdx = staffIdx; c.voice = 0; c.rewind(Cursor.SCORE_START);
+        if (!st) {
+            st = newElement(Element.STAFFTYPE_CHANGE);
+            c.add(st);
+        }
+        st.staffLines = 1;
+        st.staffGenClef = true;
+        st.staffGenKeysig = false;
+        st.staffShowLedgerlines = false;
+
+        // A07a: the two-bar clef is visual. Keep pitched reed playback.
+        var clef = null;
+        for (var start = curScore.firstSegment(); start && start.tick === 0; start = start.next) {
+            var item = start.elementAt(first);
+            if (item && item.type === Element.CLEF && item.isHeader) {
+                clef = item;
+                break;
+            }
+        }
+        // Replace a different header. MuseScore caches its type on insertion.
+        if (clef && (clef.concertClefType !== ClefType.PERC || clef.transposingClefType !== ClefType.PERC)) {
+            removeElement(clef);
+            clef = null;
+        }
+        if (!clef) {
+            clef = newElement(Element.CLEF);
+            clef.concertClefType = ClefType.PERC;
+            clef.transposingClefType = ClefType.PERC;
+            c.add(clef);
+        }
+        clef.visible = true;
+
         for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
             if (seg.segmentType !== Segment.ChordRest) continue;
             // Chord symbols sit below the rhythm in staff notation too (J10, D122).
@@ -178,15 +200,34 @@ MuseScore {
             for (var t = first; t < first + 4; t++) {
                 var ch = seg.elementAt(t);
                 if (!ch || ch.type !== Element.CHORD) continue;
-                ch.stemDirection = Direction.UP;
-                for (var n = 0; n < ch.notes.length; n++) {
-                    var note = ch.notes[n];
-                    note.headGroup = NoteHeadGroup.HEAD_SLASH;
-                    note.fixed = true;
-                    note.fixedLine = 0;
-                    if (note.accidental) note.accidental.visible = false;
-                }
+                formatChordHeads(ch, oneLine);
+                for (var g = 0; g < ch.graceNotes.length; g++)
+                    formatChordHeads(ch.graceNotes[g], oneLine);
             }
+        }
+    }
+
+    function formatChordHeads(ch, oneLine) {
+        // The stem may be anchored to a hidden reed. Match every head to
+        // the visible one, including its scale, without changing visibility.
+        var lead = ch.notes[0];
+        for (var i = 0; i < ch.notes.length; i++) {
+            if (ch.notes[i].visible) { lead = ch.notes[i]; break; }
+        }
+        if (!lead) return;
+        ch.stemDirection = Direction.UP;
+        var keepSize = lead.headGroup === NoteHeadGroup.HEAD_SLASH
+                    || lead.headGroup === NoteHeadGroup.HEAD_LARGE_DIAMOND;
+        var compact = keepSize ? lead.small
+                    : oneLine && ch.duration.ticks < 2 * division;
+        for (var n = 0; n < ch.notes.length; n++) {
+            var note = ch.notes[n];
+            note.headGroup = NoteHeadGroup.HEAD_LARGE_DIAMOND;
+            note.headType = NoteHeadType.HEAD_AUTO;
+            note.small = compact;
+            note.fixed = true;
+            note.fixedLine = 0;
+            if (note.accidental) note.accidental.visible = false;
         }
     }
 }

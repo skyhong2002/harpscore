@@ -55,6 +55,8 @@ V17 · Check the chord part against the source and form section by section. It m
 
 V18 · Normally use full eighths, quarters or dotted values to the next attack or actual release. Reserve sixteenth-plus-rest patterns for genuinely subdivided passages or intentional detachment. Save and reopen, then compare augmentation dots, rests and MIDI attack and release. Dots on screen do not establish correct sounding duration.
 
+V18a · Inspect rendered sixteenths, both stem directions, dotted notes and long values in Chord at high zoom. Stems must touch the slash tip or the side corner of the diamond without a gap. Compare the first and last measures of each system and their page numbers. Check symbol and dynamic clearance. Retain every reed and compare MIDI events after reopening.
+
 V19 · Check that the chord part sounds, is distinguishable in the ensemble and has contrasting accents. Verify the loaded patch, mute/solo, level and all reeds. Compare ordinary beats, light attacks and selected accents in a phrase. Avoid raising the entire part or giving all notes similar intensity. Visible accents must correspond to playback. Compare ordinary notes around accents and solo versus ensemble playback as needed. MIDI velocity and waveform strength are technical evidence. Listen separately and avoid universal thresholds across patches.
 
 V20 · Keep text that informs playing decisions. Use notation for ordinary reading instructions such as playing lightly except for accents. Keep verification rules, playback setup, production steps and review results in external records. Retain necessary special techniques and explicit source directions. After removing redundant text, verify notes, dynamics and playback.

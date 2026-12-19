@@ -432,7 +432,11 @@ class PluginFiles(unittest.TestCase):
     def test_chord_staff_uses_slash_heads_not_dead_cross(self):
         # A07a: slash heads; cross heads would turn reeds into dead notes.
         text = (ROOT / "plugins" / "HarpScore" / "HarpScoreEnsemble.qml").read_text()
-        self.assertIn("NoteHeadGroup.HEAD_SLASH", text)
+        self.assertIn("note.headGroup = NoteHeadGroup.HEAD_LARGE_DIAMOND", text)
+        self.assertIn("st.staffGenClef = true", text)
+        self.assertIn("clef.concertClefType = ClefType.PERC", text)
+        self.assertIn("clef.transposingClefType = ClefType.PERC", text)
+        self.assertIn("formatChordHeads(ch, oneLine)", text)
         # D124/D128: names C H. n, Chord, DB H.; no short names (J14).
         self.assertIn('"C H. "', text)
         self.assertIn('role === "chord" ? "Chord" :', text)
@@ -442,6 +446,31 @@ class PluginFiles(unittest.TestCase):
         self.assertNotIn("Direction.DOWN", text)
         # J10/A07a: dynamics get their own lane under the chord symbols.
         self.assertIn("placeDynamicsBelowSymbols", text)
+
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helper")
+    def test_chord_heads_share_stem_anchor_and_keep_existing_slash_scale(self):
+        text = (CORE.parent / "HarpScoreEnsemble.qml").read_text()
+        helper = re.search(r"    function formatChordHeads\(ch, oneLine\).*?\n    }", text, re.S)
+        self.assertIsNotNone(helper)
+        subprocess.run([NODE, "-e", helper.group() + """
+            const assert = require("node:assert/strict"), division = 480;
+            const NoteHeadGroup = {HEAD_SLASH: 15, HEAD_LARGE_DIAMOND: 16};
+            const NoteHeadType = {HEAD_AUTO: -1}, Direction = {UP: 1};
+            for (const [group, ticks, small, expected] of [
+                [24, 120, false, true], [0, 720, false, true],
+                [24, 960, false, false], [15, 480, false, false],
+                [16, 240, true, true]
+            ]) {
+                const notes = [{visible: false, pitch: 48, small: !expected},
+                               {visible: true, pitch: 60, fixed: false, headGroup: group, small}];
+                const chord = {notes, duration: {ticks}};
+                formatChordHeads(chord, true);
+                formatChordHeads(chord, true);
+                assert.ok(notes.every(n => n.headType === NoteHeadType.HEAD_AUTO));
+                assert.deepEqual(notes.map(n => [n.headGroup, n.small, n.visible, n.pitch]),
+                    [[16, expected, false, 48], [16, expected, true, 60]]);
+            }
+        """], check=True)
 
     def test_numbered_spacing_matches_layouts(self):
         # J14: compact numbered spacing from the validated numbered layouts,
