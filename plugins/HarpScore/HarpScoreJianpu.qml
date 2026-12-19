@@ -353,11 +353,24 @@ MuseScore {
         var start = cursor.segment.fraction;
         var endTick = startTick + Math.max(1, length);
         var end = exactPosition(staffIdx, endTick) || fractionFromTicks(endTick);
+        // A segment anchor at the score end adds a MIDI tempo reset to
+        // a final fermata in Studio 4.7. Use a measure anchor in that case
+        // and align the visible range to the actual dyad after layout.
+        var last = curScore.lastMeasure, byBar = null;
+        if (kind === "octave" && last && endTick === last.tick.ticks + last.ticks.ticks && hasFermata(last)) {
+            var finalEvent = null;
+            for (var seg = last.firstSegment; seg; seg = seg.nextInMeasure)
+                if (seg.segmentType === Segment.ChordRest) finalEvent = seg;
+            if (finalEvent && Array.prototype.some.call(finalEvent.annotations, function (a) {
+                return a.type === Element.FERMATA;
+            })) byBar = cursor.segment;
+        }
         var len = fracSub(end, start);
         if (len.n <= 0) len = {n: 1, d: 1920};
         var tl = newElement(Element.TEXTLINE);
         tl.spannerTick = fraction(start.numerator, start.denominator);
         tl.spannerTicks = fraction(len.n, len.d);
+        if (byBar) tl.anchor = 1; // Spanner::Anchor::MEASURE in Studio 4.7
         cursor.add(tl);
         tl.lineWidth = 0.11;
         tl.lineColor = overlayColor;
@@ -372,7 +385,7 @@ MuseScore {
         }
         tl.offset = Qt.point(0.6, y);
         createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline", float: fl,
-                           startTick: startTick, endTick: startTick + Math.max(1, length)});
+                           startTick: startTick, endTick: endTick, byBar: byBar});
         return tl;
     }
 
@@ -966,7 +979,7 @@ MuseScore {
             createdLines.forEach(function (c) {
                 var start = c.line.startElement;
                 if (!start || !start.parent) return;
-                var ref = digitRef(start.parent, c.staffIdx);
+                var ref = digitRef(c.byBar || start.parent, c.staffIdx);
                 if (!ref) { if (pass === 0) missing++; return; }
                 var base = ref.pagePos.y - ref.offset.y;
                 var segs = c.line.spannerSegments;
@@ -985,14 +998,19 @@ MuseScore {
                         // A line whose start had no segment begins at an
                         // earlier one; move its start to the right time and
                         // keep its end.
-                        var fdx = (c.float && i === 0) ? floatDx(c.float) : 0;
+                        var fdx = i === 0 && c.float ? floatDx(c.float) : 0;
+                        if (i === 0 && c.byBar) fdx += c.byBar.pagePos.x - c.byBar.parent.pagePos.x;
                         if (pass === 0) {
                             s.autoplace = false;
                             if (c.kind === "underline") s.userOff2 = Qt.point((i === segs.length - 1 ? 2.36 : 0) - fdx, 0);
                             else if (i === segs.length - 1) s.userOff2 = Qt.point(1.6 - fdx, 0);
                             else if (fdx) s.userOff2 = Qt.point(-fdx, 0);
                         }
-                        if (Math.abs(di) > 0.005 || pass === 0)
+                        if (c.byBar && i === segs.length - 1) {
+                            var right = inkBox(curScore.lastMeasure).r - 0.5;
+                            s.userOff2 = Qt.point(s.userOff2.x + right - inkBox(s).r, s.userOff2.y);
+                        }
+                        if (Math.abs(di) > 0.005 || pass === 0 || c.byBar)
                             s.offset = Qt.point((c.kind === "underline" ? 0.6 : 0) + fdx, s.offset.y + di);
                     }
                 } else {
@@ -2369,8 +2387,15 @@ MuseScore {
                         staffLabels.push({el: el, marks: marks});
                     }
                     var against = label ? boxes.concat(glyphBoxes, marks.map(inkBox)) : boxes;
-                    if (el.type === Element.FERMATA && numbered[staff])
-                        against = boxes.concat(glyphBoxes);
+                    if (el.type === Element.FERMATA && numbered[staff]) {
+                        // An octave line can be perfectly clear of the notes
+                        // yet occupy the space directly above a lifted pause.
+                        // Include the lines that did not need to move, too.
+                        var octaves = row[staff].filter(function (o) {
+                            return o.type === Element.TEXTLINE_SEGMENT;
+                        });
+                        against = boxes.concat(glyphBoxes, octaves.map(inkBox));
+                    }
                     if (continuations.indexOf(el) >= 0) {
                         if (!numbers) numbers = systemNumbers(currentRows[index], Number(staff))
                                 .map(function (entry) { return entry.box; });

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -41,6 +42,32 @@ def main():
 
     for name in ("dense", "ornaments", "reproducible", "fermatas"):
         check(fixtures / (name + ".mscx"), name)
+    def check_octave(directory, segments):
+        layout = json.loads((directory / "svg/layout.json").read_text(encoding="utf-8"))
+        lines = [m for m in layout["marks"] if m["kind"] == "TextLineSegment"]
+        end = layout["measures"][-1]
+        digits = [m["box"] for m in layout["marks"] if m["kind"] == "StaffText" and m["measure"] == end["measure"]]
+        if (len(lines) != segments or not digits or lines[-1]["measure"] != end["measure"]
+                or not max(b[2] for b in digits) < lines[-1]["box"][2] <= end["right"]):
+            raise ValueError("missing or truncated octave line over a final fermata")
+
+    check_octave(args.output / "fermatas", 1)
+    # Start the octave on the last attack of the previous system. Leave
+    # just one held dyad under the continuation in the final measure.
+    crossing = ET.parse(fixtures / "fermatas.mscx")
+    opening, ending = crossing.findall("Score/Staff/Measure")
+    opening.insert(0, ET.fromstring("<LayoutBreak><subtype>line</subtype></LayoutBreak>"))
+    opening.findall("voice/Chord")[-1].append(ET.fromstring("<Note><pitch>69</pitch><tpc>17</tpc></Note>"))
+    voice = ending.find("voice")
+    voice.remove(voice.find("Fermata"))
+    voice.remove(voice.find("Chord"))
+    voice.find("Chord/durationType").text = "whole"
+    example = args.output / "final-continuation.mscx"
+    crossing.write(example, encoding="utf-8", xml_declaration=True)
+    continued = check(example, "final-continuation")
+    check_octave(continued, 2)
+    check_octave(check(continued / "numbered.mscz", "final-rebuild"), 2)
+
     grace_score = check(fixtures / "graces.mscx", "graces")
     marks = json.loads((grace_score / "svg/layout.json").read_text(encoding="utf-8"))["marks"]
     graces = sorted(m["box"] for m in marks if m["text"] == "1" and m["overlay"] and m["size"] == 7)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MIT synthetic case. The two unadjusted fermatas can overlap the
-     numbered digits because native layout follows the hidden noteheads. -->
+<!-- MIT synthetic case. Default fermatas should clear the digits,
+     an octave label and the dashed octave line over the next attack. -->
 <museScore version="4.70">
   <Score>
     <Division>480</Division>
@@ -22,6 +22,14 @@
           <Chord><durationType>half</durationType><Note><pitch>69</pitch><tpc>17</tpc></Note></Chord>
           <Fermata><subtype>fermataAbove</subtype></Fermata>
           <Chord><durationType>half</durationType><Note><pitch>57</pitch><tpc>17</tpc></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Fermata><subtype>fermataAbove</subtype></Fermata>
+          <Chord><durationType>half</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note><Note><pitch>84</pitch><tpc>14</tpc></Note></Chord>
+          <Fermata><subtype>fermataAbove</subtype></Fermata>
+          <Chord><durationType>half</durationType><Note><pitch>73</pitch><tpc>21</tpc></Note><Note><pitch>85</pitch><tpc>21</tpc></Note></Chord>
         </voice>
       </Measure>
     </Staff>
