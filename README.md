@@ -16,7 +16,16 @@ HarpScore 在 MuseScore 把口琴五線譜轉成固定 C 簡譜。外掛依字�
 2. 開啟口琴五線譜，另存後執行 `HarpScore Jianpu: Convert / Rebuild`。尚未指定口琴樂器時先執行 Ensemble。
 3. 放大檢查密集段落。命令列工具可比較原生音樂事件，既有簡譜可用個別版面工具補排。
 
-本次測試以 MuseScore Studio 4.7.7 補排 23 首、194 頁。逐頁量測斷奏小 x 和八度點，並比對補排前後的 MIDI。安裝方式、可用指令和測試範圍見[外掛手冊](docs/engraving/jianpu-plugin.md)。
+### 檢查實際渲染
+
+從 skill、Agent 文件包或原始碼根目錄執行下列指令。需要 MuseScore Studio 4.7.7 和 Python 3.9 以上。輸出目錄請用新名稱。
+
+```sh
+python3 tools/harpscore_jianpu.py inspect numbered.mscz audit
+python3 tools/harpscore_jianpu.py inspect staff.mscz audit-new --rebuild
+```
+
+第一行檢查已儲存的 HarpScore 簡譜。第二行另存新簡譜，並比對原生事件與 MIDI。開啟輸出目錄的 `index.html`，依頁碼、聲部、小節與記號查看局部圖。檢查範圍與重跑方式見[簡譜碰撞與前後對照](docs/engraving/jianpu-collisions.md)和 [English guide](docs-en/engraving/jianpu-collisions.md)。報告含樂譜內容，請留在本機。
 
 ## Give this to your agent
 

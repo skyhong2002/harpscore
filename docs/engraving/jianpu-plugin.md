@@ -44,6 +44,8 @@ python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
 python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 ```
 
+保存後，依[簡譜碰撞與前後對照](jianpu-collisions.md)重新渲染，從頁碼、聲部、小節和記號查看局部圖。加上 `--rebuild` 可另存新簡譜、比對原生事件和 MIDI。
+
 `convert` 會安裝插件、呼叫 `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`，補上插件 API 做不到的原生休止附點隱藏，輸出插件報告並執行 `verify`。先寫入暫存檔，再讓 MuseScore 實際開一次（`--score-meta`）。插件無錯誤、檔案能開啟且 `verify` 通過，才取代目標檔；失敗時保留暫存檔供檢查，舊的簡譜版不會被刪除。開檔檢查是必要的：結構損壞的小節（例如線條錨在連音裡四捨五入後的位置）播放資料可能完全一樣，MuseScore 卻會拒絕開啟。
 
 `verify` 依實際時間（位移、連音比例）逐聲部比對音高、拼法、時值、靜音、奏法、裝飾音、連結線端點、力度記號、速度、Ottava 與漸強漸弱等線條、調號拍號與反覆記號。覆層文字、減時線、錨點休止符以及可見性、顏色、位置都屬顯示，不列入比對。MuseScore 讀檔時把力度 velocity 0 當作該記號的預設值，`verify` 也採同樣解讀。插件只能改顯示，不能改播放資料。
@@ -133,7 +135,7 @@ python3 tools/harpscore_jianpu.py convert adjusted.mscz rebuilt.mscz
 
 - MuseScore 4.7 的插件 API 拿不到休止符的原生附點。在正常視窗執行時，附點休止符旁可能露出原生附點；用 `convert` 或手動選取附點隱藏（J22）。
 - 第 3、4 聲部若與第 2 聲部節奏不同，只轉第 1、2 聲部並在報告中警告。三連音沿用原生括號與數字，不另畫文字「3」。
-- Chord 力度放在代號旁，代號很密時左右都可能碰字，仍需人工檢查（J10）；連音裡每格都換和弦時，代號仍可能相碰。在正常視窗執行插件不會隱藏簡譜譜表的括號，用 `convert` 或手動隱藏。
+- Chord 力度在代號兩側都放不下時移回原拍點下方。核對警告、相鄰聲部和手調位置（J10）；連音裡每格都換和弦時，代號仍可能相碰。在正常視窗執行插件不會隱藏簡譜譜表的括號，用 `convert` 或手動隱藏。
 - Ensemble 不會加入 DB H. 的帶 8 低音譜號與高八度音色層（A08a、A08b），需另行設定。
 - 4.7 新增 TextLine 時會在記錄檔留下 `Segment::add() unknown TextLine` 的內部檢查訊息；線段仍正確儲存、重開。MuseScore 5 會改變偏移的計算方式，升級後重新執行插件即可重建全部覆層，不要沿用舊座標。
 - 驗證範圍：本機 MuseScore Studio 4.7.7、上述 20 份作品、repo 展示作品的二重奏與四重奏，以及 6/8、2/4 三連音、8va、附點十六分、和弦疊寫、Bass 低音的合成測試。新作品仍依 [版式驗證](../guide/tryout.md) 檢查代表段落。

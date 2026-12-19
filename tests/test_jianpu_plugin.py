@@ -59,6 +59,7 @@ const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
   : c.fn === 'margin' ? ctx.barlineShift(c.left, c.right)
   : c.fn === 'correction' ? ctx.quarterCorrection(c.gaps, c.width, c.stretch, c.uniform)
   : c.fn === 'trim' ? ctx.hairpinTrim(c.box, c.start, c.end, 0.7)
+  : c.fn === 'dynamic' ? ctx.chordDynamicSlot(c.box, c.tick, c.names, c.bar, c.ink, c.peers)
   : c.fn === 'chordText' ? ctx.chordSymbolText(c.text)
   : c.fn === 'chordMarkup' ? ctx.chordSymbolMarkup(ctx.chordSymbolText(c.text))
   : ctx.planMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE));
@@ -240,6 +241,34 @@ class CoreRules(unittest.TestCase):
         self.assertAlmostEqual(both["right"], 1.7)
         self.assertEqual(clear, {"left": 0, "right": 0})
         self.assertIsNone(short)
+
+    def test_chord_dynamic_respects_onset_both_barlines_and_other_dynamics(self):
+        name = dict(tick=480, l=5, r=8, t=2, b=4)
+        case = dict(fn="dynamic", box=dict(l=11, r=13, t=3, b=6), tick=480,
+                    names=[name], bar=dict(l=0, r=14), ink=[name], peers=[])
+        other = dict(tick=240, l=2, r=4, t=4.15, b=6)
+        # The neighbouring dynamic is taller than the chord glyph: it
+        # intersects the proposed dynamic but not the name's y range.
+        left, right, peer, crowded, later, ambiguous = run_core([
+            case, dict(case, bar=dict(l=3, r=14)), dict(case, peers=[other]),
+            dict(case, peers=[other], bar=dict(l=0, r=11)),
+            dict(case, tick=960), dict(case, names=[name, name])])
+        self.assertAlmostEqual(left["l"], 2.2)
+        self.assertAlmostEqual(left["t"], 1.5)
+        self.assertAlmostEqual(right["l"], 8.8)
+        self.assertEqual(peer, right)
+        self.assertIsNone(crowded)
+        self.assertEqual(later["l"], 11)  # preserve the actual onset
+        self.assertIsNone(ambiguous)
+
+    def test_chord_dynamic_cannot_leapfrog_a_later_mark_or_touch_an_underline(self):
+        name = dict(tick=0, l=1, r=6, t=3, b=5)
+        case = dict(fn="dynamic", box=dict(l=1, r=4, t=3, b=6), tick=0,
+                    names=[name], bar=dict(l=0, r=14), ink=[name], peers=[])
+        self.assertEqual(run_core([
+            dict(case, peers=[dict(tick=240, l=4, r=6, t=6, b=8)]),
+            dict(case, ink=[name, dict(l=5, r=8, t=2.3, b=2.55)])
+        ]), [None, None])
 
     def test_sparse_measure_gives_space_to_the_dense_measure(self):
         bars = [
@@ -557,6 +586,145 @@ class LayoutRequests(unittest.TestCase):
 
 
 class PluginFiles(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_cross_system_octave_trims_only_lead_in_and_refreshes_layout(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helpers = [re.search(r"    function " + name + r"\(.*?\n    }", text, re.S).group()
+                   for name in ("measureNumberBox", "systemNumbers", "raiseOctaveLines")]
+        subprocess.run([NODE, "-e", "\n".join(helpers) + """
+            const assert = require("node:assert/strict"), report = {};
+            const Element = {STAFF_TEXT: 1}, Qt = {point: (x, y) => ({x, y})};
+            const plainText = x => x, frac = x => x, warn = w => {throw Error(w);};
+            const label = {visible: true, bbox: {width:3}, l:10, r:13, t:2, b:4};
+            const numberedChords = [], inkTexts = [0, 480].map(tick => ({
+                key: "0:" + tick, kind:"digit", el: {type:1, text:"5", visible:true,
+                    parent:{tick}, l:13.5, r:14.5, t:4.5, b:6}
+            }));
+            const segs = [0,1].map(() => ({l:11, r:40, t:3, b:3.1,
+                offset: Qt.point(0,0), userOff2: Qt.point(0,0)}));
+            const createdLines = [{kind:"octave", staffIdx:0, startTick:0,
+                                   endTick:960, line:{spannerSegments:segs}}];
+            const inkBox = el => ({...el, l: el.l + (el.offset?.x || 0)});
+            let active;
+            const musicSystems = () => active = [0,480].map(ticks => ({
+                firstMeasure:{tick:{ticks},measureNumber: () => label}, lastMeasure:{tick:{ticks}}
+            }));
+            const curScore = {doLayout() { active.forEach(s => {s.firstMeasure=null;}); }};
+            raiseOctaveLines();
+            assert.equal(report.octaveStartsTrimmed, 1);
+            assert.equal(segs[0].offset.x, 0);
+            assert.ok(inkBox(segs[1]).l > label.r && inkBox(segs[1]).l < 14);
+            assert.equal(segs[1].offset.x + segs[1].userOff2.x, 0);
+            assert.equal(measureNumberBox(null, 0), null);
+            assert.equal(segs[0].offset.y, 0); // no lifting the initial octave symbol
+            const later = {tick:{ticks:720},measureNumber: () => label};
+            const start = {tick:{ticks:480},nextMeasure:later};
+            assert.deepEqual(systemNumbers({firstMeasure:start, lastMeasure:later}, 0),
+                             [{tick:720,box:inkBox(label)}]);
+        """], check=True)
+
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_grace_groups_move_as_units_and_clear_the_main_accidental(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helper = re.search(r"    function separateGraces\(\).*?\n    }", text, re.S).group()
+        subprocess.run([NODE, "-e", helper + """
+            const assert = require("node:assert/strict"), report = {};
+            const Qt = {point: (x, y) => ({x, y})}, curScore = {doLayout() {}}, frac = x => x;
+            const inkBox = el => ({l: el.offset.x, r: el.offset.x + el.w});
+            const mark = (kind, x, w, key = "1:0") => ({kind, key, tick: 10,
+                el: {offset: Qt.point(x, 2), parent: {tick: 10}, w, fontSize: 7}});
+            const inkTexts = [mark("digit", 7, 1.5), mark("accidental", 6, 0.8),
+                mark("grace", 5, 0.95), mark("graceOctaveDot", 5.25, 0.2),
+                mark("graceAccidental", 5.3, 0.6), mark("grace", 6, 0.95),
+                mark("digit", 4, 2, "2:0")];
+            const offsets = () => inkTexts.map(item => item.el.offset.x);
+            separateGraces();
+            const xs = offsets();
+            assert.equal(report.gracesSeparated, 2);
+            assert.ok(xs[2] + 0.95 < xs[4] && xs[5] + 0.95 < xs[1]);
+            assert.ok(Math.abs(xs[3] - xs[2] - 0.25) < 1e-6);
+            assert.ok(Math.abs(xs[5] - xs[4] - 0.7) < 1e-6);
+            assert.deepEqual([xs[0], xs[1], xs[6]], [7, 6, 4]);
+            separateGraces();
+            assert.deepEqual(offsets(), xs);
+        """], check=True)
+
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_tuplets_clear_staccato_after_rebase_without_overwriting_manual_endpoints(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helper = re.search(r"    function clearTuplets\(\).*?\n    }", text, re.S).group()
+        subprocess.run([NODE, "-e", helper + """
+            const assert = require("node:assert/strict"), report = {}, warnings = [], Element = {STAFF_TEXT: 1};
+            const Qt = {point: (x, y) => ({x, y})}, frac = x => x, warn = w => warnings.push(w);
+            const bar = {tick: {ticks: 0}}, parent = {tick: 160, parent: bar};
+            const t = {visible:true, p1: Qt.point(0,0), p2: Qt.point(0,0), l:0, r:5, b:3};
+            const manual = {...t, eid:"custom", p1: Qt.point(0.4,0), l:8, r:12};
+            const staccato = {visible:true, l:2, r:3, t:2};
+            const inkTexts = [{key:"1:0", kind:"octaveDot", el:{l:10, r:11, t:1}}];
+            const numberedChords = [t,t,manual].map(tuplet => ({
+                staffIdx:1, staccato, chord:{tuplet, track:4, parent, articulations:[]}}));
+            const inkBox = el => el;
+            const meta = {};
+            const curScore = {doLayout() { t.b = 4.1 + t.p1.y; },
+                metaTag: key => meta[key], setMetaTag: (key, value) => {meta[key] = value;}};
+            clearTuplets();
+            assert.equal(report.tupletsRaised, 1);
+            assert.ok(t.b < staccato.t);
+            assert.deepEqual(t.p1, t.p2);
+            assert.equal(warnings.length, 1);
+            assert.deepEqual(manual.p1, {x:0.4, y:0});
+            assert.deepEqual(manual.p2, {x:0, y:0});
+            // The first import has only a track/tick. Assign the stable
+            // ID on save, add taller ink, then insert a measure.
+            t.eid = "assigned";
+            staccato.t = -1;
+            clearTuplets();
+            assert.ok(t.b < -1);
+            parent.tick += 1920;
+            staccato.t = -3;
+            clearTuplets();
+            assert.ok(t.b < -3);
+            t.p2.x += 0.25;
+            const keep = JSON.stringify([t.p1, t.p2]);
+            staccato.t = -5;
+            clearTuplets();
+            assert.equal(JSON.stringify([t.p1, t.p2]), keep);
+            assert.equal(report.tupletsRaised, 0);
+        """], check=True)
+
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_chord_offsets_follow_ids_and_respect_manual_positions(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helpers = [re.search(r"    function " + name + r"\(.*?\n    }", text, re.S).group()
+                   for name in ("chordDynamicKey", "manualChordDynamic", "chordRowInk")]
+        subprocess.run([NODE, "-e", "\n".join(helpers) + """
+            const assert = require("node:assert/strict");
+            const Placement = {BELOW: 1};
+            const el = {eid: "original", track: 4, parent: {tick: 1920},
+                        offset: {x: -1.4, y: 3.75}, placement: 1, autoplace: false};
+            const saved = {original: [-1.4, 3.750001]};
+            assert.equal(manualChordDynamic(el, saved), false);
+            assert.equal(manualChordDynamic(el, {}), true); // legacy edition
+            assert.equal(manualChordDynamic({...el, eid: "inserted"}, saved), true);
+            assert.equal(manualChordDynamic({...el, autoplace: true}, saved), true);
+            assert.equal(manualChordDynamic({...el, autoplace: true, offset:{x:0, y:0}}, {original:"manual"}), false);
+            assert.equal(manualChordDynamic({...el, offset: {x: -1.4, y: 4}}, saved), true);
+            assert.equal(manualChordDynamic(el, {"4:1920": [-1.4, 3.75]}), false);
+            assert.equal(manualChordDynamic(el, {"8:1920": [-1.4, 3.75]}), true);
+            assert.equal(manualChordDynamic(el, {"4:0": [-1.4, 3.75]}), true);
+            const inkBox = e => e.box;
+            const d = {el, key: "1:1920", measure: {box: {l: 30, r: 50},
+                       prevMeasure: {tick: {ticks: 0}, box: {r: 30}},
+                       nextMeasure: {tick: {ticks: 3840}, box: {l: 50}}}};
+            const byKey = {"1:0": [{visible: true, box: "prev"}],
+                           "1:1920": [{visible: false}, {visible: true, box: "this"}],
+                           "2:1920": [{visible: true, box: "other staff"}],
+                           "1:3840": [{visible: true, box: "next"}]};
+            assert.deepEqual(chordRowInk(d, byKey), ["this", "prev", "next"]);
+            d.measure.nextMeasure.box.l = 10; // next system
+            assert.deepEqual(chordRowInk(d, byKey), ["this", "prev"]);
+        """], check=True)
+
     @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
     def test_rebuild_restores_only_matching_endpoints_and_automatic_spacers(self):
         text = (CORE.parent / "HarpScoreJianpu.qml").read_text()

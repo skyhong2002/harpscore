@@ -7,6 +7,8 @@ summary: Inspect collisions, wide measures and known limitations in MuseScore. V
 
 This workflow applies [V06, V14 and V15](../rules/verification.md) to staff and Jianpu scores. Follow [Source and instrumentation checks](../rules/source-verification.md) for musical sources. The [Jianpu conversion plugin](jianpu-plugin.md) measures spacing, alignment, underlines, ⑧, chord symbols and dynamics. Fix the staff score or the plugin and reconvert before manually adjusting coordinates. Inspect the actual score to verify clearance.
 
+After saving, [inspect the rendered Jianpu pages](jianpu-collisions.md) and open the crops by page, part, measure and mark. Use `--rebuild` to save a new numbered score and compare native events and MIDI.
+
 ## Freeze the version and inspect the render
 
 Keep a baseline and hash. Record MuseScore version, font, profile, page size and zoom. Preserve manual note edits. After reflow or reopening, use current page numbers and captures. Inspect every page in the normal window and zoom in to verify the ink. Intersecting boxes are candidates, and disjoint boxes can still be hard to read.

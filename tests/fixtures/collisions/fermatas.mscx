@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MIT synthetic case. Default fermatas should clear the digits,
+     an octave label and the dashed octave line over the next attack. -->
+<museScore version="4.70">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff id="1"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 1</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel><program value="22"/></Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Fermata><subtype>fermataAbove</subtype></Fermata>
+          <Chord><durationType>half</durationType><Note><pitch>69</pitch><tpc>17</tpc></Note></Chord>
+          <Fermata><subtype>fermataAbove</subtype></Fermata>
+          <Chord><durationType>half</durationType><Note><pitch>57</pitch><tpc>17</tpc></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Fermata><subtype>fermataAbove</subtype></Fermata>
+          <Chord><durationType>half</durationType><Note><pitch>72</pitch><tpc>14</tpc></Note><Note><pitch>84</pitch><tpc>14</tpc></Note></Chord>
+          <Fermata><subtype>fermataAbove</subtype></Fermata>
+          <Chord><durationType>half</durationType><Note><pitch>73</pitch><tpc>21</tpc></Note><Note><pitch>85</pitch><tpc>21</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>

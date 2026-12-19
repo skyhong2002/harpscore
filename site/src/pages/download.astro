@@ -38,6 +38,7 @@ const downloads = [
     <AgentPrompt showFiles />
     <section class="resources" aria-labelledby="resources-title">
       <h2 id="resources-title">{t('其他下載', 'Other downloads')}</h2>
+      <p>{t('逐頁碰撞檢查工具收在 skill 和 Agent 文件包內。', 'The skill and agent kit include the page inspection tools.')} <a href={doc('engraving/jianpu-collisions')}>{t('查看碰撞報告與 MIDI 比對用法', 'Check collisions and compare MIDI')}</a></p>
       <div class="grid">
         {downloads.map(({ file, title, description }) => (
           <a class="card" href={url(`downloads/${file}`)} download><h3>{title}</h3><p>{description}</p></a>

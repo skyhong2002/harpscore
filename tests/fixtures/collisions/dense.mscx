@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original MIT test data. A spacing stress case, not an arrangement. -->
+<museScore version="4.70">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff id="1"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 1</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel><program value="22"/></Channel>
+      </Instrument>
+    </Part>
+    <Part id="2">
+      <Staff id="2"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff>
+      <trackName>Chord Harmonica</trackName>
+      <Instrument id="concertina">
+        <longName>Chord</longName>
+        <trackName>Chord Harmonica</trackName>
+        <instrumentId>keyboard.concertina</instrumentId>
+        <Channel><program value="21"/></Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <LayoutBreak><subtype>line</subtype></LayoutBreak>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Tuplet>
+            <normalNotes>2</normalNotes><actualNotes>3</actualNotes><baseNote>eighth</baseNote>
+          </Tuplet>
+          <Chord><durationType>eighth</durationType><Note><pitch>85</pitch><tpc>21</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>87</pitch><tpc>11</tpc></Note></Chord>
+          <Chord><durationType>eighth</durationType><Note><pitch>85</pitch><tpc>21</tpc></Note></Chord>
+          <endTuplet/>
+          <Rest><durationType>half</durationType></Rest>
+          <Chord>
+            <durationType>quarter</durationType>
+            <Note>
+              <pitch>84</pitch><tpc>14</tpc>
+              <Spanner type="Tie">
+                <Tie/>
+                <next><location><measures>1</measures><fractions>-3/4</fractions></location></next>
+              </Spanner>
+            </Note>
+          </Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Chord>
+            <durationType>quarter</durationType>
+            <Note>
+              <pitch>84</pitch><tpc>14</tpc>
+              <Spanner type="Tie">
+                <prev><location><measures>-1</measures><fractions>3/4</fractions></location></prev>
+              </Spanner>
+            </Note>
+          </Chord>
+          <Rest><durationType>quarter</durationType></Rest>
+          <Rest><durationType>half</durationType></Rest>
+        </voice>
+      </Measure>
+    </Staff>
+    <Staff id="2">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Dynamic><subtype>mf</subtype><direction>down</direction></Dynamic>
+          <Harmony><play>0</play><harmonyInfo><name>m7</name><root>9</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>61</pitch><tpc>9</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>20</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>66</pitch><tpc>20</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>m7</name><root>9</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>61</pitch><tpc>9</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>20</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>66</pitch><tpc>20</tpc></Note></Chord>
+          <Chord><durationType>quarter</durationType><Note><pitch>66</pitch><tpc>20</tpc></Note></Chord>
+          <Chord><durationType>quarter</durationType><Note><pitch>66</pitch><tpc>20</tpc></Note></Chord>
+          <Dynamic><subtype>fff</subtype><direction>down</direction></Dynamic>
+          <Harmony><play>0</play><harmonyInfo><name>m7</name><root>9</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>61</pitch><tpc>9</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>20</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>66</pitch><tpc>20</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>m7</name><root>9</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>61</pitch><tpc>9</tpc></Note></Chord>
+          <Harmony><play>0</play><harmonyInfo><name>7</name><root>20</root></harmonyInfo></Harmony>
+          <Chord><durationType>16th</durationType><Note><pitch>66</pitch><tpc>20</tpc></Note></Chord>
+        </voice>
+      </Measure>
+      <Measure>
+        <voice>
+          <Dynamic><subtype>p</subtype><direction>down</direction></Dynamic>
+          <Harmony><play>0</play><harmonyInfo><root>14</root></harmonyInfo></Harmony>
+          <Chord><durationType>whole</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>

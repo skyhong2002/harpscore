@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.3.1"
+    version: "0.3.3"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.3.1", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.3.3", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
     property bool printLayout: false
     property bool layoutDialog: false
@@ -353,11 +353,24 @@ MuseScore {
         var start = cursor.segment.fraction;
         var endTick = startTick + Math.max(1, length);
         var end = exactPosition(staffIdx, endTick) || fractionFromTicks(endTick);
+        // A segment anchor at the score end adds a MIDI tempo reset to
+        // a final fermata in Studio 4.7. Use a measure anchor in that case
+        // and align the visible range to the actual dyad after layout.
+        var last = curScore.lastMeasure, byBar = null;
+        if (kind === "octave" && last && endTick === last.tick.ticks + last.ticks.ticks && hasFermata(last)) {
+            var finalEvent = null;
+            for (var seg = last.firstSegment; seg; seg = seg.nextInMeasure)
+                if (seg.segmentType === Segment.ChordRest) finalEvent = seg;
+            if (finalEvent && Array.prototype.some.call(finalEvent.annotations, function (a) {
+                return a.type === Element.FERMATA;
+            })) byBar = cursor.segment;
+        }
         var len = fracSub(end, start);
         if (len.n <= 0) len = {n: 1, d: 1920};
         var tl = newElement(Element.TEXTLINE);
         tl.spannerTick = fraction(start.numerator, start.denominator);
         tl.spannerTicks = fraction(len.n, len.d);
+        if (byBar) tl.anchor = 1; // Spanner::Anchor::MEASURE in Studio 4.7
         cursor.add(tl);
         tl.lineWidth = 0.11;
         tl.lineColor = overlayColor;
@@ -372,7 +385,7 @@ MuseScore {
         }
         tl.offset = Qt.point(0.6, y);
         createdLines.push({line: tl, y: y, staffIdx: staffIdx, kind: kind || "underline", float: fl,
-                           startTick: startTick, endTick: startTick + Math.max(1, length)});
+                           startTick: startTick, endTick: endTick, byBar: byBar});
         return tl;
     }
 
@@ -453,6 +466,51 @@ MuseScore {
         });
         report.accidentalsChecked = accidentalPairs.length;
         report.accidentalsSeparated = moved;
+    }
+
+    // J01a. Grace digits and their accidentals share the main segment.
+    // The normal spacing pass can widen that column but cannot separate
+    // its members. Measure the actual 7 pt digits before allocating bars.
+    function separateGraces() {
+        var groups = {}, moved = 0;
+        inkTexts.forEach(function (c) {
+            if (c.kind !== "grace" || c.tick !== c.el.parent.tick || Math.abs(c.el.fontSize - 7) > 0.08) return;
+            groups[c.key + ":" + c.tick] = {edge: Infinity, notes: []};
+        });
+        var keys = Object.keys(groups);
+        if (!keys.length) return;
+        curScore.doLayout(frac(0), frac(-1));
+        inkTexts.forEach(function (c) {
+            var g = groups[c.key + ":" + c.tick];
+            if (!g) return;
+            if (c.kind === "graceAccidental") g.pending = c.el;
+            else if (c.kind === "grace") {
+                g.notes.push(g.pending ? [g.pending, c.el] : [c.el]);
+                g.pending = null;
+            } else if (c.kind === "graceOctaveDot" && g.notes.length)
+                g.notes[g.notes.length - 1].push(c.el);
+            else if (c.kind === "digit" || c.kind === "accidental" || c.kind === "rhythm")
+                g.edge = Math.min(g.edge, inkBox(c.el).l);
+        });
+        keys.forEach(function (key) {
+            var g = groups[key], edge = g.edge;
+            if (!isFinite(edge)) return;
+            for (var i = g.notes.length - 1; i >= 0; i--) {
+                var note = g.notes[i], l = Infinity, r = -Infinity;
+                note.forEach(function (el) {
+                    var b = inkBox(el);
+                    l = Math.min(l, b.l);
+                    r = Math.max(r, b.r);
+                });
+                var dx = Math.min(0, edge - 0.18 - r);
+                edge = l + dx;
+                if (dx > -0.005) continue;
+                note.forEach(function (el) { el.offset = Qt.point(el.offset.x + dx, el.offset.y); });
+                moved++;
+            }
+        });
+        if (moved) curScore.doLayout(frac(0), frac(-1));
+        report.gracesSeparated = moved;
     }
 
     function measureWidthDemands() {
@@ -780,7 +838,7 @@ MuseScore {
                 // to the left as the start of another system.
                 boxes.sort(function (p, q) { return p.seg.tick - q.seg.tick; });
                 for (var i = 1; i < boxes.length; i++) {
-                    if (boxes[i].left < boxes[i - 1].left) continue;
+                    if (boxes[i].seg.pagePos.x < boxes[i - 1].seg.pagePos.x) continue;
                     var eighth = boxes[i].seg.tick - boxes[i - 1].seg.tick === Core.TICKS_PER_QUARTER / 2;
                     var overlap = boxes[i - 1].right + (eighth ? 0.54 : gap) - boxes[i].left;
                     if (overlap > 0.02) {
@@ -832,18 +890,32 @@ MuseScore {
                 if (seg.segmentType === Segment.EndBarLine) end = seg;
             }
             if (!start || !end || end.leadingSpace !== 0) continue;
-            var dx = Core.barlineShift(edges.l - m.pagePos.x, m.pagePos.x + m.bbox.width - edges.r);
+            var right = m.pagePos.x + m.bbox.width - edges.r;
+            var dx = Core.barlineShift(edges.l - m.pagePos.x, right);
             if (Math.abs(dx) < 0.02) continue;
-            edits.push({tick: m.tick.ticks, start: start, end: end, base: start.leadingSpace});
+            edits.push({tick: m.tick.ticks, start: start, end: end, base: start.leadingSpace,
+                        clearance: Math.min(-dx, 0.55 - right)});
             start.leadingSpace += dx;
             end.leadingSpace = -dx;
         }
         if (!edits.length) return;
         curScore.doLayout(frac(0), frac(-1));
         if (systemKeys().join("|") !== original) {
-            edits.forEach(function (e) { e.start.leadingSpace = e.base; e.end.leadingSpace = 0; });
+            // Full centring can change a distant break. Retry only the
+            // narrow right margins, at most halfway to the opposite margin.
+            edits = edits.filter(function (e) {
+                var spare = e.clearance > 0.02 ? e.clearance : 0;
+                e.start.leadingSpace = e.base - spare;
+                e.end.leadingSpace = spare;
+                return spare > 0;
+            });
             curScore.doLayout(frac(0), frac(-1));
-            return;
+            if (!edits.length) return;
+            if (systemKeys().join("|") !== original) {
+                edits.forEach(function (e) { e.start.leadingSpace = e.base; e.end.leadingSpace = 0; });
+                curScore.doLayout(frac(0), frac(-1));
+                return;
+            }
         }
         var applied = {};
         edits.forEach(function (e) { applied[e.tick] = e.end.leadingSpace; });
@@ -892,6 +964,7 @@ MuseScore {
 
     function finishLines() {
         separateAccidentals();
+        separateGraces();
         balanceMeasureWidths();
         justifyLongEnding();
         alignQuarterBeats();
@@ -906,7 +979,7 @@ MuseScore {
             createdLines.forEach(function (c) {
                 var start = c.line.startElement;
                 if (!start || !start.parent) return;
-                var ref = digitRef(start.parent, c.staffIdx);
+                var ref = digitRef(c.byBar || start.parent, c.staffIdx);
                 if (!ref) { if (pass === 0) missing++; return; }
                 var base = ref.pagePos.y - ref.offset.y;
                 var segs = c.line.spannerSegments;
@@ -925,14 +998,19 @@ MuseScore {
                         // A line whose start had no segment begins at an
                         // earlier one; move its start to the right time and
                         // keep its end.
-                        var fdx = (c.float && i === 0) ? floatDx(c.float) : 0;
+                        var fdx = i === 0 && c.float ? floatDx(c.float) : 0;
+                        if (i === 0 && c.byBar) fdx += c.byBar.pagePos.x - c.byBar.parent.pagePos.x;
                         if (pass === 0) {
                             s.autoplace = false;
                             if (c.kind === "underline") s.userOff2 = Qt.point((i === segs.length - 1 ? 2.36 : 0) - fdx, 0);
                             else if (i === segs.length - 1) s.userOff2 = Qt.point(1.6 - fdx, 0);
                             else if (fdx) s.userOff2 = Qt.point(-fdx, 0);
                         }
-                        if (Math.abs(di) > 0.005 || pass === 0)
+                        if (c.byBar && i === segs.length - 1) {
+                            var right = inkBox(curScore.lastMeasure).r - 0.5;
+                            s.userOff2 = Qt.point(s.userOff2.x + right - inkBox(s).r, s.userOff2.y);
+                        }
+                        if (Math.abs(di) > 0.005 || pass === 0 || c.byBar)
                             s.offset = Qt.point((c.kind === "underline" ? 0.6 : 0) + fdx, s.offset.y + di);
                     }
                 } else {
@@ -1147,7 +1225,9 @@ MuseScore {
                 var columns = [];
                 row.notes.forEach(function (note) {
                     var c = columns.find(function (column) {
-                        return column.grace === note.grace && Math.abs(column.x - centre(note.box)) < 0.7;
+                        // Each grace note is a separate attack, even if two
+                        // narrow digits at one tick are less than 0.7 sp apart.
+                        return !note.grace && !column.grace && Math.abs(column.x - centre(note.box)) < 0.7;
                     });
                     if (!c) {
                         c = {x: centre(note.box), grace: note.grace, notes: [], dots: []};
@@ -1196,30 +1276,52 @@ MuseScore {
         report.stackedDigitsCentred = centred;
     }
 
-    function besideChordName(d, names, inks) {
-        var el = d.el, box = inkBox(el), mid = (box.l + box.r) / 2, best = null;
-        names.forEach(function (n) {
-            var nb = inkBox(n.el);
-            if (Math.abs(nb.t - box.t) > 8) return;   // another system
-            if (!best || Math.abs((nb.l + nb.r) / 2 - mid) < Math.abs((best.l + best.r) / 2 - mid)) best = nb;
+    function besideChordName(d, names, row) {
+        var el = d.el, tick = el.parent.tick, b = inkBox(el);
+        // Reconstruct the original anchor on pass two, even if we placed
+        // this mark well to the left of its chord symbol on the first pass.
+        var base = {l: b.l - el.offset.x, r: b.r - el.offset.x, t: b.t, b: b.b};
+        var symbols = names.map(function (n) {
+            var box = inkBox(n.el);
+            box.tick = n.tick;
+            return box;
         });
-        if (!best) return false;
-        var w = box.r - box.l, gap = 0.8;   // clear of the name (D130)
-        var dy = (best.t + best.b) / 2 - (box.t + box.b) / 2;
-        var free = function (l) {
-            return !inks.some(function (t) {
-                if (!t.visible) return false;
-                var ib = inkBox(t);
-                if (ib.l === best.l && ib.t === best.t) return false;   // the name itself
-                return ib.l < l + w + 0.2 && ib.r > l - 0.2 && ib.t < best.b && ib.b > best.t;
-            });
-        };
-        // Left stays inside the bar: never across its opening barline.
-        var left = best.l - gap - w, barline = d.measure.pagePos.x + 0.3;
-        var target = left >= barline && free(left) ? left : best.r + gap;
-        if (!free(target)) return false;
-        el.offset = Qt.point(el.offset.x + target - box.l, el.offset.y + dy);
+        var peers = row.peers.filter(function (p) { return p !== d; }).map(function (p) { return p.slot; });
+        var target = Core.chordDynamicSlot(base, tick, symbols, inkBox(d.measure), row.ink, peers);
+        if (!target) return false;
+        target.tick = tick;
+        d.slot = target;
+        el.offset = Qt.point(el.offset.x + target.l - b.l, el.offset.y + target.t - b.t);
         return true;
+    }
+
+    // A changed offset in a numbered score is the user's correction.
+    // MuseScore assigns IDs to imported XML only on first save. For that
+    // one transition, accept an exact track/tick AND offset match.
+    function chordDynamicKey(el) {
+        return el.eid && el.eid !== "//////////P_//////////P" ? el.eid : el.track + ":" + el.parent.tick;
+    }
+
+    function manualChordDynamic(el, saved) {
+        // Reset to automatic placement in Studio releases a previous manual lock.
+        if (el.autoplace && !el.offset.x && !el.offset.y) return false;
+        var old = saved[chordDynamicKey(el)] || saved[el.track + ":" + el.parent.tick];
+        if (!old) return !el.autoplace;
+        return !Array.isArray(old) || old.length !== 2 || el.autoplace || el.placement !== Placement.BELOW ||
+                Math.abs(old[0] - el.offset.x) > 0.0001 || Math.abs(old[1] - el.offset.y) > 0.0001;
+    }
+
+    // Include overhanging symbols on either side, never a bar at the
+    // same staff height on a different system or page.
+    function chordRowInk(d, byKey) {
+        var bar = inkBox(d.measure), ink = byKey[d.key];
+        var prefix = Math.floor(d.el.track / 4) + ":";
+        var prev = d.measure.prevMeasure, next = d.measure.nextMeasure;
+        if (prev && Math.abs(inkBox(prev).r - bar.l) < 0.1)
+            ink = ink.concat(byKey[prefix + prev.tick.ticks] || []);
+        if (next && Math.abs(inkBox(next).l - bar.r) < 0.1)
+            ink = ink.concat(byKey[prefix + next.tick.ticks] || []);
+        return ink.filter(function (el) { return el.visible; }).map(inkBox);
     }
 
     function mezzoDynamic(el) {
@@ -1283,16 +1385,35 @@ MuseScore {
             for (var i = 0; i < segs.length; i++) (byKey[key] = byKey[key] || []).push(segs[i]);
         });
         for (var pass = 0; pass < 2; pass++) {
+            var rows = {};
             numberedDynamics.forEach(function (d) {
-                if (d.chord && names[d.key]) {
-                    var row = (byKey[d.key] || []).concat(d.prevKey ? byKey[d.prevKey] || [] : []);
+                if (!d.chord || !names[d.key] || !d.el.visible) return;
+                if (!rows[d.key]) rows[d.key] = {ink: chordRowInk(d, byKey), peers: []};
+                d.order = rows[d.key].peers.length;
+                rows[d.key].peers.push(d);
+                d.slot = inkBox(d.el);
+                d.slot.tick = d.el.parent.tick;
+                if (!d.manual) {
+                    d.slot.l -= d.el.offset.x;
+                    d.slot.r -= d.el.offset.x;
+                }
+            });
+            numberedDynamics.forEach(function (d) {
+                if (d.manual || !d.el.visible) return;
+                var row = rows[d.key];
+                if (row) {
                     if (besideChordName(d, names[d.key], row)) {
-                        if (pass === 0) beside++;
+                        if (pass === 1) beside++;
                         return;
                     }
+                    // Keep the usual below-ink fallback at the original
+                    // onset. Both sides may be full in a dense bar.
+                    if (pass === 1) warn("Chord dynamic on staff " + (Math.floor(d.el.track / 4) + 1)
+                                         + " at tick " + d.el.parent.tick + ": check clearance below symbols");
                 }
                 var el = d.el, b = el.bbox;
-                var left = el.pagePos.x + b.x - 0.3, right = el.pagePos.x + b.x + b.width + 0.3;
+                var x = el.pagePos.x + b.x, dx = Math.max(row ? -el.offset.x : 0, d.measure.pagePos.x + 0.6 - x);
+                var left = x + dx - 0.3, right = x + dx + b.width + 0.3;
                 var lowest = null;
                 (byKey[d.key] || []).forEach(function (t) {
                     var tb = t.bbox, tl = t.pagePos.x + tb.x;
@@ -1301,19 +1422,38 @@ MuseScore {
                     var bottom = t.pagePos.y + tb.y + tb.height;
                     if (lowest === null || bottom > lowest) lowest = bottom;
                 });
-                if (lowest === null) { if (pass === 0) alone++; return; }
+                if (lowest === null) { if (pass === 1) alone++; return; }
                 var clearance = mezzoDynamic(el) ? 0.87 : gap;
                 var delta = lowest + clearance - (el.pagePos.y + b.y);
-                var dx = Math.max(0, d.measure.pagePos.x + 0.6 - (el.pagePos.x + b.x));
-                if (dx > 0.01 || Math.abs(delta) > 0.01) el.offset = Qt.point(el.offset.x + dx, el.offset.y + delta);
-                if (pass === 0) placed++;
+                if (row) {
+                    row.peers.forEach(function (p) {
+                        var slot = p.slot;
+                        if (p === d || slot.l > right || slot.r < left || (!p.manual && p.order >= d.order)) return;
+                        if (slot.t < lowest + clearance + b.height + 0.2) lowest = Math.max(lowest, slot.b);
+                    });
+                    var y = lowest + clearance;
+                    delta = y - (el.pagePos.y + b.y);
+                    d.slot = {l: x + dx, r: x + dx + b.width, t: y, b: y + b.height, tick: el.parent.tick};
+                }
+                if (Math.abs(dx) > 0.01 || Math.abs(delta) > 0.01) el.offset = Qt.point(el.offset.x + dx, el.offset.y + delta);
+                if (pass === 1) placed++;
             });
             curScore.doLayout(frac(0), frac(-1));
         }
         report.dynamicsPlaced = placed;
         report.dynamicsWithoutInk = alone;
         report.dynamicsBesideChordNames = beside;
-
+        var saved = {}, kept = 0;
+        numberedDynamics.forEach(function (d) {
+            if (!d.chord || !d.el.visible) return;
+            if (d.manual) kept++;
+            saved[chordDynamicKey(d.el)] = d.manual ? "manual" : [d.el.offset.x, d.el.offset.y];
+        });
+        report.chordDynamicsPreserved = kept;
+        if (kept) warn("Preserved " + kept + " manually positioned or untracked Chord dynamics. Check the rendering. "
+                     + "For automatic layout of older editions, convert a copy of the original staff score.");
+        if (Object.keys(saved).length || curScore.metaTag("jianpuChordDynamics"))
+            curScore.setMetaTag("jianpuChordDynamics", JSON.stringify(saved));
     }
 
     // Undo our last trim before a new layout can split or join the segments.
@@ -1513,7 +1653,15 @@ MuseScore {
         numberedChords.forEach(function (c) {
             var index = systemAt(c.chord.parent.tick);
             add(index, c.staffIdx, c.staccato);
+            add(index, c.staffIdx, c.chord.tuplet);
             for (var i = 0; i < c.chord.articulations.length; i++) add(index, c.staffIdx, c.chord.articulations[i]);
+        });
+        var upperOctaves = {};
+        createdLines.forEach(function (c) {
+            if (c.kind !== "octave" || c.staffIdx !== 0) return;
+            var first = systemAt(c.startTick), segs = c.line.spannerSegments;
+            for (var j = 0; j < segs.length; j++)
+                (upperOctaves[first + j] = upperOctaves[first + j] || []).push(inkBox(segs[j]));
         });
         var lines = createdLines.map(function (c) { return c.line; }).concat(createdTies);
         for (var i = 0; i < curScore.spanners.length; i++) {
@@ -1527,6 +1675,27 @@ MuseScore {
         });
         var inserted = 0, cursor = curScore.newCursor();
         systems.forEach(function (system, index) {
+            // An octave line lifted above tuplets can meet the preceding
+            // system's Chord labels. Reserve only that local gap (J13b).
+            var prev = systems[index - 1], last = curScore.nstaves - 1;
+            if (prev && upperOctaves[index] && boxes[index - 1][last] &&
+                    system.firstMeasure.pagePos.y > prev.firstMeasure.pagePos.y) {
+                var need = 0;
+                upperOctaves[index].forEach(function (line) {
+                    boxes[index - 1][last].forEach(function (b) {
+                        if (b.r > line.l && b.l < line.r) need = Math.max(need, b.b + 0.4 - line.t);
+                    });
+                });
+                if (need >= 0.1) {
+                    var distance = system.firstMeasure.pagePos.y - prev.firstMeasure.pagePos.y
+                            - (prev.bbox(last).y - prev.bbox(0).y);
+                    var spacer = staffSpacer(system, 0, cursor);
+                    if (spacer) {
+                        spacer.space = Math.max(spacer.space, distance + need);
+                        inserted++;
+                    }
+                }
+            }
             for (var staff = 1; staff < curScore.nstaves; staff++) {
                 var upper = boxes[index][staff - 1], lower = boxes[index][staff];
                 if (!upper || !lower) continue;
@@ -1574,22 +1743,44 @@ MuseScore {
     // digits under them (accents, staccato x, high octave dots). Measure
     // the first segment's ink against everything under it on that staff
     // and raise the whole line where they would touch.
+    function measureNumberBox(bar, staff) {
+        var el = bar && typeof bar.measureNumber === "function" && bar.measureNumber(staff);
+        return el && el.visible && el.bbox.width > 0 ? inkBox(el) : null;
+    }
+
+    // Include explicit mid-system numbers as well as the default one at
+    // the start of a row. A fresh System is required after doLayout().
+    function systemNumbers(system, staff) {
+        var result = [];
+        if (system) {
+            var last = system.lastMeasure.tick.ticks;
+            for (var bar = system.firstMeasure; bar; bar = bar.nextMeasure) {
+                var box = measureNumberBox(bar, staff);
+                if (box) result.push({tick: bar.tick.ticks, box: box});
+                if (bar.tick.ticks >= last) break;
+            }
+        }
+        return result;
+    }
+
     function raiseOctaveLines() {
         var gap = 0.4, raised = 0, tops = {};
-        var systems = Array.prototype.filter.call(curScore.systems, function (s) { return !!s.firstMeasure; });
-        var starts = systems.map(function (s) { return s.firstMeasure.tick.ticks; });
         function add(staff, el, tick) {
             if (el && el.visible) (tops[staff] = tops[staff] || []).push({el: el, tick: tick});
         }
         numberedChords.forEach(function (c) {
             var tick = c.chord.parent.tick;
             add(c.staffIdx, c.staccato, tick);
+            add(c.staffIdx, c.chord.tuplet, tick);
             for (var i = 0; i < c.chord.articulations.length; i++) add(c.staffIdx, c.chord.articulations[i], tick);
         });
         inkTexts.forEach(function (c) {
             if (c.kind !== "chordName") add(Number(c.key.split(":")[0]), c.el, c.el.parent.tick);
         });
         for (var pass = 0; pass < 2; pass++) {
+            // Layout replaces System wrappers. Read fresh measures each pass.
+            var systems = musicSystems();
+            var starts = systems.map(function (s) { return s.firstMeasure.tick.ticks; });
             createdLines.forEach(function (c) {
                 if (c.kind !== "octave") return;
                 var first = starts.findIndex(function (tick) { return tick > c.startTick; });
@@ -1598,18 +1789,38 @@ MuseScore {
                 for (var i = 0; i < segs.length; i++) {
                     var lower = Math.max(c.startTick, starts[first + i]);
                     var upper = Math.min(c.endTick, starts[first + i + 1] || Infinity);
-                    var lb = inkBox(segs[i]), top = null;
+                    var lb = inkBox(segs[i]), top = null, firstRight = -Infinity;
                     (tops[c.staffIdx] || []).forEach(function (item) {
                         if (item.tick < lower || item.tick >= upper) return;
                         var b = inkBox(item.el);
                         if (item.tick !== lower && (b.r < lb.l || b.l > lb.r)) return;
+                        if (item.tick === lower && item.el.type === Element.STAFF_TEXT &&
+                                /^[0-7–]$/.test(plainText(item.el.text)))
+                            firstRight = Math.max(firstRight, (b.l + b.r) / 2);
                         if (top === null || b.t < top) top = b.t;
                     });
                     if (top === null) continue;
-                    var delta = top - gap - lb.b;
-                    if (delta >= -0.005) continue;
-                    segs[i].offset = Qt.point(segs[i].offset.x, segs[i].offset.y + delta);
-                    if (pass === 0) raised++;
+                    var delta = Math.min(0, top - gap - lb.b), dx = 0;
+                    // Trim only the lead-in of a continuation. Keep its end
+                    // fixed and cover at least the centre of the first note.
+                    // Leave the initial ⑧ at its anchor. Raising the whole
+                    // symbol to dodge a number can obscure the preceding row.
+                    if (i) {
+                        systemNumbers(systems[first + i], c.staffIdx).forEach(function (entry) {
+                            var number = entry.box;
+                            if (lb.t + delta >= number.b + 0.2 || lb.b + delta <= number.t - 0.2 ||
+                                    lb.l + dx >= number.r + 0.2 || lb.r <= number.l) return;
+                            if (entry.tick === lower && number.r + 0.2 <= firstRight && number.r + 1.2 < lb.r)
+                                dx = number.r + 0.2 - lb.l;
+                            else
+                                delta = Math.min(delta, number.t - 0.25 - lb.b);
+                        });
+                    }
+                    if (delta >= -0.005 && dx < 0.005) continue;
+                    if (dx) segs[i].userOff2 = Qt.point(segs[i].userOff2.x - dx, segs[i].userOff2.y);
+                    segs[i].offset = Qt.point(segs[i].offset.x + dx, segs[i].offset.y + delta);
+                    if (pass === 0 && delta < -0.005) raised++;
+                    if (dx) report.octaveStartsTrimmed = (report.octaveStartsTrimmed || 0) + 1;
                 }
             });
             curScore.doLayout(frac(0), frac(-1));
@@ -1638,32 +1849,89 @@ MuseScore {
     // J23a. Tuplet coordinates are local to the measure. Move the
     // complete bracket and its number, then let the slur pass clear it.
     function clearTuplets() {
-        var rows = {}, seen = {}, count = 0;
+        var rows = {}, seen = {}, tuplets = [], count = 0;
+        // A moved bracket can belong to this plugin or to the engraver.
+        // Only adjust a nonzero bracket again if all four offsets still
+        // match the last automatic placement (allow Studio save rounding).
+        var prior = {}, saved = {};
+        try { prior = JSON.parse(curScore.metaTag("jianpuTuplets") || "{}") || {}; } catch (e) {}
+        function endpoints(t) { return [t.p1.x, t.p1.y, t.p2.x, t.p2.y]; }
         inkTexts.forEach(function (c) {
-            if (c.kind === "accidental") (rows[c.key] = rows[c.key] || []).push(c.el);
+            if (c.kind === "digit" || c.kind === "rest" || c.kind === "accidental" ||
+                    c.kind === "octaveDot" || c.kind === "grace" ||
+                    c.kind === "graceAccidental" || c.kind === "graceOctaveDot")
+                (rows[c.key] = rows[c.key] || []).push(c.el);
+        });
+        numberedChords.forEach(function (c) {
+            if (!c.chord.tuplet) return;
+            var key = c.staffIdx + ":" + c.chord.parent.parent.tick.ticks;
+            var row = rows[key] = rows[key] || [];
+            if (c.staccato) row.push(c.staccato);
+            for (var i = 0; i < c.chord.articulations.length; i++)
+                if (c.chord.articulations[i].visible) row.push(c.chord.articulations[i]);
         });
         numberedChords.forEach(function (c) {
             var t = c.chord.tuplet;
             if (!t || !t.visible) return;
-            var bar = c.chord.parent.parent, box = inkBox(t), top = Infinity;
+            var row = c.staffIdx + ":" + c.chord.parent.parent.tick.ticks, box = inkBox(t);
             // MuseScore may return a different JS wrapper for each member.
-            var key = c.staffIdx + ":" + bar.tick.ticks + ":" + box.l + ":" + box.r;
-            if (seen[key]) return;
+            var key = row + ":" + box.l + ":" + box.r;
+            if (seen[key] || !rows[row]) return;
             seen[key] = true;
-            (rows[c.staffIdx + ":" + bar.tick.ticks] || []).forEach(function (el) {
-                var mark = inkBox(el);
-                if (mark.r > box.l - 1 && mark.l < box.r + 1) top = Math.min(top, mark.t);
-            });
-            // The default bracket can rebase by half a space when the
-            // numbered score reopens. Keep an already clear bracket.
-            var dy = box.b + 0.55 - top;
-            if (t.p1.y < 0 && t.p2.y < 0 && dy <= 0.5 + 0.01) return;
-            if (dy <= 0.01) return;
-            t.p1 = Qt.point(t.p1.x, t.p1.y - dy);
-            t.p2 = Qt.point(t.p2.x, t.p2.y - dy);
-            count++;
+            // On the first import from plain XML Studio may not have assigned
+            // EIDs yet. Use the first chord's track and tick until first save.
+            var at = c.chord.track + ":" + c.chord.parent.tick;
+            var id = t.eid && t.eid !== "//////////P_//////////P" ? t.eid : at;
+            var previous = prior[id] || prior[at], points = endpoints(t);
+            var automatic = Array.isArray(previous) && previous.length === 4 &&
+                    points.every(function (x, i) {
+                        return typeof previous[i] === "number" && Math.abs(x - previous[i]) < 0.0001;
+                    });
+            tuplets.push({el: t, marks: rows[row], staff: c.staffIdx, tick: c.chord.parent.tick,
+                          id: id, automatic: automatic,
+                          manual: !automatic && points.some(function (x) { return x !== 0; })});
         });
-        if (count) curScore.doLayout(frac(0), frac(-1));
+        // A custom bracket can rebase after its first adjustment. Recheck
+        // the actual new position before placing lines or adjacent staves.
+        for (var pass = 0; pass < 3; pass++) {
+            var moved = false;
+            tuplets.forEach(function (item) {
+                var t = item.el, box = inkBox(t), top = Infinity;
+                item.marks.forEach(function (el) {
+                    var mark = inkBox(el);
+                    // Native bracket bounds include blank space under the
+                    // middle numeral. Leave shallow, already clear digit
+                    // rows alone. Taller digits can meet the end hooks.
+                    if (el.type === Element.STAFF_TEXT && /^[0-7]$/.test(plainText(el.text))) {
+                        if (mark.r <= box.l || mark.l >= box.r) return;
+                        if (!item.moved && mark.t >= box.b - 0.1) return;
+                    }
+                    if (mark.r > box.l - 1 && mark.l < box.r + 1) top = Math.min(top, mark.t);
+                });
+                // A saved automatic bracket already went through the first
+                // layout. Keep the settled clearance on subsequent rebuilds.
+                var dy = box.b + (pass || item.automatic ? 0.25 : 0.55) - top;
+                if (dy <= 0.01) return;
+                if (item.manual || pass === 2) {
+                    if (box.b >= top - 0.04 && !item.warned) {
+                        warn("Check adjusted tuplet on staff " + (item.staff + 1) + " at tick " + item.tick);
+                        item.warned = true;
+                    }
+                    return;
+                }
+                t.p1 = Qt.point(t.p1.x, t.p1.y - dy);
+                t.p2 = Qt.point(t.p2.x, t.p2.y - dy);
+                if (!item.moved) count++;
+                item.moved = moved = true;
+            });
+            if (!moved) break;
+            curScore.doLayout(frac(0), frac(-1));
+        }
+        tuplets.forEach(function (item) {
+            if (item.moved || item.automatic) saved[item.id] = endpoints(item.el);
+        });
+        if (Object.keys(saved).length || curScore.metaTag("jianpuTuplets"))
+            curScore.setMetaTag("jianpuTuplets", JSON.stringify(saved));
         report.tupletsRaised = count;
     }
 
@@ -1687,7 +1955,14 @@ MuseScore {
                 if (ink.l < box.r + 0.25 && ink.r > box.l - 0.25 && ink.t < box.b + 0.25)
                     top = Math.min(top, ink.t - 0.25);
             });
-            if (top < box.b) el.offset = Qt.point(el.offset.x, el.offset.y + top - box.b);
+            var number = measureNumberBox(bar, item.staffIdx), dx = 0;
+            if (number && number.r > box.l && number.l < box.r &&
+                    number.t < top && number.b > top - (box.b - box.t)) {
+                var left = number.l - 0.25 - box.r;
+                if ((!prev || prev.pagePos.x >= bar.pagePos.x) && box.l + left > 0.5) dx = left;
+                else top = number.t - 0.25;
+            }
+            if (dx || top < box.b) el.offset = Qt.point(el.offset.x + dx, el.offset.y + top - box.b);
         });
         curScore.doLayout(frac(0), frac(-1));
     }
@@ -1726,8 +2001,7 @@ MuseScore {
         marks.forEach(function (m) { m.autoplace = true; m.offset = Qt.point(0, 0); });
         curScore.doLayout(frac(0), frac(-1));
         // A rehearsal letter on a system's first bar shares the corner with
-        // the bar number, which the plugin API cannot measure: start the
-        // letter after a three-digit number instead (J14).
+        // the bar number. Reserve room for a three-digit number (J14).
         var frame = curScore.firstMeasure.prev;
         function openingTempo(mark) {
             return printLayout && mark.type === Element.TEMPO_TEXT && mark.parent.tick === 0;
@@ -1918,7 +2192,7 @@ MuseScore {
         var parts = systems.map(function () { return {}; });
         var stacks = systems.map(function () { return {}; });
         var noteMarks = systems.map(function () { return {}; });
-        var numbered = {}, ties = [], curves = [];
+        var numbered = {}, ties = [], curves = [], continuations = [];
         function systemAt(tick) {
             var lo = 0, hi = ends.length;
             while (lo < hi) {
@@ -1949,6 +2223,14 @@ MuseScore {
                 var el = seg.annotations[j];
                 var staff = Math.floor(el.track / 4);
                 if (el.type === Element.DYNAMIC) add(parts[index], staff, el);
+                // Keep manually moved and below-staff fermatas. Only lift an
+                // automatic mark still at the score's own style position.
+                if (el.type === Element.FERMATA && numberedStaffSet[staff] && el.autoplace &&
+                        el.placement === Placement.ABOVE) {
+                    var pos = curScore.style.value("fermataPosAbove");
+                    if (pos && Math.abs(el.offset.x - pos.x) < 0.0001 && Math.abs(el.offset.y - pos.y) < 0.0001)
+                        add(above[index], staff, el);
+                }
                 if (el.type === Element.TEMPO_TEXT || el.type === Element.REHEARSAL_MARK
                         || el.type === Element.SYSTEM_TEXT || (el.type === Element.STAFF_TEXT && !isOverlay(el)))
                     add(above[index], staff, el);
@@ -2003,7 +2285,9 @@ MuseScore {
             } else if (line.type === Element.TEXTLINE || line.type === Element.HAIRPIN || line.type === Element.TRILL) {
                 var topLine = line.type === Element.TRILL
                         || (line.type === Element.TEXTLINE && plainText(line.beginText).indexOf("⑧") >= 0);
-                eachSegment(line, function (segment, index, staff) {
+                eachSegment(line, function (segment, index, staff, j) {
+                    if (j && topLine && line.type === Element.TEXTLINE && createdLines.length)
+                        continuations.push(segment);
                     add(topLine ? above[index] : parts[index], staff, segment);
                 });
             }
@@ -2024,7 +2308,10 @@ MuseScore {
                     if (!(box.r > box.l)) return;
                     (glyphs[systemIndex][staff] || []).forEach(function (el) {
                         var ink = inkBox(el);
-                        if (ink.r <= box.l || ink.l >= box.r || !(ink.b > ink.t)) return;
+                        // The hook's visible stroke extends beyond its
+                        // centreline at the end of a short tie.
+                        var edge = el.type === Element.TUPLET ? 0.08 : 0;
+                        if (ink.r <= box.l - edge || ink.l >= box.r + edge || !(ink.b > ink.t)) return;
                         if (ink.t < top) top = ink.t;
                     });
                     if (!isFinite(top)) return;
@@ -2057,12 +2344,15 @@ MuseScore {
             });
         });
         var lifted = 0, staffLabels = [];
+        var currentRows = musicSystems();
         above.forEach(function (row, index) {
             Object.keys(row).forEach(function (staff) {
                 var area = (occupied[index][staff] || []).concat(noteMarks[index][staff] || []);
                 // A plain staff text (rit., dolce) also clears the digits'
                 // raised accidentals and octave dots it would sit on (J14).
-                var labels = row[staff].some(function (el) { return el.type === Element.STAFF_TEXT && !isOverlay(el); });
+                var labels = row[staff].some(function (el) {
+                    return (el.type === Element.STAFF_TEXT && !isOverlay(el)) || el.type === Element.FERMATA;
+                });
                 var glyphBoxes = labels ? (glyphs[index][staff] || []).map(inkBox) : [];
                 if (!area.length && !glyphBoxes.length) return;
                 var marks = row[staff].filter(function (o) {
@@ -2081,6 +2371,9 @@ MuseScore {
                     return priority(a) - priority(b);
                 });
                 var boxes = area.map(inkBox);
+                // Clearing a tie can lift an already clear octave continuation
+                // into a number. Recheck that obstacle during the final lift.
+                var numbers = null;
                 row[staff].forEach(function (el) {
                     var box = inkBox(el), top = box.b;
                     var label = el.type === Element.STAFF_TEXT && !isOverlay(el);
@@ -2094,9 +2387,26 @@ MuseScore {
                         staffLabels.push({el: el, marks: marks});
                     }
                     var against = label ? boxes.concat(glyphBoxes, marks.map(inkBox)) : boxes;
+                    if (el.type === Element.FERMATA && numbered[staff]) {
+                        // An octave line can be perfectly clear of the notes
+                        // yet occupy the space directly above a lifted pause.
+                        // Include the lines that did not need to move, too.
+                        var octaves = row[staff].filter(function (o) {
+                            return o.type === Element.TEXTLINE_SEGMENT;
+                        });
+                        against = boxes.concat(glyphBoxes, octaves.map(inkBox));
+                    }
+                    if (continuations.indexOf(el) >= 0) {
+                        if (!numbers) numbers = systemNumbers(currentRows[index], Number(staff))
+                                .map(function (entry) { return entry.box; });
+                        against = against.concat(numbers);
+                    }
                     // Settle: a lifted label may meet the next mark above.
                     for (var settle = 0; settle < 4; settle++) {
-                        var before = top, probe = {l: box.l, r: box.r, t: box.t + top - box.b, b: top};
+                        // The vertical hook has a 0.08 sp stroke. Its centre
+                        // can just miss a slur while its edge clips the arc.
+                        var edge = el.type === Element.TEXTLINE_SEGMENT ? 0.04 : 0;
+                        var before = top, probe = {l: box.l - edge, r: box.r + edge, t: box.t + top - box.b, b: top};
                         against.forEach(function (other) {
                             if (crosses(probe, other, gap)) top = Math.min(top, other.t - gap);
                         });
@@ -2529,7 +2839,11 @@ MuseScore {
         return addText(cursor, {text: "x", size: 8, family: "Avenir Next", x: 0.6, y: -3, baseline: true});
     }
 
-    function placeMarkings(staffIdx, role) {
+    function placeMarkings(staffIdx, role, rebuild) {
+        var saved = {};
+        if (role === "chord" && rebuild) {
+            try { saved = JSON.parse(curScore.metaTag("jianpuChordDynamics") || "{}") || {}; } catch (e) {}
+        }
         var first = staffIdx * 4, last = first + 3, cursor = curScore.newCursor();
         for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
             var ann = seg.annotations;
@@ -2541,13 +2855,15 @@ MuseScore {
                     // native symbol keeps the data and is the rebuild source.
                     a.visible = false;
                 } else if (a.type === Element.DYNAMIC) {
-                    a.placement = Placement.BELOW;
-                    a.autoplace = false;
-                    a.offset = Qt.point(0, role === "chord" ? 4.6 : 3.0);
-                    var prevBar = seg.parent.prevMeasure;
+                    if (!a.visible) continue;
+                    var manual = role === "chord" && rebuild && manualChordDynamic(a, saved);
+                    if (!manual) {
+                        a.placement = Placement.BELOW;
+                        a.autoplace = false;
+                        a.offset = Qt.point(0, role === "chord" ? 4.6 : 3.0);
+                    }
                     numberedDynamics.push({el: a, key: staffIdx + ":" + seg.parent.tick.ticks, chord: role === "chord",
-                                           prevKey: prevBar ? staffIdx + ":" + prevBar.tick.ticks : null,
-                                           measure: seg.parent});
+                                           manual: manual, measure: seg.parent});
                 }
                 // Tempo and rehearsal marks: raiseSystemMarks().
             }
@@ -2583,7 +2899,28 @@ MuseScore {
         }
     }
 
-    function hideNative(staffIdx, measure) {
+    // Studio uses staff lines to derive diatonic neighbours in playback.
+    // A transparent anchor on line zero must not move an ornament's pitch.
+    function trillRanges(staffIdx) {
+        var ranges = [], spans = curScore.spanners;
+        for (var i = 0; i < spans.length; i++) {
+            var line = spans[i];
+            if (line.type !== Element.TRILL || Math.floor(line.track / 4) !== staffIdx) continue;
+            var start = line.spannerTick.ticks;
+            ranges.push({track: line.track, start: start, end: start + line.spannerTicks.ticks});
+        }
+        return ranges;
+    }
+
+    function usesNativeLines(chord, tick, trills) {
+        for (var a = 0; a < chord.articulations.length; a++)
+            if (chord.articulations[a].type === Element.ORNAMENT) return true;
+        for (var i = 0; i < trills.length; i++)
+            if (trills[i].track === chord.track && tick >= trills[i].start && tick < trills[i].end) return true;
+        return false;
+    }
+
+    function hideNative(staffIdx, measure, trills) {
         var track = staffIdx * 4;
         for (var seg = measure.firstSegment; seg; seg = seg.nextInMeasure) {
             // Mid-score time-signature changes are real elements, not
@@ -2617,11 +2954,16 @@ MuseScore {
                     el.noStem = true;
                     el.beamMode = Beam.NONE;
                     el.small = true;
+                    var nativeLines = usesNativeLines(el, seg.tick, trills);
                     for (var i = 0; i < el.notes.length; i++) {
                         var n = el.notes[i];
+                        if (nativeLines && n.fixed && n.fixedLine === 0 && !report.fixedOrnamentWarning) {
+                            report.fixedOrnamentWarning = true;
+                            warn("An ornament or trill uses an existing fixed line 0. Check playback against the original staff score and reconvert from it if needed.");
+                        }
                         // Existing fixed lines can encode the diatonic
                         // intervals MuseScore uses to play trills.
-                        if (!n.fixed) {
+                        if (!n.fixed && !nativeLines) {
                             n.fixed = true;
                             n.fixedLine = 0;
                         }
@@ -2737,7 +3079,7 @@ MuseScore {
         anchorVoiceFor[staffIdx] = freeAnchorVoice(staffIdx);
         configureStaff(staffIdx, info.removed > 0);
         var cursor = curScore.newCursor();
-        var lastSig = "", run = null;
+        var lastSig = "", run = null, trills = trillRanges(staffIdx);
         var closeRun = function () {
             if (run && addLine(cursor, staffIdx, run.start, run.end - run.start, -2.75, "octave")) info.octaveLines++;
             run = null;
@@ -2773,7 +3115,7 @@ MuseScore {
                     accidental = item.kind === "accidental" || item.kind === "graceAccidental" ? made : null;
                     if (fl) { fl.el = made; fl.x = item.x; floatingTexts.push(fl); info.floated = (info.floated || 0) + 1; }
                     else if (spacedKinds[item.kind]) createdTexts.push({text: made, seg: cursor.segment, staffIdx: staffIdx, lane: item.kind === "chordName" ? 1 : 0});
-                    if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick, kind: item.kind});
+                    if (item.kind !== "timesig") inkTexts.push({el: made, key: staffIdx + ":" + data.tick, kind: item.kind, tick: at});
                     else timeSigTexts.push({el: made, staffIdx: staffIdx});
                     info.items++;
                 } else {
@@ -2796,11 +3138,11 @@ MuseScore {
                     closeRun();
                 }
             });
-            hideNative(staffIdx, m);
+            hideNative(staffIdx, m, trills);
             info.measures++;
         }
         closeRun();
-        placeMarkings(staffIdx, role);
+        placeMarkings(staffIdx, role, info.removed > 0);
         hideOttavas(staffIdx);
         report.staves.push(info);
     }

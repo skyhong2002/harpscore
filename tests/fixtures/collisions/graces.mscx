@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original MIT fixture. Two narrow grace digits beside a flat must
+     stay in reading order when the octave-dot pass centres stacked notes. -->
+<museScore version="4.70">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff id="1"><StaffType group="pitched"><name>stdNormal</name></StaffType></Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 1</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel><program value="22"/></Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <voice>
+          <TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>
+          <Chord><durationType>quarter</durationType><Note><pitch>76</pitch><tpc>18</tpc></Note></Chord>
+          <Chord><durationType>16th</durationType><grace16/><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>16th</durationType><grace16/><Note><pitch>72</pitch><tpc>14</tpc></Note></Chord>
+          <Chord><durationType>quarter</durationType><Note><pitch>73</pitch><tpc>9</tpc></Note></Chord>
+          <Rest><durationType>half</durationType></Rest>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>

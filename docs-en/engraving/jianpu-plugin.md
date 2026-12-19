@@ -43,6 +43,8 @@ python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
 python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 ```
 
+After saving, [inspect the rendered Jianpu pages](jianpu-collisions.md) and open the crops by page, part, measure and mark. Use `--rebuild` to save a new numbered score and compare native events and MIDI.
+
 `convert` installs the plugin and runs `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`. It hides native rest dots unavailable to the plugin API, emits a report and runs `verify`. It stages the result in a temporary file and asks MuseScore to open it with `--score-meta`. The command replaces the destination only if the plugin succeeds, MuseScore can open the file and verification passes. On failure the temporary file remains for inspection and the previous edition remains in place. The open check catches structural damage such as a line anchored at a rounded tuplet position, even if playback data matches.
 
 `verify` compares parts using actual timing, including offsets and tuplet ratios. It checks pitch, spelling, duration, muting, techniques, grace notes, tie endpoints, dynamics, tempo, ottavas, hairpins, keys, meters and repeats. Overlay text, underlines, anchor rests, visibility, color and position are display properties outside this comparison. MuseScore reads dynamic velocity 0 as the default for its mark, and `verify` uses the same interpretation. The plugin changes display while preserving playback data.
@@ -132,7 +134,7 @@ These results apply to the named versions and scores. Check actual renders in ne
 
 - The MuseScore 4.7 plugin API cannot access a native rest’s augmentation dot. In the normal window, stray dots can appear next to dotted rests. Use `convert` or hide those dots manually (J22).
 - If voice 3 or 4 differs rhythmically from voice 2, the plugin converts only voices 1 and 2 and warns. Triplets use native brackets and numerals.
-- In dense passages, chord dynamics may collide on both sides of a symbol. Manually inspect them under J10. Symbols may also collide when harmony changes on every tuplet division. The GUI plugin cannot hide Jianpu-only brackets. Use `convert` or hide them manually.
+- When both sides of a symbol are occupied, chord dynamics move below the original onset. Check warnings, adjacent parts and manual positions under J10. Symbols may also collide when harmony changes on every tuplet division. The GUI plugin cannot hide Jianpu-only brackets. Use `convert` or hide them manually.
 - Ensemble does not add the double bass 8-below clef or the upper octave timbre layer. Set them separately under A08a and A08b.
 - MuseScore 4.7 logs `Segment::add() unknown TextLine` when creating a TextLine. The lines still save and reopen. MuseScore 5 changes offset computation. Rebuild after upgrading.
 - Tested in local MuseScore Studio 4.7.7 on the 20 works above, the repository duet and quartet examples and synthetic cases for 6/8, 2/4 triplets, 8va, dotted sixteenths, stacked chords and the low bass register. Verify representative passages of new works under [Layout tryout](../guide/tryout.md).
