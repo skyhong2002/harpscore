@@ -1,4 +1,5 @@
 """Orchestrate a private, fresh MuseScore render for harpscore_jianpu inspect."""
+from collections import Counter
 from hashlib import sha256
 from html import escape
 import json
@@ -8,7 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
-from harpscore_jianpu import ROOT, convert, default_plugin_root, find_mscore
+from harpscore_jianpu import ROOT, convert, default_plugin_root, find_mscore, verify
+from jianpu_clearance import Planner, rejection
 from jianpu_collisions import analyze, page_files
 from jianpu_regression import compare
 
@@ -80,7 +82,7 @@ def locate_warnings(warnings, measures):
     return result
 
 
-def write_index(output, summary, report, pages):
+def write_index(output, summary, report, pages, initial_issues=None):
     """Make the local evidence browsable without a server or external assets."""
     def text(value):
         return escape(str(value if value is not None else "—"))
@@ -109,6 +111,19 @@ img{display:block;width:100%;height:auto}strong{display:block}
                     ' · <a href="regression/regression.json">音樂資料 / Regression</a>')
         f.write('</nav><p>請核對每頁，零項也可能漏報。'
                 '<span lang="en">Inspect every page even when no overlap was detected.</span></p>')
+        if summary.get("clearance"):
+            fixes = summary["clearance"]
+            f.write(f'<p><a href="clearance.json">避碰 / Clearance</a> · '
+                    f'{fixes["before"]} → {summary["issues"]} 對 / pairs</p>')
+            if fixes["cleared"]:
+                f.write('<details><summary>初排局部圖 · Initial crops</summary><ul>')
+                for job in fixes["jobs"]:
+                    for n in job["targets"]:
+                        issue = initial_issues[n-1]
+                        f.write(f'<li><a href="initial/report/{text(issue["crop"])}">'
+                                f'#{n} · p. {issue["page"]} · m. {issue["measure"]} · '
+                                f'{text(" / ".join(issue["marks"]))}</a></li>')
+                f.write('</ul></details>')
         if summary["warnings"]:
             f.write('<h2>人工確認 · Review</h2><ul>')
             for warning in summary["warnings"]:
@@ -146,6 +161,45 @@ img{display:block;width:100%;height:auto}strong{display:block}
         f.write('</main></html>')
 
 
+def try_clearance(source, output, mscore, plugin, layout, conversion, report, jobs):
+    """An unverified trial cannot replace the first conversion."""
+    trial = output / "trial"
+    trial.mkdir(mode=0o700)
+    target = trial / "numbered.mscz"
+    result = convert(source, target, mscore, isolated_dir=plugin, clearance=jobs)
+    write_json(trial / "conversion.json", result)
+    if result.get("errors") or result["verify"] or not result["staves"]:
+        raise ValueError("clearance trial failed, first conversion kept. See trial/conversion.json")
+    changed = render(mscore, plugin, target, trial / "svg", trial / "after.mid")
+    if (trial / "after.mid").read_bytes() != (output / "before.mid").read_bytes() or verify(source, target):
+        raise ValueError("clearance trial changed playback, first conversion kept. Do not deliver")
+    candidate = analyze(target, trial / "svg", trial / "report")
+    reason = rejection(report, candidate, layout, changed, jobs)
+    if result.get("clearanceApplied") != len(jobs):
+        reason = "ambiguous or protected placement"
+    if Counter(result["warnings"]) - Counter(conversion["warnings"]):
+        reason = "new conversion warning"
+    if reason:
+        shutil.rmtree(trial)
+        return layout, conversion, report, reason
+
+    # Keep the exact first edition for local visual comparison. Publish the
+    # summary last, so an interrupted inspection never looks complete.
+    initial = output / "initial"
+    initial.mkdir(mode=0o700)
+    result["output"] = str(output / "numbered.mscz")
+    for name in ("numbered.mscz", "svg", "after.mid", "report", "conversion.json"):
+        if name == "conversion.json":
+            write_json(initial / name, dict(conversion, output=str(initial / "numbered.mscz")))
+            (output / name).unlink()
+            write_json(output / name, result)
+        else:
+            (output / name).rename(initial / name)
+            (trial / name).rename(output / name)
+    shutil.rmtree(trial)
+    return changed, result, candidate, None
+
+
 def inspect_score(source, output, rebuild=False, mscore=None, plugin_root=None):
     source, output = Path(source).resolve(), Path(output).absolute()
     if not source.is_file() or source.suffix not in {".mscz", ".mscx"}:
@@ -164,7 +218,7 @@ def inspect_score(source, output, rebuild=False, mscore=None, plugin_root=None):
         plugin = Path(temp)
         shutil.copyfile(Path(__file__).with_name("JianpuGeometry.qml"), plugin / "JianpuGeometry.qml")
         if rebuild:
-            render(mscore, plugin, source, output / "before-svg", output / "before.mid")
+            original = render(mscore, plugin, source, output / "before-svg", output / "before.mid")
             score = output / "numbered.mscz"
             conversion = convert(source, score, mscore, isolated_dir=plugin)
             write_json(output / "conversion.json", conversion)
@@ -172,13 +226,27 @@ def inspect_score(source, output, rebuild=False, mscore=None, plugin_root=None):
                 raise ValueError("conversion failed or no harmonica staves. See conversion.json")
             version = conversion["version"]
         layout = render(mscore, plugin, score, output / "svg", output / "after.mid" if rebuild else None)
+        planner = Planner(source, score, conversion, original, layout) if rebuild else None
+        report = analyze(score, output / "svg", output / "report", planner.suggest if planner else None)
+        initial_issues = report["issues"]
+        clearance = None
+        if rebuild:
+            jobs = list(planner.jobs.values())
+            count = len(report["issues"])
+            reason = None
+            if (output / "before.mid").read_bytes() != (output / "after.mid").read_bytes():
+                reason = "initial MIDI mismatch, corrections skipped"
+            elif jobs:
+                layout, conversion, report, reason = try_clearance(
+                    source, output, mscore, plugin, layout, conversion, report, jobs)
+            clearance = dict(before=count, cleared=count - len(report["issues"]), jobs=jobs, rejected=reason)
+            write_json(output / "clearance.json", clearance)
     if initial != digest(source):
         raise ValueError("input changed during inspection")
     if rebuild:
         regression = compare(source, score, output / "before.mid", output / "after.mid",
                              output / "regression", output / "before-svg", output / "svg")
         music = regression["ok"]
-    report = analyze(score, output / "svg", output / "report")
     summary = {
         "schema": 1, "harpscore": (ROOT / "VERSION").read_text().strip(),
         "plugin": version, "renderer": report["coverage"][0]["renderer"],
@@ -189,6 +257,11 @@ def inspect_score(source, output, rebuild=False, mscore=None, plugin_root=None):
                                           if rebuild else []),
         "musicUnchanged": music, "report": "report/report.json",
     }
-    write_index(output, summary, report, page_files(output / "svg", report["pages"]))
+    if clearance:
+        summary["clearance"] = clearance
+        summary["warnings"].extend(planner.skipped)
+        if clearance["rejected"]:
+            summary["warnings"].append("First layout kept · " + clearance["rejected"])
+    write_index(output, summary, report, page_files(output / "svg", report["pages"]), initial_issues)
     write_json(output / "summary.json", summary)
     return summary

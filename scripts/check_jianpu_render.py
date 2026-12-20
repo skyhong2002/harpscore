@@ -92,6 +92,38 @@ def main():
 
     if not (sorted(geometry(original.parent)) == sorted(geometry(first)) == sorted(geometry(second))):
         raise ValueError("geometry drift between rebuilds")
+
+    # A meter touches the octave glyph on the first beat. A plain inspection
+    # must still report the contact on the saved first conversion.
+    cleared = check(fixtures / "clearance.mscx", "clearance")
+    plan = json.loads((cleared / "clearance.json").read_text(encoding="utf-8"))
+    if plan["cleared"] != 1 or plan["jobs"][0]["kind"] != "meter":
+        raise ValueError("expected one verified meter correction")
+    initial = check(cleared / "initial/numbered.mscz", "clearance-initial", False)
+    issue = json.loads((initial / "report/report.json").read_text(encoding="utf-8"))["issues"][0]
+    if (issue["page"], issue["staff"], issue["measure"], issue["kind"]) != (1, 1, 1, "StaffText/TextLineSegment"):
+        raise ValueError("wrong location for the initial meter contact")
+    previous = cleared
+    for number in (1, 2):
+        previous = check(previous / "numbered.mscz", f"clearance-{number}")
+        if sorted(geometry(cleared)) != sorted(geometry(previous)):
+            raise ValueError("meter drift after rebuilding")
+
+    # A whole-measure rest is centred by Studio. Rebalancing the margins
+    # cannot clear its zero. Reject the entire trial, even the meter fix.
+    partial = ET.parse(fixtures / "clearance.mscx")
+    for voice in partial.findall("Score/Staff/Measure/voice")[1:]:
+        voice.remove(voice.find("Chord"))
+        voice.append(ET.fromstring("<Rest><durationType>measure</durationType><duration>1/1</duration></Rest>"))
+    rests_input = args.output / "centred.mscx"
+    partial.write(rests_input, encoding="utf-8", xml_declaration=True)
+    kept = args.output / "centred"
+    result = inspect_score(rests_input, kept, True, args.mscore, args.plugin_root)
+    if (not result["musicUnchanged"] or result["issues"] != 5 or result["clearance"]["cleared"]
+            or result["clearance"]["rejected"] != "target intersection remains"
+            or (kept / "initial").exists() or (kept / "trial").exists()):
+        raise ValueError("partial clearance should retain the complete first conversion")
+
     def change_notes(score):
         # Add two octaves and a sharp to every member of the second triplet.
         for chord in score.findall("Score/Staff/Measure/voice/Chord")[3:6]:

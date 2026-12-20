@@ -25,7 +25,7 @@ python3 tools/harpscore_jianpu.py inspect numbered.mscz audit
 python3 tools/harpscore_jianpu.py inspect staff.mscz audit-new --rebuild
 ```
 
-第一行檢查已儲存的 HarpScore 簡譜。第二行另存新簡譜，並比對原生事件與 MIDI。開啟輸出目錄的 `index.html`，依頁碼、聲部、小節與記號查看局部圖。檢查範圍與重跑方式見[簡譜碰撞與前後對照](docs/engraving/jianpu-collisions.md)和 [English guide](docs-en/engraving/jianpu-collisions.md)。報告含樂譜內容，請留在本機。
+第一行檢查已儲存的 HarpScore 簡譜。第二行另存新簡譜，針對拍號、譜表文字和右側小節線的碰撞試排，重開後核對全頁、原生事件與 MIDI。這一步需要完整工具，單獨執行外掛只做初排。開啟輸出目錄的 `index.html`，依頁碼、聲部、小節與記號查看局部圖。檢查範圍與重跑方式見[簡譜碰撞與前後對照](docs/engraving/jianpu-collisions.md)和 [English guide](docs-en/engraving/jianpu-collisions.md)。報告含樂譜內容，請留在本機。
 
 ## Give this to your agent
 

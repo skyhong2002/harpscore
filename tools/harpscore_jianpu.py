@@ -437,7 +437,7 @@ def layout_source(src, folder, options):
     return target
 
 
-def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None):
+def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None, clearance=None):
     src, dst = Path(src).resolve(), Path(dst).resolve()
     if src == dst:
         raise SystemExit("write to a new file; keep the staff edition as the source")
@@ -455,7 +455,12 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_di
     with tempfile.TemporaryDirectory() as folder:
         source = layout_source(src, folder, layout) if layout else src
         if isolated_dir:
-            uri = f"musescore://extensions/v1/{plugin_dir.name}/harpscorejianpu.qml"
+            name = "harpscorejianpu.qml"
+            if clearance:
+                name = "jianpuclearance.qml"
+                shutil.copyfile(Path(__file__).with_name("JianpuClearance.qml"), plugin_dir / "JianpuClearance.qml")
+                (plugin_dir / "clearance.json").write_text(json.dumps(clearance), encoding="utf-8")
+            uri = f"musescore://extensions/v1/{plugin_dir.name}/{name}"
             code, output = run_plugin(mscore, source, tmp, uri=uri)
             if code:
                 raise ValueError(f"MuseScore conversion failed (exit {code}): {output[-500:]}")
@@ -511,7 +516,7 @@ def main(argv=None):
     p.add_argument("output", type=Path, help="new local directory for private render evidence")
     p.add_argument("--mscore")
     p.add_argument("--plugin-root", type=Path, help="plugin directory scanned by MuseScore")
-    p.add_argument("--rebuild", action="store_true", help="convert to a new MSCZ and compare native events and MIDI")
+    p.add_argument("--rebuild", action="store_true", help="convert to a new MSCZ, try rendered clearance and compare native events and MIDI")
     args = ap.parse_args(argv)
 
     if args.cmd == "inspect":

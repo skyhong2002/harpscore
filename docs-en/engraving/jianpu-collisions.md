@@ -25,6 +25,16 @@ python3 tools/harpscore_jianpu.py inspect audit-new/numbered.mscz audit-repeat -
 
 Inputs may be MSCZ or MSCX. Specify the executable with `--mscore` if necessary. Use `--plugin-root` for the plugins directory that MuseScore scans in Preferences. It defaults to the same directory lookup as the [conversion tool](jianpu-plugin.md). Each inspection creates its own temporary subdirectory there and removes it on exit, leaving the installed plugin intact.
 
+## When the inspector tries a second layout
+
+Only `inspect --rebuild` uses rendered ink from the reopened score for a second pass. The standalone plugin and `convert` produce the first layout. Inspection without `--rebuild` is read-only. Keep the original and rerun from the same input for a reproducible comparison.
+
+- If the meter touches an octave line marked ⑧ on its staff or a measure number, look for nearby free space. Only lift `rit.` or `pizz.` further if the first pass already raised the default text and it touches the octave line, meter or small x. Skip manual offsets and duplicate labels in the same measure and staff.
+- When every staff uses Jianpu and space remains at the left, shift all parts together to clear the right barline. Skip existing spacing without a matching automatic adjustment record.
+- Try once. Every target must clear. Reopening must show no new intersections or warnings, no loss of mark coverage and the same system and page breaks as the first layout. Otherwise the complete first layout stays in place for review. Stop delivery on a music or MIDI mismatch or an incomplete conversion or render.
+
+`clearance.json` records the initial count, net reduction, rejection reason and each adjustment by measure, tick and offset in staff spaces. The one-based `targets` refer to the initial `issues` array in `report.json`. If the trial passes, find the first layout and crops in `initial/` and the final score in `numbered.mscz` at the output root. If there is no suitable adjustment or the trial is rejected, use the report at the output root.
+
 ## Locate a finding
 
 Open `index.html` in the output directory in a browser. This offline summary groups locations, marks and detail views for manual review. After a rebuild it also shows the native event and MIDI comparison.
