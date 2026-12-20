@@ -21,6 +21,7 @@ anchor rests and hidden properties are ignored.
 Standard library only (Python 3.9+). Tested with MuseScore Studio 4.7.
 """
 import argparse
+from collections import Counter
 import json
 import os
 import platform
@@ -184,7 +185,21 @@ def hide_numbered_brackets(root):
     return count
 
 
-def finish_numbered(root):
+def finish_numbered(root, bind_margins=False):
+    if bind_margins:
+        tag = root.find("./Score/metaTag[@name='jianpuClearanceMargins']")
+        if tag is not None and tag.text:
+            # Newly imported measures can share a placeholder ID until save.
+            # Use the same real-measure ordering as Studio's geometry export.
+            records = json.loads(tag.text)
+            ids = [m.findtext("eid") for m in played_measures(root.find("./Score/Staff"))]
+            counts = Counter(ids)
+            bound = {eid: records[str(i)] for i, eid in enumerate(ids, 1)
+                     if str(i) in records and eid and counts[eid] == 1}
+            if len(bound) != len(records):
+                raise ValueError("cannot identify the saved measure for a clearance adjustment")
+            tag.text = json.dumps(bound, separators=(",", ":"))
+
     return {"restDotsHidden": hide_rest_dots(root), "bracketsHidden": hide_numbered_brackets(root)}
 
 
@@ -470,7 +485,11 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_di
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
     report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
-    report.update(rewrite_mscz(tmp, finish_numbered, src) if tmp.suffix == ".mscz" else {"restDotsHidden": 0, "bracketsHidden": 0})
+    if tmp.suffix == ".mscz":
+        bind = any(job["kind"] == "margin" for job in clearance or [])
+        report.update(rewrite_mscz(tmp, lambda root: finish_numbered(root, bind), src))
+    else:
+        report.update(restDotsHidden=0, bracketsHidden=0)
     # The output must open in MuseScore: playback data can match while a
     # bar is structurally broken (MuseScore then refuses the file).
     load_error = load_check(mscore, tmp)

@@ -5,11 +5,13 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from harpscore_jianpu import find_mscore, read_mscx, rewrite_mscz, verify  # noqa: E402
+from harpscore_jianpu import (convert, default_plugin_root, find_mscore, read_mscx,  # noqa: E402
+                              rewrite_mscz, verify)
 from jianpu_inspect import inspect_score, run  # noqa: E402
 
 
@@ -103,11 +105,43 @@ def main():
     issue = json.loads((initial / "report/report.json").read_text(encoding="utf-8"))["issues"][0]
     if (issue["page"], issue["staff"], issue["measure"], issue["kind"]) != (1, 1, 1, "StaffText/TextLineSegment"):
         raise ValueError("wrong location for the initial meter contact")
+    # The underlying quintet conversion can recenter continuation dashes
+    # on the first rebuild. Within each render pair only the meter may move,
+    # and the two successive rebuilds must agree on every mark.
     previous = cleared
-    for number in (1, 2):
-        previous = check(previous / "numbered.mscz", f"clearance-{number}")
-        if sorted(geometry(cleared)) != sorted(geometry(previous)):
+    for number in range(3):
+        if number:
+            previous = check(previous / "numbered.mscz", f"clearance-{number}")
+        before = sorted(geometry(previous / "initial"))
+        after = sorted(geometry(previous))
+        changed = [m[4] for m, n in zip(before, after) if m != n]
+        if len(before) != len(after) or changed != ["4/4"]:
+            raise ValueError("expected only the meter to move during clearance")
+        if [m for m in after if m[4] == "4/4"] != [m for m in geometry(cleared) if m[4] == "4/4"]:
             raise ValueError("meter drift after rebuilding")
+        if number == 2 and after != sorted(geometry(args.output / "clearance-1")):
+            raise ValueError("geometry drift between successive quintet rebuilds")
+
+    marked = ET.parse(fixtures / "clearance.mscx")
+    voice = marked.find("Score/Staff/Measure/voice")
+    label = ET.fromstring("<StaffText><text>rit.</text></StaffText>")
+    voice.insert(1, label)
+    marked_path = args.output / "marked.mscx"
+    marked.write(marked_path, encoding="utf-8", xml_declaration=True)
+    lifted = check(marked_path, "marked")
+    fixes = json.loads((lifted / "clearance.json").read_text(encoding="utf-8"))
+    if fixes["cleared"] != 3 or {job["kind"] for job in fixes["jobs"]} != {"meter", "label"}:
+        raise ValueError("expected the automatic text and meter to clear all three contacts")
+    ET.SubElement(label, "autoplace").text = "0"
+    ET.SubElement(label, "offset", x="1.25", y="-5.5")
+    manual_path = args.output / "manual.mscx"
+    marked.write(manual_path, encoding="utf-8", xml_declaration=True)
+    manual = check(manual_path, "manual")
+    for stage in (manual, check(manual / "numbered.mscz", "manual-repeat")):
+        labels = read_mscx(stage / "numbered.mscz").findall(".//StaffText")
+        text, = [el for el in labels if el.findtext("text") == "rit."]
+        if tuple(float(text.find("offset").get(axis)) for axis in "xy") != (1.25, -5.5):
+            raise ValueError("manual text position changed")
 
     # A whole-measure rest is centred by Studio. Rebalancing the margins
     # cannot clear its zero. Reject the entire trial, even the meter fix.
@@ -123,6 +157,38 @@ def main():
             or result["clearance"]["rejected"] != "target intersection remains"
             or (kept / "initial").exists() or (kept / "trial").exists()):
         raise ValueError("partial clearance should retain the complete first conversion")
+
+    # Exercise the plugin's margin operation independently of detection. A
+    # new measure prepended to each staff must not inherit the old record.
+    def prepend(root):
+        for staff in root.findall("Score/Staff"):
+            bar = ET.fromstring(
+                "<Measure><voice><TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>"
+                "<Chord><durationType>whole</durationType><Note><pitch>60</pitch>"
+                "<tpc>14</tpc></Note></Chord></voice></Measure>")
+            staff.insert(list(staff).index(staff.find("Measure")), bar)
+        return {}
+
+    def spaces(folder):
+        bars = json.loads((folder / "layout.json").read_text(encoding="utf-8"))["measures"]
+        return [(b["openingSpace"], b["closingSpace"]) for b in bars]
+
+    before, after = [], []
+    for index, dx in enumerate((0.48, 0.80)):
+        score = args.output / f"margin-{index}.mscz"
+        plan = [dict(kind="margin", measure=1, barTick=0, dx=dx)]
+        with tempfile.TemporaryDirectory(dir=args.plugin_root or default_plugin_root(), prefix="hsaudit") as tmp:
+            result = convert(fixtures / "clearance.mscx", score, args.mscore,
+                             isolated_dir=Path(tmp), clearance=plan)
+        if result.get("clearanceApplied") != 1 or result["errors"] or result["verify"]:
+            raise ValueError("failed to prepare a saved automatic margin")
+        rewrite_mscz(score, prepend)
+        checked = check(score, f"inserted-{index}")
+        before.append(spaces(checked / "before-svg"))
+        after.append(spaces(checked / "svg"))
+    if (len(before[0]) != 2 or before[0][1] == before[1][1] or
+            len(after[0]) != 2 or after[0] != after[1]):
+        raise ValueError("automatic margins did not converge after insertion")
 
     def change_notes(score):
         # Add two octaves and a sharp to every member of the second triplet.

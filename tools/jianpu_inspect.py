@@ -9,8 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
-from harpscore_jianpu import ROOT, convert, default_plugin_root, find_mscore, verify
-from jianpu_clearance import Planner, rejection
+from harpscore_jianpu import ROOT, convert, default_plugin_root, find_mscore
+from jianpu_clearance import PlacementCheck, Planner, rejection
 from jianpu_collisions import analyze, page_files
 from jianpu_regression import compare
 
@@ -71,6 +71,7 @@ def locate_warnings(warnings, measures):
     result = []
     for warning in warnings:
         if warning.startswith(("Chord dynamic on staff ", "Check adjusted tuplet on staff ",
+                               "Check positioned text on staff ",
                                "Check octave continuation against measure number at tick ")):
             match = re.search(r" at tick (\d+)\b", warning)
             if match:
@@ -171,10 +172,13 @@ def try_clearance(source, output, mscore, plugin, layout, conversion, report, jo
     if result.get("errors") or result["verify"] or not result["staves"]:
         raise ValueError("clearance trial failed, first conversion kept. See trial/conversion.json")
     changed = render(mscore, plugin, target, trial / "svg", trial / "after.mid")
-    if (trial / "after.mid").read_bytes() != (output / "before.mid").read_bytes() or verify(source, target):
+    if (trial / "after.mid").read_bytes() != (output / "before.mid").read_bytes():
         raise ValueError("clearance trial changed playback, first conversion kept. Do not deliver")
-    candidate = analyze(target, trial / "svg", trial / "report")
+    placements = PlacementCheck(jobs)
+    candidate = analyze(target, trial / "svg", trial / "report", check_page=placements.check_page)
     reason = rejection(report, candidate, layout, changed, jobs)
+    if placements.pending:
+        reason = "moved text not clear in reopened render"
     if result.get("clearanceApplied") != len(jobs):
         reason = "ambiguous or protected placement"
     if Counter(result["warnings"]) - Counter(conversion["warnings"]):

@@ -1,5 +1,5 @@
 """Propose small corrections from rendered ink. Studio applies them to a fresh copy."""
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import math
 import re
@@ -28,13 +28,20 @@ def automatic_label(source, numbered, label):
             and placed.find("offset") is not None)
 
 
-def vacant_offset(label, shapes, meter, width):
-    # All paths of the same label move together. Include native symbols,
-    # including ones not classified by the pair detector, as obstacles.
+def label_box(label, shapes):
     ink = [s.box for s in shapes if s.mark is label]
-    l, t, r, b = [fn(box[k] for box in ink) for k, fn in enumerate((min, min, max, max))]
-    obstacles = [s.box for s in shapes if s.mark is not label
+    if ink:
+        return tuple(fn(box[k] for box in ink) for k, fn in enumerate((min, min, max, max)))
+    return None
+
+
+def vacant_offset(label, shapes, meter, width):
+    # Include native symbols, even those outside the pair detector.
+    l, t, r, b = label_box(label, shapes)
+    obstacles = [s for s in shapes if s.mark is not label
                  and intersect(s.box, (l-4, t-4, r+4, b+4))]
+    foreign = [s.box for s in obstacles if s.mark and
+               (s.mark["staff"], s.mark["system"]) != (label["staff"], label["system"])]
     for step in range(1, 61):
         distance = step / 20
         offsets = [(0, -distance)]
@@ -42,9 +49,32 @@ def vacant_offset(label, shapes, meter, width):
             offsets.extend([(-distance, 0), (distance, 0)])
         for dx, dy in offsets:
             box = l+dx-0.17, t+dy-0.17, r+dx+0.17, b+dy+0.17
-            if min(box[:2]) > 1 and box[2] < width - 1 and not any(intersect(box, o) for o in obstacles):
+            swept = min(l, box[0]), box[1], max(r, box[2]), b
+            if any(intersect(swept, obstacle) for obstacle in foreign):
+                continue
+            if min(box[:2]) > 1 and box[2] < width - 1 and not any(intersect(box, o.box) for o in obstacles):
                 return dx, dy
     return None
+
+
+class PlacementCheck:
+    """Inspect the actual reopened location, including native-on-native contacts."""
+    def __init__(self, jobs):
+        self.pending = [job for job in jobs if job["kind"] != "margin"]
+
+    def check_page(self, page, shapes, marks):
+        for job in list(self.pending):
+            if job["page"] != page:
+                continue
+            matches = [m for m in marks if m["kind"] == "StaffText"
+                       and m["overlay"] == (job["kind"] == "meter")
+                       and all(m[k] == job[k] for k in ("staff", "measure", "tick", "text"))]
+            if len(matches) != 1:
+                continue
+            label = matches[0]
+            box = label_box(label, shapes)
+            if box and not any(s.mark is not label and intersect(box, s.box) for s in shapes):
+                self.pending.remove(job)
 
 
 def spacing_record(root, name):
@@ -70,8 +100,7 @@ class Planner:
         self.skipped = []
         self.width = layout["pageWidth"]
         self.original = {m["tick"]: m for m in original["measures"]}
-        self.openings = spacing_record(root, "jianpuClearanceOpenings")
-        self.closings = spacing_record(root, "jianpuBarlineSpacing")
+        self.margins = spacing_record(root, "jianpuClearanceMargins")
         self.index = 0
 
     def record(self, key, job):
@@ -91,9 +120,10 @@ class Planner:
         if not original or original["measure"] != bar["measure"]:
             return
         if any(part[index].find(".//leadingSpace") is not None for part in self.source):
-            key = str(bar["tick"])
-            if not (recorded_space(original.get("openingSpace"), self.openings.get(key)) and
-                    recorded_space(original.get("closingSpace"), self.closings.get(key))):
+            prior = self.margins.get(original["measureId"])
+            if not (isinstance(prior, dict) and
+                    recorded_space(original.get("openingSpace"), prior.get("start")) and
+                    recorded_space(original.get("closingSpace"), prior.get("end"))):
                 return
         glyphs = [m["box"] for m in marks if m["measure"] == bar["measure"]
                   and m["overlay"] and m["kind"] == "StaffText" and "/" not in m["text"]]
@@ -187,6 +217,24 @@ def rejection(old, new, before, after, jobs):
         return "new ink intersection"
     if any(pair_key(old["issues"][n-1]) in trial for job in jobs for n in job["targets"]):
         return "target intersection remains"
+    # A repeated label can have several contacts at the same tick. Compare
+    # the worst with the worst, keeping every occurrence and confidence level.
+    def severities(issues):
+        groups = defaultdict(list)
+        for issue in issues:
+            groups[pair_key(issue)].append(issue["overlapSp2"])
+        return {key: sorted(values, reverse=True) for key, values in groups.items()}
+
+    original = severities(old["issues"])
+    for key, values in severities(new["issues"]).items():
+        if any(v > limit + 0.001 for v, limit in zip(values, original[key])):
+            return "larger ink intersection"
+
+    def high(issues):
+        return Counter(pair_key(i) for i in issues if i["confidence"] == "high")
+
+    if high(new["issues"]) - high(old["issues"]):
+        return "higher confidence intersection"
     if not base - trial:
         return "no verified improvement"
     return None

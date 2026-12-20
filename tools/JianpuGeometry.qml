@@ -52,7 +52,7 @@ MuseScore {
                 page = starts[m.tick.ticks];
                 data.systems.push({page: page, measure: number});
             }
-            var bar = {page: page, system: data.systems.length, measure: number, tick: m.tick.ticks,
+            var bar = {measureId: String(m.eid), page: page, system: data.systems.length, measure: number, tick: m.tick.ticks,
                        left: m.pagePos.x, right: m.pagePos.x + m.bbox.width};
             data.measures.push(bar);
             for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {

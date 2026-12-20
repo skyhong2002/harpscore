@@ -594,17 +594,27 @@ MuseScore {
         // hideNative resets the opening column. Remove only the matching
         // automatic compensation at the other end before measuring again.
         var margins = {}, marginTag = "jianpuBarlineSpacing";
-        if (!spacingOnly && curScore.metaTag("jianpuClearanceOpenings"))
-            curScore.setMetaTag("jianpuClearanceOpenings", "");
         if (!spacingOnly && curScore.metaTag(marginTag)) {
             try { margins = JSON.parse(curScore.metaTag(marginTag)) || {}; } catch (e) {}
             curScore.setMetaTag(marginTag, "");
         }
+        // The inspector's extra margins follow the measure across insertions.
+        // Remove their tick-only compatibility entries before looking them up.
+        var byId = {}, clearanceTag = "jianpuClearanceMargins";
+        if (!spacingOnly && curScore.metaTag(clearanceTag)) {
+            try { byId = JSON.parse(curScore.metaTag(clearanceTag)) || {}; } catch (e) {}
+            curScore.setMetaTag(clearanceTag, "");
+            Object.keys(byId).forEach(function (id) {
+                var record = byId[id];
+                if (record && margins[record.tick] === record.end) delete margins[record.tick];
+            });
+        }
         for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
             var old = saved[bar.tick.ticks];
             if (old && Math.abs(bar.userStretch - old[1]) < 0.00005) bar.userStretch = old[0];
-            var amount = margins[bar.tick.ticks];
-            if (amount === undefined) continue;
+            var record = byId[String(bar.eid)];
+            var amount = record ? record.end : margins[bar.tick.ticks];
+            if (typeof amount !== "number" || !isFinite(amount)) continue;
             for (var seg = bar.firstSegment; seg; seg = seg.nextInMeasure) {
                 if (seg.segmentType === Segment.EndBarLine && Math.abs(seg.leadingSpace - amount) < 0.00005)
                     seg.leadingSpace = 0;
@@ -2385,7 +2395,17 @@ MuseScore {
                         var base = curScore.style.value("staffTextPosAbove");
                         if (!base || !el.autoplace || el.placement !== Placement.ABOVE ||
                                 Math.abs(el.offset.x - base.x) > 0.0001 ||
-                                Math.abs(el.offset.y - base.y) > 0.0001) return;
+                                Math.abs(el.offset.y - base.y) > 0.0001) {
+                            var nearby = boxes.concat(glyphBoxes, marks.map(inkBox));
+                            row[staff].forEach(function (item) {
+                                if (item.type === Element.TEXTLINE_SEGMENT || item.type === Element.FERMATA)
+                                    nearby.push(inkBox(item));
+                            });
+                            if (nearby.some(function (other) { return crosses(box, other, gap); }))
+                                warn("Check positioned text on staff " + (Number(staff) + 1) +
+                                     " at tick " + el.parent.tick + ": " + plainText(el.text));
+                            return;
+                        }
                     }
                     // The tempo text often extends well past the rehearsal
                     // frame. A label can overlap just one of the two.
@@ -3659,7 +3679,7 @@ MuseScore {
 
     function applyRenderedClearance() {
         var jobs = JSON.parse(clearanceSource.read());
-        var margins = JSON.parse(curScore.metaTag("jianpuBarlineSpacing") || "{}"), openings = {};
+        var margins = JSON.parse(curScore.metaTag("jianpuBarlineSpacing") || "{}"), byMeasure = {};
         var count = 0;
         jobs.forEach(function (job) {
             var bar = curScore.firstMeasure;
@@ -3686,7 +3706,7 @@ MuseScore {
                 start.leadingSpace -= job.dx;
                 end.leadingSpace += job.dx;
                 margins[job.barTick] = end.leadingSpace;
-                openings[job.barTick] = start.leadingSpace;
+                byMeasure[job.measure] = {tick: job.barTick, start: start.leadingSpace, end: end.leadingSpace};
             } else {
                 if (targets.length !== 1) return;
                 var target = targets[0];
@@ -3695,7 +3715,10 @@ MuseScore {
             count++;
         });
         curScore.setMetaTag("jianpuBarlineSpacing", JSON.stringify(margins));
-        curScore.setMetaTag("jianpuClearanceOpenings", JSON.stringify(openings));
+        // Studio assigns IDs to new measures only while saving. The
+        // inspector binds these records to the saved IDs before reopening.
+        if (Object.keys(byMeasure).length)
+            curScore.setMetaTag("jianpuClearanceMargins", JSON.stringify(byMeasure));
         report.clearanceApplied = count;
         curScore.doLayout(frac(0), frac(-1));
     }

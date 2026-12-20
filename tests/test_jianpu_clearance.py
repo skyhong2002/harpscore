@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from harpscore_jianpu import finish_numbered  # noqa: E402
 import jianpu_clearance as c  # noqa: E402
 import jianpu_inspect as audit  # noqa: E402
 
@@ -24,13 +25,13 @@ def shape(kind, text="", overlay=True, box=(10, 10, 11, 11), **extra):
 def item(measure=1):
     return dict(page=1, staff=1, system=1, measure=measure, ticks=[0, None], staves=[1, None],
                 marks=["StaffText 4/4", "MeasureNumber"], estimated=False, confidence="high",
-                kind="MeasureNumber/StaffText", pointSp=[11, 10])
+                kind="MeasureNumber/StaffText", pointSp=[11, 10], overlapSp2=0.01)
 
 
 class Selection(unittest.TestCase):
     def setUp(self):
         fixture = ROOT / "tests/fixtures/collisions/clearance.mscx"
-        self.bar = dict(page=1, measure=1, system=1, tick=0, left=3, right=11)
+        self.bar = dict(measureId="m", page=1, measure=1, system=1, tick=0, left=3, right=11)
         self.plan = c.Planner(fixture, fixture, {"staves": [1, 2, 3, 4, 5]},
                               {"measures": [self.bar]}, {"pageWidth": 80})
         self.meter = shape("StaffText", "4/4")
@@ -60,6 +61,33 @@ class Selection(unittest.TestCase):
         self.assertIsNone(c.vacant_offset(self.meter.mark, [self.meter], False, 11))
         mark = shape("StaffText", box=(5, 1, 6, 2))
         self.assertIsNone(c.vacant_offset(mark.mark, [mark], False, 80))
+
+    def test_cannot_jump_over_another_staff(self):
+        obstacle = shape("StaffText", staff=2, box=(10, 8.6, 11, 9.1))
+        blocker = shape("StaffText", box=(10, 9.5, 11, 10.5))
+        self.assertIsNone(c.vacant_offset(self.meter.mark, [self.meter, obstacle, blocker], False, 80))
+
+    def test_bind_new_measure_only_after_save(self):
+        score = ET.fromstring('<museScore><Score><metaTag name="jianpuClearanceMargins">'
+                              '{"2":{"tick":1920}}</metaTag><Staff><Measure><eid>A</eid></Measure>'
+                              '<Measure><eid>B</eid></Measure></Staff></Score></museScore>')
+        invalid = copy.deepcopy(score)
+        invalid.find("Score/Staff/Measure/eid").text = "B"
+        with self.assertRaisesRegex(ValueError, "cannot identify"):
+            finish_numbered(invalid, True)
+        finish_numbered(score, True)
+        self.assertEqual(score.findtext("Score/metaTag"), '{"B":{"tick":1920}}')
+
+    def test_reopened_label_checked_against_all_ink(self):
+        label = shape("StaffText", "rit.", False)
+        job = dict(kind="label", page=1, staff=1, measure=1, tick=0, text="rit.")
+        check = c.PlacementCheck([job])
+        tempo = shape("Tempo", overlay=False)
+        tempo.mark = None
+        check.check_page(1, [label, tempo], [label.mark])
+        self.assertEqual(check.pending, [job])
+        check.check_page(1, [label], [label.mark])
+        self.assertFalse(check.pending)
 
     def test_only_unique_default_label_lifted_on_first_pass(self):
         def label(tags=""):
@@ -94,14 +122,14 @@ class Selection(unittest.TestCase):
         self.bar["left"] = 3
         ET.SubElement(self.plan.source[0][0], "leadingSpace").text = "0.7"
         self.bar.update(openingSpace=0.2, closingSpace=0.7)
-        self.plan.closings = {"0": 0.7}
-        self.plan.openings = {"1": 0.2}
+        self.plan.margins = {"other": dict(start=0.2, end=0.7, tick=0)}
         suggest()
+        self.plan.margins["m"] = dict(tick=1920, end=0.7)
         for value in (0.3, "0.2", True, float("nan"), float("inf")):
-            self.plan.openings["0"] = value
+            self.plan.margins["m"]["start"] = value
             suggest()
         self.assertFalse(self.plan.jobs)
-        self.plan.openings["0"] = 0.200001
+        self.plan.margins["m"]["start"] = 0.200001
         suggest()
         job, = self.plan.jobs.values()
         self.assertEqual(job["dx"], 0.48)
@@ -115,7 +143,7 @@ class Acceptance(unittest.TestCase):
                         coverage=[dict(paths={"StaffText": 2}, overlayTextPaths=2, unmatchedTextPaths=0)])
         self.new = copy.deepcopy(self.old)
         self.new["issues"].pop(0)
-        self.jobs = [{"targets": [1]}]
+        self.jobs = [{"kind": "margin", "targets": [1]}]
 
     def reject(self, layout=None):
         return c.rejection(self.old, self.new, self.layout, layout or self.layout, self.jobs)
@@ -127,6 +155,16 @@ class Acceptance(unittest.TestCase):
         self.assertIsNone(self.reject())
         issue["ticks"][1] = 480
         self.assertIn("new ink", self.reject())
+
+    def test_unrelated_contact_must_not_worsen(self):
+        self.old["issues"][1].update(overlapSp2=0.001, confidence="review")
+        other = self.new["issues"][0]
+        other.update(overlapSp2=0.9, confidence="review")
+        self.assertIn("larger", self.reject())
+        other.update(overlapSp2=0.0011, confidence="high")
+        self.assertIn("higher confidence", self.reject())
+        other.update(confidence="review")
+        self.assertIsNone(self.reject())
 
     def test_partial_fix_and_extra_occurrence_are_rejected(self):
         self.jobs[0]["targets"].append(2)
@@ -159,7 +197,7 @@ class Acceptance(unittest.TestCase):
                                            {"warnings": []}, self.old, self.jobs)
 
             result = dict(staves=[1], verify=[], warnings=[], clearanceApplied=1)
-            with patch.object(audit, "convert", return_value=result), patch.object(audit, "verify", return_value=[]), \
+            with patch.object(audit, "convert", return_value=result), \
                     patch.object(audit, "render", side_effect=render), patch.object(audit, "analyze", return_value=self.old):
                 self.assertTrue(retry()[-1])
                 self.assertFalse((output / "trial").exists())
