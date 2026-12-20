@@ -40,8 +40,16 @@ def vacant_offset(label, shapes, meter, width):
     l, t, r, b = label_box(label, shapes)
     obstacles = [s for s in shapes if s.mark is not label
                  and intersect(s.box, (l-4, t-4, r+4, b+4))]
-    foreign = [s.box for s in obstacles if s.mark and
-               (s.mark["staff"], s.mark["system"]) != (label["staff"], label["system"])]
+    # Never jump over unlocated ink or another staff. A meter can
+    # already straddle its opening barline or a native measure number.
+    foreign = []
+    for s in obstacles:
+        if s.mark:
+            if (s.mark["staff"], s.mark["system"]) == (label["staff"], label["system"]):
+                continue
+        elif meter and s.kind in {"BarLine", "MeasureNumber"} and intersect((l, t, r, b), s.box):
+            continue
+        foreign.append(s.box)
     for step in range(1, 61):
         distance = step / 20
         offsets = [(0, -distance)]
@@ -49,7 +57,7 @@ def vacant_offset(label, shapes, meter, width):
             offsets.extend([(-distance, 0), (distance, 0)])
         for dx, dy in offsets:
             box = l+dx-0.17, t+dy-0.17, r+dx+0.17, b+dy+0.17
-            swept = min(l, box[0]), box[1], max(r, box[2]), b
+            swept = min(l, l+dx), t+dy, max(r, r+dx), b
             if any(intersect(swept, obstacle) for obstacle in foreign):
                 continue
             if min(box[:2]) > 1 and box[2] < width - 1 and not any(intersect(box, o.box) for o in obstacles):

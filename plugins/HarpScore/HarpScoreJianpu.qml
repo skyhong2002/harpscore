@@ -606,7 +606,10 @@ MuseScore {
             curScore.setMetaTag(clearanceTag, "");
             Object.keys(byId).forEach(function (id) {
                 var record = byId[id];
+                // An older plugin can rewrite only the tick-based table.
+                // In that case its newer record supersedes the stale ID.
                 if (record && margins[record.tick] === record.end) delete margins[record.tick];
+                else delete byId[id];
             });
         }
         for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
@@ -2401,7 +2404,9 @@ MuseScore {
                                 if (item.type === Element.TEXTLINE_SEGMENT || item.type === Element.FERMATA)
                                     nearby.push(inkBox(item));
                             });
-                            if (nearby.some(function (other) { return crosses(box, other, gap); }))
+                            // The inspector reserves 0.17 sp. A smaller warning
+                            // threshold leaves room for rounding after save.
+                            if (nearby.some(function (other) { return crosses(box, other, 0.1); }))
                                 warn("Check positioned text on staff " + (Number(staff) + 1) +
                                      " at tick " + el.parent.tick + ": " + plainText(el.text));
                             return;

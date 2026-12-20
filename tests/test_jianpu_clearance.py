@@ -67,6 +67,16 @@ class Selection(unittest.TestCase):
         blocker = shape("StaffText", box=(10, 9.5, 11, 10.5))
         self.assertIsNone(c.vacant_offset(self.meter.mark, [self.meter, obstacle, blocker], False, 80))
 
+    def test_unknown_ink_blocks_travel_except_the_original_barline_or_number(self):
+        note = shape("NoteHead", overlay=False, box=(10, 8.6, 11, 9.1))
+        note.mark = None
+        blocker = shape("StaffText", box=(10, 9.5, 11, 10.5))
+        self.assertIsNone(c.vacant_offset(self.meter.mark, [self.meter, note, blocker], False, 80))
+        for kind in ("MeasureNumber", "BarLine"):
+            native = shape(kind, overlay=False)
+            native.mark = None
+            self.assertIsNotNone(c.vacant_offset(self.meter.mark, [self.meter, native], True, 80))
+
     def test_bind_new_measure_only_after_save(self):
         score = ET.fromstring('<museScore><Score><metaTag name="jianpuClearanceMargins">'
                               '{"2":{"tick":1920}}</metaTag><Staff><Measure><eid>A</eid></Measure>'
