@@ -401,7 +401,7 @@ def crop_svg(shapes, scale, point, pair, target):
         ET.ElementTree(root).write(out, encoding="utf-8", xml_declaration=True)
 
 
-def inspect_page(raw, page, marks, layout, output):
+def inspect_page(raw, page, marks, layout, output, suggest=None, check_page=None):
     svg = ET.fromstring(raw)
     if svg.tag != SVG + "svg" or svg.find(SVG + "g") is not None or svg.find(SVG + "text") is not None:
         raise ValueError("Expected a flat, outlined SVG exported by MuseScore Studio")
@@ -425,6 +425,8 @@ def inspect_page(raw, page, marks, layout, output):
             shapes.append(shape)
     checked = [s for s in shapes if s.kind in CHECK]
     attach_marks(checked, marks)
+    if check_page:
+        check_page(page, shapes, marks)
     numbered = {m["staff"] for m in marks if m["overlay"] and m["kind"] == "StaffText"}
     glyphs = [s for s in checked if s.kind == "StaffText" and s.overlay]
     if (numbered or glyphs) and not any(s.mark for s in glyphs):
@@ -433,6 +435,8 @@ def inspect_page(raw, page, marks, layout, output):
     measures = {m["measure"]: m for m in layout.get("measures", []) if m["page"] == page}
     distinct = list(visible_shapes(checked))
     for a, b, issue in findings(distinct, numbered, marks, measures):
+        if suggest is not None:
+            suggest(a, b, issue, shapes, marks, measures)
         path = f"crops/p{page:03d}-{len(issues)+1:04d}.svg"
         crop_svg(shapes, scale, issue["pointSp"], (a, b), output / path)
         issues.append(dict(issue, page=page, crop=path))
@@ -465,7 +469,7 @@ def page_files(folder, count):
     return [result[i] for i in sorted(result)]
 
 
-def analyze(score, svg_dir, output):
+def analyze(score, svg_dir, output, suggest=None, check_page=None):
     """Check one complete, hash-bound export and write a new report and crops."""
     score, folder, output = map(Path, (score, svg_dir, output))
     raw = (folder / "layout.json").read_bytes()
@@ -494,7 +498,7 @@ def analyze(score, svg_dir, output):
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != layout["svgSha256"][path.name]:
             raise ValueError(f"Page {page}: SVG hash does not match layout.json")
-        issues, coverage = inspect_page(data, page, marks[page], layout, output)
+        issues, coverage = inspect_page(data, page, marks[page], layout, output, suggest, check_page)
         report["issues"].extend(issues)
         report["coverage"].append(coverage)
         if not coverage["overlayTextPaths"]:

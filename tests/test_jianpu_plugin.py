@@ -587,6 +587,28 @@ class LayoutRequests(unittest.TestCase):
 
 class PluginFiles(unittest.TestCase):
     @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_automatic_margin_insert_downgrade_and_manual_change(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helper = re.search(r"    function restoreMeasureWidths\(\).*?\n    }", text, re.S).group()
+        subprocess.run([NODE, "-e", helper + """
+            const assert = require("node:assert/strict"), Segment = {EndBarLine: 1}, spacingOnly = false;
+            let curScore;
+            function restored(tick, eid, current, saved) {
+                const end = {segmentType: 1, leadingSpace: current};
+                const tags = {jianpuBarlineSpacing: JSON.stringify({0: saved}),
+                    jianpuClearanceMargins: JSON.stringify({original: {tick:0, start:-0.01, end:0.76}})};
+                curScore = {firstMeasure: {tick: {ticks:tick}, eid, firstSegment:end},
+                    metaTag: key => tags[key], setMetaTag: (key, value) => tags[key] = value};
+                restoreMeasureWidths();
+                return end.leadingSpace;
+            }
+            assert.equal(restored(1920, 'original', 0.76, 0.76), 0);
+            assert.equal(restored(0, 'inserted', 0.76, 0.76), 0.76);
+            assert.equal(restored(0, 'original', 0.148, 0.148), 0);
+            assert.equal(restored(0, 'original', 0.42, 0.148), 0.42);
+        """], check=True)
+
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
     def test_cross_system_octave_trims_only_lead_in_and_refreshes_layout(self):
         text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
         helpers = [re.search(r"    function " + name + r"\(.*?\n    }", text, re.S).group()

@@ -44,7 +44,7 @@ python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
 python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 ```
 
-保存後，依[簡譜碰撞與前後對照](jianpu-collisions.md)重新渲染，從頁碼、聲部、小節和記號查看局部圖。加上 `--rebuild` 可另存新簡譜、比對原生事件和 MIDI。
+保存後，依[簡譜碰撞與前後對照](jianpu-collisions.md)重新渲染，從頁碼、聲部、小節和記號查看局部圖。加上 `--rebuild` 可另存新簡譜、比對原生事件和 MIDI。只有完整工具的 `inspect --rebuild` 會依渲染結果再試排拍號、指定文字與小節線，驗證通過才採用。
 
 `convert` 會安裝插件、呼叫 `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`，補上插件 API 做不到的原生休止附點隱藏，輸出插件報告並執行 `verify`。先寫入暫存檔，再讓 MuseScore 實際開一次（`--score-meta`）。插件無錯誤、檔案能開啟且 `verify` 通過，才取代目標檔；失敗時保留暫存檔供檢查，舊的簡譜版不會被刪除。開檔檢查是必要的：結構損壞的小節（例如線條錨在連音裡四捨五入後的位置）播放資料可能完全一樣，MuseScore 卻會拒絕開啟。
 

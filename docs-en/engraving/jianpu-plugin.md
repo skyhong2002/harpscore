@@ -43,7 +43,7 @@ python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
 python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
 ```
 
-After saving, [inspect the rendered Jianpu pages](jianpu-collisions.md) and open the crops by page, part, measure and mark. Use `--rebuild` to save a new numbered score and compare native events and MIDI.
+After saving, [inspect the rendered Jianpu pages](jianpu-collisions.md) and open the crops by page, part, measure and mark. Use `--rebuild` to save a new numbered score and compare native events and MIDI. Only `inspect --rebuild` in the full toolkit tries and verifies a second layout for meters, selected staff text and barlines.
 
 `convert` installs the plugin and runs `mscore IN -o OUT --extension musescore://extensions/v1/harpscore/harpscorejianpu.qml`. It hides native rest dots unavailable to the plugin API, emits a report and runs `verify`. It stages the result in a temporary file and asks MuseScore to open it with `--score-meta`. The command replaces the destination only if the plugin succeeds, MuseScore can open the file and verification passes. On failure the temporary file remains for inspection and the previous edition remains in place. The open check catches structural damage such as a line anchored at a rounded tuplet position, even if playback data matches.
 

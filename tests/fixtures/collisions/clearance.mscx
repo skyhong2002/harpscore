@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MIT synthetic case. The opening octave symbol and meter compete at quintet spacing. -->
+<museScore version="4.70">
+  <Score>
+    <Division>480</Division>
+    <Part id="1">
+      <Staff id="1">
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+        </StaffType>
+      </Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 1</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel>
+          <program value="22" />
+        </Channel>
+      </Instrument>
+    </Part>
+    <Part id="2">
+      <Staff id="2">
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+        </StaffType>
+      </Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 2</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel>
+          <program value="22" />
+        </Channel>
+      </Instrument>
+    </Part>
+    <Part id="3">
+      <Staff id="3">
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+        </StaffType>
+      </Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 3</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel>
+          <program value="22" />
+        </Channel>
+      </Instrument>
+    </Part>
+    <Part id="4">
+      <Staff id="4">
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+        </StaffType>
+      </Staff>
+      <trackName>Chromatic Harmonica</trackName>
+      <Instrument id="harmonica-c16c">
+        <longName>C H. 4</longName>
+        <trackName>Chromatic Harmonica</trackName>
+        <instrumentId>wind.reed.harmonica</instrumentId>
+        <Channel>
+          <program value="22" />
+        </Channel>
+      </Instrument>
+    </Part>
+    <Part id="5">
+      <Staff id="5">
+        <StaffType group="pitched">
+          <name>stdNormal</name>
+        </StaffType>
+      </Staff>
+      <trackName>Chord Harmonica</trackName>
+      <Instrument id="concertina">
+        <longName>Chord</longName>
+        <trackName>Chord Harmonica</trackName>
+        <instrumentId>keyboard.concertina</instrumentId>
+        <Channel>
+          <program value="21" />
+        </Channel>
+      </Instrument>
+    </Part>
+    <Staff id="1">
+      <Measure>
+        <voice>
+          <TimeSig>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+          </TimeSig>
+          <Chord>
+            <durationType>whole</durationType>
+            <Note>
+              <pitch>69</pitch>
+              <tpc>17</tpc>
+            </Note>
+            <Note>
+              <pitch>81</pitch>
+              <tpc>17</tpc>
+            </Note>
+          </Chord>
+        </voice>
+      </Measure>
+    </Staff>
+    <Staff id="2">
+      <Measure>
+        <voice>
+          <TimeSig>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+          </TimeSig>
+          <Chord><durationType>whole</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+    <Staff id="3">
+      <Measure>
+        <voice>
+          <TimeSig>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+          </TimeSig>
+          <Chord><durationType>whole</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+    <Staff id="4">
+      <Measure>
+        <voice>
+          <TimeSig>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+          </TimeSig>
+          <Chord><durationType>whole</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+    <Staff id="5">
+      <Measure>
+        <voice>
+          <TimeSig>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+          </TimeSig>
+          <Chord><durationType>whole</durationType><Note><pitch>60</pitch><tpc>14</tpc></Note></Chord>
+        </voice>
+      </Measure>
+    </Staff>
+  </Score>
+</museScore>

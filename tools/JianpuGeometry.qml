@@ -31,14 +31,14 @@ MuseScore {
             }
         }
 
-        function record(el, kind, staff, bar, tick, span) {
+        function record(el, kind, staff, bar, tick, span, octave) {
             if (!el.visible || staff < 0 || !curScore.staves[staff].show) return;
             var b = el.bbox, pos = el.pagePos, x = pos.x + b.x, y = pos.y + b.y;
             if (!(b.width > 0 && b.height > 0)) return;
             var label = kind === "StaffText" || kind === "Dynamic";
             data.marks.push({page: bar.page, system: bar.system, staff: staff + 1,
                              part: parts[staff] || ("Staff " + (staff + 1)),
-                             measure: bar.measure, tick: tick, kind: kind, isSpan: span,
+                             measure: bar.measure, tick: tick, kind: kind, isSpan: span, octave: !!octave,
                              text: label ? String(el.text || "").replace(/<[^>]*>/g, "") : "",
                              font: label ? String(el.fontFace || "") : "", size: label ? el.fontSize : 0,
                              overlay: String(el.color) === "#000001",
@@ -52,10 +52,13 @@ MuseScore {
                 page = starts[m.tick.ticks];
                 data.systems.push({page: page, measure: number});
             }
-            var bar = {page: page, system: data.systems.length, measure: number, tick: m.tick.ticks,
+            var bar = {measureId: String(m.eid), page: page, system: data.systems.length, measure: number, tick: m.tick.ticks,
                        left: m.pagePos.x, right: m.pagePos.x + m.bbox.width};
             data.measures.push(bar);
             for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+                if (seg.segmentType === Segment.ChordRest && bar.openingSpace === undefined)
+                    bar.openingSpace = seg.leadingSpace;
+                if (seg.segmentType === Segment.EndBarLine) bar.closingSpace = seg.leadingSpace;
                 var ann = seg.annotations;
                 for (j = 0; j < ann.length; j++) {
                     var el = ann[j], kind;
@@ -95,7 +98,8 @@ MuseScore {
                 var row = data.systems[start.system - 1 + k];
                 if (!row) break;
                 var at = k === 0 ? start : data.measures[row.measure - 1];
-                record(segments[k], kind, Math.floor(line.track / 4), at, tick, true);
+                record(segments[k], kind, Math.floor(line.track / 4), at, tick, true,
+                       kind === "TextLineSegment" && String(line.beginText).indexOf("⑧") >= 0);
             }
         }
         ties.forEach(function (tie) { span(tie, "TieSegment"); });

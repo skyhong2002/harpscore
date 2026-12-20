@@ -13,7 +13,7 @@ import "jianpu-core.js" as Core
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
     title: "HarpScore Jianpu: Convert / Rebuild"
-    version: "0.3.3"
+    version: "0.3.4"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
     categoryCode: "composing-arranging-tools"
     requiresScore: true
@@ -24,7 +24,7 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
-    property var report: ({version: "0.3.3", staves: [], warnings: [], errors: []})
+    property var report: ({version: "0.3.4", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
     property bool printLayout: false
     property bool layoutDialog: false
@@ -598,11 +598,26 @@ MuseScore {
             try { margins = JSON.parse(curScore.metaTag(marginTag)) || {}; } catch (e) {}
             curScore.setMetaTag(marginTag, "");
         }
+        // The inspector's extra margins follow the measure across insertions.
+        // Remove their tick-only compatibility entries before looking them up.
+        var byId = {}, clearanceTag = "jianpuClearanceMargins";
+        if (!spacingOnly && curScore.metaTag(clearanceTag)) {
+            try { byId = JSON.parse(curScore.metaTag(clearanceTag)) || {}; } catch (e) {}
+            curScore.setMetaTag(clearanceTag, "");
+            Object.keys(byId).forEach(function (id) {
+                var record = byId[id];
+                // An older plugin can rewrite only the tick-based table.
+                // In that case its newer record supersedes the stale ID.
+                if (record && margins[record.tick] === record.end) delete margins[record.tick];
+                else delete byId[id];
+            });
+        }
         for (var bar = curScore.firstMeasure; bar; bar = bar.nextMeasure) {
             var old = saved[bar.tick.ticks];
             if (old && Math.abs(bar.userStretch - old[1]) < 0.00005) bar.userStretch = old[0];
-            var amount = margins[bar.tick.ticks];
-            if (amount === undefined) continue;
+            var record = byId[String(bar.eid)];
+            var amount = record ? record.end : margins[bar.tick.ticks];
+            if (typeof amount !== "number" || !isFinite(amount)) continue;
             for (var seg = bar.firstSegment; seg; seg = seg.nextInMeasure) {
                 if (seg.segmentType === Segment.EndBarLine && Math.abs(seg.leadingSpace - amount) < 0.00005)
                     seg.leadingSpace = 0;
@@ -2377,6 +2392,26 @@ MuseScore {
                 row[staff].forEach(function (el) {
                     var box = inkBox(el), top = box.b;
                     var label = el.type === Element.STAFF_TEXT && !isOverlay(el);
+                    // Native text survives a rebuild. Starting another lift from
+                    // an existing offset can push it into the preceding staff.
+                    if (label && /^(rit\.|pizz\.|a tempo)$/.test(plainText(el.text))) {
+                        var base = curScore.style.value("staffTextPosAbove");
+                        if (!base || !el.autoplace || el.placement !== Placement.ABOVE ||
+                                Math.abs(el.offset.x - base.x) > 0.0001 ||
+                                Math.abs(el.offset.y - base.y) > 0.0001) {
+                            var nearby = boxes.concat(glyphBoxes, marks.map(inkBox));
+                            row[staff].forEach(function (item) {
+                                if (item.type === Element.TEXTLINE_SEGMENT || item.type === Element.FERMATA)
+                                    nearby.push(inkBox(item));
+                            });
+                            // The inspector reserves 0.17 sp. A smaller warning
+                            // threshold leaves room for rounding after save.
+                            if (nearby.some(function (other) { return crosses(box, other, 0.1); }))
+                                warn("Check positioned text on staff " + (Number(staff) + 1) +
+                                     " at tick " + el.parent.tick + ": " + plainText(el.text));
+                            return;
+                        }
+                    }
                     // The tempo text often extends well past the rehearsal
                     // frame. A label can overlap just one of the two.
                     if (label && numbered[staff] && marks.some(function (mark) {
@@ -3643,6 +3678,56 @@ MuseScore {
         if (!layoutDialog) convertScore(null);
     }
 
+    // The inspector retries conversion from the same source, then reopens
+    // and checks this trial before accepting it. Do not replay old offsets.
+    property var clearanceSource: null
+
+    function applyRenderedClearance() {
+        var jobs = JSON.parse(clearanceSource.read());
+        var margins = JSON.parse(curScore.metaTag("jianpuBarlineSpacing") || "{}"), byMeasure = {};
+        var count = 0;
+        jobs.forEach(function (job) {
+            var bar = curScore.firstMeasure;
+            while (bar && bar.tick.ticks < job.barTick) bar = bar.nextMeasure;
+            if (!bar || bar.tick.ticks !== job.barTick) return;
+            var start = null, end = null, targets = [];
+            for (var seg = bar.firstSegment; seg; seg = seg.nextInMeasure) {
+                if (seg.segmentType === Segment.ChordRest && !start) start = seg;
+                if (seg.segmentType === Segment.EndBarLine) end = seg;
+                if (seg.tick !== job.tick) continue;
+                var ann = seg.annotations;
+                for (var k = 0; k < ann.length; k++) {
+                    var el = ann[k];
+                    if (el.type === Element.STAFF_TEXT && el.visible &&
+                            Math.floor(el.track / 4) + 1 === job.staff &&
+                            isOverlay(el) === (job.kind === "meter") &&
+                            plainText(el.text) === job.text) targets.push(el);
+                }
+            }
+            if (job.kind === "margin") {
+                if (!start || !end || bar.mmRest || bar.isMMRestStart ||
+                        Object.keys(numberedStaffSet).length !== curScore.nstaves ||
+                        Math.abs(end.leadingSpace - (margins[job.barTick] || 0)) > 0.00005) return;
+                start.leadingSpace -= job.dx;
+                end.leadingSpace += job.dx;
+                margins[job.barTick] = end.leadingSpace;
+                byMeasure[job.measure] = {tick: job.barTick, start: start.leadingSpace, end: end.leadingSpace};
+            } else {
+                if (targets.length !== 1) return;
+                var target = targets[0];
+                target.offset = Qt.point(target.offset.x + job.dx, target.offset.y + job.dy);
+            }
+            count++;
+        });
+        curScore.setMetaTag("jianpuBarlineSpacing", JSON.stringify(margins));
+        // Studio assigns IDs to new measures only while saving. The
+        // inspector binds these records to the saved IDs before reopening.
+        if (Object.keys(byMeasure).length)
+            curScore.setMetaTag("jianpuClearanceMargins", JSON.stringify(byMeasure));
+        report.clearanceApplied = count;
+        curScore.doLayout(frac(0), frac(-1));
+    }
+
     function convertScore(options) {
         try {
             fermataBars = ({});
@@ -3720,6 +3805,7 @@ MuseScore {
                     padQuintetStaves();
                 }
                 if (fitOpening) alignQuintetOpening();
+                if (clearanceSource) applyRenderedClearance();
                 if (!meta.chromatic) curScore.setMetaTag("jianpuChromaticUnpointedC", "C" + (Math.floor(profile.unpointed.melody / 12) - 1));
                 if (!meta.bass) curScore.setMetaTag("jianpuBassUnpointedC", "C" + (Math.floor(profile.unpointed.bass / 12) - 1));
             }

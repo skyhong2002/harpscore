@@ -21,6 +21,7 @@ anchor rests and hidden properties are ignored.
 Standard library only (Python 3.9+). Tested with MuseScore Studio 4.7.
 """
 import argparse
+from collections import Counter
 import json
 import os
 import platform
@@ -184,7 +185,21 @@ def hide_numbered_brackets(root):
     return count
 
 
-def finish_numbered(root):
+def finish_numbered(root, bind_margins=False):
+    if bind_margins:
+        tag = root.find("./Score/metaTag[@name='jianpuClearanceMargins']")
+        if tag is not None and tag.text:
+            # Newly imported measures can share a placeholder ID until save.
+            # Use the same real-measure ordering as Studio's geometry export.
+            records = json.loads(tag.text)
+            ids = [m.findtext("eid") for m in played_measures(root.find("./Score/Staff"))]
+            counts = Counter(ids)
+            bound = {eid: records[str(i)] for i, eid in enumerate(ids, 1)
+                     if str(i) in records and eid and counts[eid] == 1}
+            if len(bound) != len(records):
+                raise ValueError("cannot identify the saved measure for a clearance adjustment")
+            tag.text = json.dumps(bound, separators=(",", ":"))
+
     return {"restDotsHidden": hide_rest_dots(root), "bracketsHidden": hide_numbered_brackets(root)}
 
 
@@ -437,7 +452,7 @@ def layout_source(src, folder, options):
     return target
 
 
-def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None):
+def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None, clearance=None):
     src, dst = Path(src).resolve(), Path(dst).resolve()
     if src == dst:
         raise SystemExit("write to a new file; keep the staff edition as the source")
@@ -455,7 +470,12 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_di
     with tempfile.TemporaryDirectory() as folder:
         source = layout_source(src, folder, layout) if layout else src
         if isolated_dir:
-            uri = f"musescore://extensions/v1/{plugin_dir.name}/harpscorejianpu.qml"
+            name = "harpscorejianpu.qml"
+            if clearance:
+                name = "jianpuclearance.qml"
+                shutil.copyfile(Path(__file__).with_name("JianpuClearance.qml"), plugin_dir / "JianpuClearance.qml")
+                (plugin_dir / "clearance.json").write_text(json.dumps(clearance), encoding="utf-8")
+            uri = f"musescore://extensions/v1/{plugin_dir.name}/{name}"
             code, output = run_plugin(mscore, source, tmp, uri=uri)
             if code:
                 raise ValueError(f"MuseScore conversion failed (exit {code}): {output[-500:]}")
@@ -465,7 +485,11 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_di
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
     report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
-    report.update(rewrite_mscz(tmp, finish_numbered, src) if tmp.suffix == ".mscz" else {"restDotsHidden": 0, "bracketsHidden": 0})
+    if tmp.suffix == ".mscz":
+        bind = any(job["kind"] == "margin" for job in clearance or [])
+        report.update(rewrite_mscz(tmp, lambda root: finish_numbered(root, bind), src))
+    else:
+        report.update(restDotsHidden=0, bracketsHidden=0)
     # The output must open in MuseScore: playback data can match while a
     # bar is structurally broken (MuseScore then refuses the file).
     load_error = load_check(mscore, tmp)
@@ -511,7 +535,7 @@ def main(argv=None):
     p.add_argument("output", type=Path, help="new local directory for private render evidence")
     p.add_argument("--mscore")
     p.add_argument("--plugin-root", type=Path, help="plugin directory scanned by MuseScore")
-    p.add_argument("--rebuild", action="store_true", help="convert to a new MSCZ and compare native events and MIDI")
+    p.add_argument("--rebuild", action="store_true", help="convert to a new MSCZ, try rendered clearance and compare native events and MIDI")
     args = ap.parse_args(argv)
 
     if args.cmd == "inspect":
