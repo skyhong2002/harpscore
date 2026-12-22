@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MuseScore 3.0
+import "jianpu-core.js" as Core
 
 HarpScoreJianpu {
     id: root
@@ -10,16 +11,33 @@ HarpScoreJianpu {
     layoutDialog: true
     pluginType: "dialog"
     width: 510
-    height: 486
+    height: 510
     Keys.onEscapePressed: quit()
 
     // MuseScore exposes these counts without change notifications.
     property int staffCount: 0
     property int measureCount: 0
+    property var staffNames: []
+    property var gapTargets: []
     Component.onCompleted: {
         if (!curScore) return;
         staffCount = curScore.nstaves;
         measureCount = curScore.nmeasures || 0;
+        // A multi-staff part identifies only its first staff unambiguously.
+        var names = [], targets = [];
+        for (var i = 0; i < curScore.parts.length; i++) {
+            var part = curScore.parts[i];
+            var index = part.startTrack / 4;
+            if (!Number.isInteger(index) || index < 0 || index >= staffCount) continue;
+            if (part.longName) names[index + 1] = part.longName;
+            // Same numbered staff and preceding visible staff as prepareLayout.
+            if (index > 0 && part.show && curScore.staves[index - 1].show
+                    && Core.roleForPart(part.instrumentId, [part.longName, part.shortName, part.partName]))
+                targets.push(index + 1);
+        }
+        staffNames = names;
+        gapTargets = targets;
+        if (targets.length) staff.value = targets[0];
     }
     property string outcome: ""
     property var otherWarnings: []
@@ -30,12 +48,18 @@ HarpScoreJianpu {
     readonly property bool addingCount: pages.activeFocus && /^[1-9][0-9]*(\s*,\s*[1-9][0-9]*)*\s*,$/.test(counts)
     readonly property bool validGap: !gap.checked || (/^[0-9]+(\.[0-9]+)?$/.test(distance.text.trim())
                                                     && isFinite(Number(distance.text)) && Number(distance.text) > 0)
-    readonly property bool hasChanges: counts.length > 0 || move.currentIndex > 0 || gap.checked
+    readonly property bool validStaff: !gap.checked || gapTargets.includes(staff.value)
+    readonly property string staffLabel: "staff " + staff.value + (staffNames[staff.value] ? " (" + staffNames[staff.value] + ")" : "")
+    readonly property bool targetsSystem: move.currentIndex > 0 || gap.checked
+    readonly property bool hasChanges: counts.length > 0 || targetsSystem
     readonly property color errorInk: pages.palette.window.hslLightness < 0.5 ? "#ffb4ad" : "#a21d24"
 
     // Conversion can reflow the current systems. Reject only requests that
     // cannot fit even one bar per system plus the bar being transferred.
     readonly property string systemIssue: {
+        if (!targetsSystem) return "";
+        if (row.value < 1 || row.parse(row.contentItem.text) !== row.value)
+            return "Enter a system number from 1 to 9999.";
         if (!measureCount) return "";
         if (move.currentIndex && row.value + 2 > measureCount)
             return "Too few measures for this move. Choose an earlier system or select No move.";
@@ -44,27 +68,28 @@ HarpScoreJianpu {
         return "";
     }
 
-    readonly property string disabledReason: addingCount ? "Finish the page counts."
-                                             : !validPages ? "Correct the page counts."
+    readonly property string disabledReason: !validPages ? pageHelp.text
                                              : systemIssue ? "Check the selected system."
+                                             : !validStaff ? "Choose a numbered staff with a visible staff above it."
                                              : !validGap ? "Correct the minimum gap."
                                              : !hasChanges ? "Choose a change to rebuild." : ""
 
     readonly property string requestSummary: {
         var summary = [];
+        if (disabledReason) return "";
         if (counts) summary.push("Systems per page · " + counts.split(",").map(Number).join(", "));
         if (move.currentIndex === 1) summary.push("Take the first measure of system " + (row.value + 1) + " into system " + row.value + ".");
         if (move.currentIndex === 2) summary.push("Send the last measure of system " + row.value + " to system " + (row.value + 1) + ".");
-        if (gap.checked) summary.push("System " + row.value + " · at least " + distance.text.trim() + " sp above staff " + staff.value);
+        if (gap.checked) summary.push("System " + row.value + " · at least " + distance.text.trim() + " sp above " + staffLabel);
         return summary.join("\n");
     }
 
     function explain(reason) {
         reason = reason.split("\n")[0].replace(/\s+\S*@file:.*$/, "");
         if (reason.includes("move would leave an empty system")) {
+            if (!move.currentIndex) return "MuseScore reported an empty system. Check the score’s system breaks.";
             var source = move.currentIndex === 1 ? row.value + 1 : row.value;
-            return (move.currentIndex ? "System " + source : "The source system")
-                   + " would be empty. Move a measure from a system with at least two measures.";
+            return "System " + source + " would be empty. Move a measure from a system with at least two measures.";
         }
         if (reason.includes("move needs two adjacent systems"))
             return "System " + row.value + " needs a following system. Choose an earlier system.";
@@ -72,7 +97,8 @@ HarpScoreJianpu {
             return "Check staff " + staff.value + " in system " + row.value
                    + ". Select a numbered staff with a visible staff above it.";
         if (reason.includes("requested layout does not fit"))
-            return "The new layout exceeds the available width. Check the breaks near system " + row.value + ".";
+            return "The new layout exceeds the available width. Check the breaks"
+                   + (targetsSystem ? " near system " + row.value : "") + ".";
         if (reason.includes("pageStarts")) {
             var actual = report.pageStarts || [];
             var requested = report.systemsPerPage || (counts ? counts.split(",").map(Number) : []);
@@ -103,12 +129,25 @@ HarpScoreJianpu {
             clip: true
             contentWidth: availableWidth
 
+            readonly property real endY: Math.max(0, contentHeight - availableHeight)
+            readonly property real previewY: Math.min(preview.y + intent.y, endY)
+            readonly property bool needsReview: preview.visible && availableHeight > 0 && contentItem.contentY + 1 < endY
+            readonly property bool reviewing: needsReview && contentItem.contentY + 1 >= previewY
+
+            function reviewNext() {
+                // Keep one line of context between successive pages of a long request.
+                contentItem.contentY = reviewing
+                    ? Math.min(endY, contentItem.contentY + Math.max(1, availableHeight - Math.ceil(intent.height / intent.lineCount)))
+                    : previewY;
+            }
+
             function reveal(control) {
                 if (!control.activeFocus) return;
                 var y = control.mapToItem(fields, 0, 0).y;
                 var top = Math.max(0, y - 32);
                 var scroll = form.contentItem;
-                var help = control === distance ? gapHelp : control === pages ? pageHelp : null;
+                var help = control === distance ? gapHelp : control === pages ? pageHelp
+                         : control === row && systemHelp.visible ? systemHelp : null;
                 var bottom = help ? help.y + help.height : y + control.height + 4;
                 if (bottom > scroll.contentY + scroll.height)
                     scroll.contentY = Math.min(top, bottom - scroll.height);
@@ -133,67 +172,95 @@ HarpScoreJianpu {
                     id: pageHelp
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    font.bold: !root.validPages && !root.addingCount
-                    color: font.bold ? root.errorInk : palette.windowText
-                    text: root.addingCount ? "Add the next page count."
+                    font.bold: !root.validPages
+                    onHeightChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
+                    color: root.validPages ? palette.windowText : root.errorInk
+                    text: root.addingCount ? "Add the next count, e.g. 4,5."
                           : root.validPages ? "4,5 = 4 on page 1, then 5 per page."
-                          : "Use whole numbers above 0, like 4,5."
+                          : "Use whole numbers ≥ 1, like 4,5."
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
-                GridLayout {
+                RowLayout {
                     Layout.fillWidth: true
-                    id: systemFields
-                    columns: width < 450 ? 1 : 2
-                    columnSpacing: 12
-                    ColumnLayout {
-                        Label { id: systemLabel; text: "<b>System</b> (from start)" }
-                        SpinBox {
-                            id: row
-                            Layout.preferredWidth: systemLabel.implicitWidth
-                            from: 1
-                            to: 9999
-                            editable: true
-                            Accessible.name: "System number from the start of the score"
-                            Accessible.description: root.systemIssue
-                            onActiveFocusChanged: form.reveal(this)
-                        }
-                    }
-                    ColumnLayout {
+                    spacing: 12
+                    Label {
                         Layout.fillWidth: true
-                        Label { text: "Move a measure"; font.bold: true }
-                        ComboBox {
-                            id: move
-                            Layout.fillWidth: true
-                            Accessible.name: "Move a measure in system " + row.value
-                            Accessible.description: root.systemIssue
-                            model: ["No move", "Take first from next system", "Send last to next system"]
-                            onActiveFocusChanged: form.reveal(this)
+                        wrapMode: Text.WordWrap
+                        text: "<b>System</b> for move and gap"
+                    }
+                    SpinBox {
+                        id: row
+                        Layout.preferredWidth: root.width < 425 ? 95 : 164
+                        from: 0
+                        value: 1
+                        to: 9999
+                        editable: true
+                        live: true
+                        // Retain invalid text across focus changes. The native
+                        // integer validator can silently fix "3," to "3" on blur.
+                        validator: null
+                        property string invalidDraft: "0"
+                        function parse(text) {
+                            return /^[0-9]{1,4}$/.test(text) ? Number(text) : 0;
                         }
+                        valueFromText: function (text, locale) {
+                            var n = parse(text);
+                            if (!n) invalidDraft = text;
+                            return n;
+                        }
+                        textFromValue: function (n, locale) {
+                            return n ? String(n) : invalidDraft;
+                        }
+                        Accessible.name: "System number from the start of the score for move and gap"
+                        Accessible.description: systemHelp.text
+                        onActiveFocusChanged: form.reveal(this)
                     }
                 }
                 Label {
+                    id: systemHelp
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    visible: !!root.systemIssue
-                    font.bold: true
-                    color: root.errorInk
-                    text: root.systemIssue
+                    visible: !!text
+                    font.bold: !!root.systemIssue
+                    color: font.bold ? root.errorInk : palette.windowText
+                    text: root.targetsSystem ? root.systemIssue
+                          : root.counts && root.validPages ? "Only systems per page will change."
+                          : row.value !== 1 ? "Choose a move or gap to use this system." : ""
+                    onVisibleChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
+                }
+                GridLayout {
+                    id: systemFields
+                    Layout.fillWidth: true
+                    columns: width < 450 ? 1 : 2
+                    columnSpacing: 12
+                    Label { text: "Move a measure"; font.bold: true }
+                    ComboBox {
+                        id: move
+                        Layout.fillWidth: true
+                        Accessible.name: "Move a measure"
+                        Accessible.description: systemHelp.text || "System " + row.value
+                        model: ["No move", "Take first from next system", "Send last to next system"]
+                        onActiveFocusChanged: form.reveal(this)
+                    }
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
                 CheckBox {
                     id: gap
-                    text: "Set gap above staff"
-                    enabled: root.staffCount > 1
+                    Layout.fillWidth: true
+                    text: checked && !root.systemIssue ? "System " + row.value + " · gap above " + root.staffLabel : "Set gap above staff"
+                    Layout.minimumWidth: 0
+                    enabled: root.gapTargets.length > 0
                     onActiveFocusChanged: form.reveal(this)
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 12
                     ColumnLayout {
+                        Layout.fillWidth: systemFields.columns === 2
                         Label { text: "Staff"; font.bold: true }
                         SpinBox {
                             id: staff
-                            Layout.preferredWidth: systemFields.columns === 1 ? implicitWidth : systemLabel.implicitWidth
+                            Layout.fillWidth: true
                             from: 2
                             to: Math.max(2, root.staffCount)
                             enabled: gap.checked
@@ -202,7 +269,8 @@ HarpScoreJianpu {
                         }
                     }
                     ColumnLayout {
-                        Layout.fillWidth: true
+                        Layout.fillWidth: systemFields.columns === 1
+                        Layout.preferredWidth: 164
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
@@ -224,18 +292,37 @@ HarpScoreJianpu {
                     id: gapHelp
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    font.bold: !root.validGap
-                    color: root.validGap ? palette.windowText : root.errorInk
+                    font.bold: !root.validGap || !root.validStaff
+                    color: font.bold ? root.errorInk : palette.windowText
                     onHeightChanged: if (distance.activeFocus) Qt.callLater(form.reveal, distance)
-                    text: !root.validGap ? "Invalid gap. Enter a value above 0 sp, such as 9.5."
-                          : root.staffCount > 1 ? "1 sp is the distance between adjacent staff lines." : "Gaps need two staves."
+                    text: !root.validStaff ? "Eligible staff numbers · " + root.gapTargets.join(", ")
+                          : !root.validGap ? "Invalid gap. Enter a value above 0 sp, such as 9.5."
+                          : root.staffCount < 2 ? "Gaps need two staves."
+                          : !gap.enabled ? "A gap needs a numbered staff with a visible staff above it."
+                          : "1 sp is the distance between adjacent staff lines."
+                }
+                ColumnLayout {
+                    id: preview
+                    visible: !!root.requestSummary
+                    Layout.fillWidth: true
+                    ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
+                    Label { text: "On apply"; font.bold: true }
+                    Label {
+                        id: intent
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        text: root.requestSummary
+                    }
                 }
             }
         }
 
         Label {
             id: status
+            // Keep the reason in sight if the inline hint has scrolled away.
             visible: !root.outcome && !!root.disabledReason
+                     && (root.validPages || form.contentItem.contentY >= pageHelp.y + pageHelp.height)
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: root.disabledReason
@@ -277,18 +364,36 @@ HarpScoreJianpu {
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 Label { text: "Requested layout"; font.bold: true }
-                Label {
+                TextEdit {
+                    id: settings
                     Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    color: palette.windowText
                     text: root.requestSummary
+                }
+                Button {
+                    id: copyButton
+                    text: "Copy settings"
+                    horizontalPadding: 12
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            results.contentItem.contentY = Math.min(y, Math.max(0, results.contentHeight - results.availableHeight));
+                    }
+                    onClicked: {
+                        settings.selectAll();
+                        settings.copy();
+                        text = "Settings copied";
+                    }
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 Label { visible: root.failed; text: "Score status unconfirmed"; font.bold: true }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: root.failed ? "Close this window. Compare the affected systems with the previous layout before retrying."
+                    text: root.failed ? "Copy the settings to keep them. Close and check the score, then reopen Adjust Layout to make corrections."
                                       : "Compare the score with the previous layout before saving."
                 }
                 Label {
@@ -327,12 +432,22 @@ HarpScoreJianpu {
             Button {
                 id: applyButton
                 horizontalPadding: 12
-                text: "Apply and rebuild"
+                text: form.reviewing ? "Review more" : form.needsReview ? "Review changes" : "Apply and rebuild"
                 highlighted: true
                 visible: !root.outcome
                 enabled: !root.outcome && !root.disabledReason
-                Accessible.description: root.disabledReason
+                Accessible.description: root.disabledReason || root.requestSummary
+                onActiveFocusChanged: {
+                    if (activeFocus && enabled && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason))
+                        form.contentItem.contentY = form.previewY;
+                }
                 onClicked: {
+                    if (!enabled) return;
+                    // Mouse focus must not turn the review click into an edit.
+                    if (form.needsReview) {
+                        form.reviewNext();
+                        return;
+                    }
                     var options = {};
                     if (root.counts) options.systems = root.counts.split(",").map(Number);
                     if (move.currentIndex) options.moves = [[row.value, move.currentIndex === 1 ? 1 : -1]];

@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import ScorePreview from '../../components/ScorePreview.astro';
 import { REPO, pieceFile, url, type Edition, type Piece } from '../../lib/site';
 import { localize } from '../../lib/i18n';
-import { editionEnsemble, editionName, notationLabel, notationTag, quantity, reviewPending, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
+import { editionEnsemble, editionName, editionNotes, notationLabel, notationTag, quantity, reviewPending, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
 import { usesSourceTerm } from '../docs/terms';
 
 interface Props { piece: Piece }
@@ -77,18 +77,24 @@ const { Content } = readme ? await render(readme) : { Content: null };
       {shared && <p class:list={['shared-status', { pending: shared.pending }]}>{t('各版本狀態：', 'All editions: ')}<span lang={shared.lang}>{shared.text}</span></p>}
       <div class="editions">
         {editions.map((edition, index) => {
-          const label = scoreCopy(edition.label, locale);
+          const notes = editionNotes(edition, locale);
+          const quintet = edition.ensemble === 'quintet' && !edition.label.includes('五重奏');
+          const label = quintet ? t('口琴五重奏', 'Harmonica quintet') : scoreCopy(editionEnsemble(edition), locale);
           const notation = notationLabel(edition.notation, locale);
-          const status = !shared && edition.status && describe(edition.status);
+          const name = quintet && !['簡譜總譜', '五線譜總譜'].includes(edition.label) && notes.name;
+          const status = !shared && edition.status && { ...describe(edition.status), text: notes.status };
           return (
             <article class:list={['card', { plain: !edition.image }]} id={`edition-${edition.id}`} aria-labelledby={`edition-${edition.id}-title`}>
               <div class="edition-body">
                 <h3 id={`edition-${edition.id}-title`} lang={sourceLanguage(label)}><span>{splitQuantities(label).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</span> <span class="tag">{notationTag(edition.notation, locale)}</span></h3>
                 <dl>
-                  {status && <div><dt>{t('狀態', 'Status')}</dt><dd class:list={{ pending: status.pending }} lang={status.lang}>{status.text}</dd></div>}
                   {edition.staves && <div><dt>{t('譜表', 'Staves')}</dt><dd>{edition.staves}</dd></div>}
                   {edition.engraving && <div><dt>{t('頁數', 'Pages')}</dt><dd>{edition.engraving.pages}</dd></div>}
                 </dl>
+                {(name || status) && <dl class="notes">
+                  {name && <div><dt>{t('版本', 'Edition')}</dt><dd lang={sourceLanguage(name)}>{name}</dd></div>}
+                  {status && <div><dt>{t('狀態', 'Status')}</dt><dd class:list={{ pending: status.pending }} lang={status.lang}>{status.text}</dd></div>}
+                </dl>}
               </div>
               <p class="edition-actions">
                 <a class="button" href={pieceFile(piece, edition.file)} download>{t('下載可編輯譜', 'Download score')}<span class="sr-only">{t(`：${label}，${notation}`, `: ${label}, ${notation}`)}</span> <small>MSCZ</small></a>
@@ -144,7 +150,7 @@ const { Content } = readme ? await render(readme) : { Content: null };
   const back = document.querySelector<HTMLAnchorElement>('.back')!;
   const params = new URLSearchParams(location.search);
   const kept = new URLSearchParams();
-  for (const name of ['q', 'notation']) {
+  for (const name of ['q', 'notation', 'ensemble']) {
     const value = params.get(name)?.trim();
     if (value) kept.set(name, value);
   }
@@ -178,7 +184,7 @@ const { Content } = readme ? await render(readme) : { Content: null };
   .choices { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
   .choices a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: .88rem; line-height: 1.4; text-decoration: none; }
   .choices a:hover { background: var(--accent-soft); border-color: var(--accent); }
-  .editions { --thumb: 7.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1.25rem; margin: 1.25rem 0 0; }
+  .editions { --thumb: clamp(9rem, 34%, 11rem); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1.25rem; margin: 1.25rem 0 0; }
   /* What the edition is and its download come first; page 1 stays a thumbnail beside them. */
   .editions article { display: grid; grid-template: auto 1fr / minmax(0, 1fr) var(--thumb); gap: 1rem 1.25rem; min-width: 0; padding: 1.1rem; }
   .editions article.plain { grid-template-columns: minmax(0, 1fr); }
@@ -186,7 +192,8 @@ const { Content } = readme ? await render(readme) : { Content: null };
   .edition-body { min-width: 0; }
   .edition-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; font-size: 1.15rem; margin: 0; overflow-wrap: anywhere; }
   .tag { padding: .15rem .55rem; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font: 600 .8rem/1.5 var(--sans); letter-spacing: 0; }
-  .edition-body dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem 1.1rem; margin: .8rem 0 0; font-size: .88rem; line-height: 1.6; }
+  .edition-body dl { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: .2rem .9rem; margin: .8rem 0 0; font-size: .88rem; line-height: 1.6; }
+  .edition-body .notes { margin-top: .2rem; }
   .edition-body dl div { display: contents; }
   .edition-body dt { color: var(--muted); }
   .edition-body dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -206,7 +213,7 @@ const { Content } = readme ? await render(readme) : { Content: null };
   .records ul { display: flex; flex-wrap: wrap; gap: .2rem 1.75rem; list-style: none; margin: .4rem 0 0; padding: 0; font-size: .9rem; }
   .records li { min-width: 0; }
   .records li a { display: inline-block; padding-block: .35rem; overflow-wrap: anywhere; }
-  .single .editions { --thumb: 10rem; grid-template-columns: minmax(0, 46rem); }
+  .single .editions { --thumb: clamp(9rem, 34%, 13rem); grid-template-columns: minmax(0, 46rem); }
   .single .edition-body dl { font-size: .95rem; }
   /* With one edition, its records fill the space beside it. */
   @media (min-width: 900px) {
@@ -220,10 +227,13 @@ const { Content } = readme ? await render(readme) : { Content: null };
     #editions-title { margin-top: 1.5rem; }
     .shortcuts, .shortcuts ul { display: grid; gap: .5rem; }
     .shortcuts li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); }
-    .editions, .single .editions { --thumb: 6.5rem; gap: 1rem; }
+    .editions, .single .editions { --thumb: clamp(6.5rem, 38%, 9rem); gap: 1rem; }
     .records { margin-top: 2rem; }
-    .editions article { column-gap: .9rem; padding: 1rem; }
-    .edition-preview { grid-row: 1; }
+    /* Only the name and size stay beside the thumbnail. The notes get the full width. */
+    .editions article { grid-template-rows: auto 1fr; gap: .7rem .9rem; padding: 1rem; }
+    .edition-body { display: contents; }
+    .edition-body dl, .edition-body .notes { align-content: start; margin-top: 0; }
+    .edition-body .notes { grid-column: 1 / -1; }
     .editions .edition-actions { grid-column: 1 / -1; }
   }
   .readme { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }

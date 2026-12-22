@@ -39,6 +39,9 @@ const { inputId, countId, label, placeholder, count } = Astro.props;
     font: 400 1rem/1.5 var(--sans); width: 100%; min-width: 0; min-height: 2.9rem; padding: .6rem .8rem;
     border: 1px solid var(--control); border-radius: 8px; background-color: #fff; color: var(--ink); text-overflow: ellipsis;
   }
+  @media (forced-colors: none) {
+    .fields :global(select) { padding-inline-end: 2.4rem; }
+  }
   .fields :global(:is(input, select):focus-visible) { border-color: var(--accent); outline-offset: 1px; border-radius: 8px; }
   input::placeholder { color: var(--muted); opacity: 1; }
   input::-webkit-search-cancel-button { appearance: none; }

@@ -32,7 +32,7 @@ class DialogTests(unittest.TestCase):
         os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Fusion")
         cls.app = QGuiApplication.instance() or QGuiApplication([])
 
-    def open_dialog(self, name="HarpScoreJianpuLayout", count=5):
+    def open_dialog(self, name="HarpScoreJianpuLayout", count=5, *, piano=(), hidden=()):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
@@ -60,9 +60,14 @@ Item {
         setInstrumentAbbreviature: function() {},
         nstaves: %d,
         nmeasures: 8,
-        parts: Array(%d).fill({instrumentId: "harmonica-c16c", longName: "Chromatic"})
+        staves: %s,
+        parts: %s
     })
-}""" % (count, count))
+}""" % (count, json.dumps([{"show": i not in hidden} for i in range(1, count + 1)]),
+        json.dumps([{"instrumentId": "piano" if i in piano else "harmonica-c16c",
+                     "longName": "Piano" if i in piano else "Chromatic",
+                     "show": i not in hidden, "startTrack": (i - 1) * 4}
+                    for i in range(1, count + 1)])))
         (root / "HarpScoreJianpu.qml").write_text("""
 import MuseScore 3.0
 MuseScore {
@@ -129,7 +134,11 @@ MuseScore {
         self.assertTrue(self.qml("addingCount"))
         self.assertFalse(self.qml("applyButton.enabled"))
         self.assertEqual(self.qml("pageHelp.height"), before)
-        self.qml("row.forceActiveFocus()")
+        self.assertIn("4,5", self.qml("pageHelp.text"))
+        self.assertFalse(self.qml("status.visible"))
+        self.assertFalse(self.qml("preview.visible"))
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("row.activeFocus"))
         self.assertFalse(self.qml("addingCount"))
         self.assertIn("whole numbers", self.qml("pageHelp.text"))
 
@@ -167,7 +176,7 @@ MuseScore {
     def test_disabled_reason_stays_visible_in_small_dialog(self):
         self.open_dialog()
         self.view.resize(320, 240)
-        for change, reason in [("", "Choose a change"), ('pages.text = "4,"', "page counts"),
+        for change, reason in [("", "Choose a change"), ('pages.text = "4,"; form.contentItem.contentY = pageHelp.y + pageHelp.height', "4,5"),
                                ('pages.text = ""; gap.checked = true; distance.text = "0"', "minimum gap")]:
             if change:
                 self.qml(change)
@@ -236,8 +245,8 @@ MuseScore {
         for direction in [Qt.Key_Tab, Qt.Key_Backtab]:
             self.assertTrue(self.qml("closeButton.activeFocus"))
             self.qml("results.contentItem.contentY = 0")
-            # The scroll view itself can take a Tab stop before the disclosure.
-            for _ in range(2):
+            # The scroll view and Copy settings can both precede the disclosure.
+            for _ in range(3):
                 QTest.keyClick(self.view, direction)
                 if self.qml("more.activeFocus"):
                     break
@@ -248,3 +257,164 @@ MuseScore {
                 assert_visible()
             QTest.keyClick(self.view, Qt.Key_Tab)
             self.assertTrue(self.qml("closeButton.activeFocus"))
+
+    def test_intent_updates_before_rebuild(self):
+        self.open_dialog()
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("row.activeFocus"))
+        self.assertFalse(self.qml("applyButton.enabled"))
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("move.activeFocus"))
+        QTest.keyClick(self.view, Qt.Key_Down)
+        self.assertTrue(self.qml("preview.visible"))
+        self.assertIn("system 2 into system 1", self.qml("intent.text"))
+        self.qml('row.value = 2; staff.value = 3; gap.checked = true; distance.text = "9.5"')
+        self.assertIn("system 3 into system 2", self.qml("intent.text"))
+        self.assertIn("System 2 · at least 9.5 sp above staff 3 (Chromatic)", self.qml("intent.text"))
+        self.qml("move.currentIndex = 2")
+        self.assertIn("system 2 to system 3", self.qml("intent.text"))
+        self.qml("move.currentIndex = 0")
+        self.assertTrue(self.qml("row.enabled"))
+        self.assertNotIn("measure", self.qml("intent.text"))
+        self.qml("gap.checked = false")
+        self.assertTrue(self.qml("row.enabled"))
+        self.assertFalse(self.qml("preview.visible"))
+        self.assertTrue(self.qml("received === null"))
+
+    def test_keyboard_exposes_preview_before_apply_in_short_dialog(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('move.currentIndex = 1; gap.checked = true; distance.forceActiveFocus()')
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("applyButton.activeFocus"))
+        self.assertGreaterEqual(self.qml("intent.mapToItem(form, 0, 0).y"), 0)
+        self.assertLessEqual(self.qml("intent.mapToItem(form, 0, intent.height).y"), self.qml("form.availableHeight"))
+        self.assertTrue(self.qml("received === null"))
+
+    def click_control(self, name):
+        QTest.qWait(30)
+        point = self.qml(f"{name}.mapToItem(root, {name}.width / 2, {name}.height / 2)")
+        QTest.mouseClick(self.view, Qt.LeftButton, Qt.NoModifier, point.toPoint())
+        self.app.processEvents()
+
+    def test_invalid_system_does_not_reuse_the_previous_number(self):
+        self.open_dialog()
+        for key in (Qt.Key_Backspace, Qt.Key_0):
+            self.qml("move.currentIndex = 1; row.value = 2; row.forceActiveFocus(); row.contentItem.selectAll()")
+            QTest.keyClick(self.view, key)
+            self.assertFalse(self.qml("applyButton.enabled"))
+            self.assertIn("system number", self.qml("systemIssue"))
+            self.assertFalse(self.qml("preview.visible"))
+            self.click_control("applyButton")
+            self.assertTrue(self.qml("received === null"))
+            QTest.keyClick(self.view, Qt.Key_Tab)
+            self.assertFalse(self.qml("applyButton.enabled"))
+            self.qml("row.forceActiveFocus(); row.contentItem.selectAll()")
+            QTest.keyClick(self.view, Qt.Key_3)
+            self.assertTrue(self.qml("applyButton.enabled"))
+            self.assertIn("system 4 into system 3", self.qml("intent.text"))
+
+    def test_mouse_must_review_offscreen_intent_before_apply(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('move.currentIndex = 1; gap.checked = true; pages.text = "4,5"; form.contentItem.contentY = 0')
+        self.assertEqual(self.qml("applyButton.text"), "Review changes")
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null"))
+        self.assertGreaterEqual(self.qml("intent.mapToItem(form, 0, 0).y"), 0)
+        self.assertLessEqual(self.qml("intent.mapToItem(form, 0, intent.height).y"), self.qml("form.availableHeight"))
+        self.assertEqual(self.qml("applyButton.text"), "Apply and rebuild")
+        self.qml("form.contentItem.contentY = 0")
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null"))
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received !== null"))
+
+    def test_gap_requires_numbered_part_and_visible_staff_above(self):
+        self.open_dialog(count=6, piano=(2,), hidden=(4,))
+        self.assertEqual(json.loads(self.qml("JSON.stringify(gapTargets)")), [3, 6])
+        self.qml("gap.checked = true")
+        for staff in (2, 4, 5):
+            self.qml(f"staff.value = {staff}")
+            self.assertFalse(self.qml("applyButton.enabled"))
+            self.click_control("applyButton")
+            self.assertTrue(self.qml("received === null"))
+        self.qml("staff.value = 6")
+        self.assertTrue(self.qml("applyButton.enabled"))
+        self.assertIn("staff 6 (Chromatic)", self.qml("gap.text"))
+
+    def test_no_gap_choice_for_piano_only_lower_staff(self):
+        self.open_dialog(count=2, piano=(2,))
+        self.assertFalse(self.qml("gap.enabled"))
+        self.assertIn("numbered staff", self.qml("gapHelp.text"))
+
+    def test_error_without_move_keeps_copyable_settings_and_does_not_infer_a_source(self):
+        self.open_dialog()
+        self.qml('pages.text = "4,5"; report.errors.push("move would leave an empty system"); applyButton.clicked()')
+        self.assertNotIn("source system", self.qml("outcome"))
+        self.assertFalse(self.qml("applyButton.enabled"))
+        self.click_control("copyButton")
+        self.assertEqual(self.app.clipboard().text(), self.qml("requestSummary"))
+
+    def test_incomplete_system_survives_focus_changes_until_corrected(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('row.locale = Qt.locale("en_US"); move.currentIndex = 1')
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.qml("row.contentItem.selectAll()")
+        QTest.keyClick(self.view, Qt.Key_3)
+        QTest.keyClick(self.view, Qt.Key_Comma)
+        for key in (Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Tab):
+            QTest.keyClick(self.view, key)
+            self.assertEqual(self.qml("row.contentItem.text"), "3,")
+            self.assertTrue(self.qml("systemHelp.visible"))
+            self.assertFalse(self.qml("applyButton.enabled"))
+            self.click_control("applyButton")
+            self.assertTrue(self.qml("received === null"))
+        self.qml("row.forceActiveFocus(); row.contentItem.cursorPosition = 2")
+        QTest.keyClick(self.view, Qt.Key_Backspace)
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("applyButton.enabled"))
+        self.assertIn("system 4 into system 3", self.qml("intent.text"))
+
+    def test_long_summary_requires_review_to_the_end(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('move.currentIndex = 1; gap.checked = true; pages.text = "4,".repeat(250) + "5"')
+        self.assertGreater(self.qml("intent.height"), self.qml("form.availableHeight"))
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null"))
+        self.assertEqual(self.qml("applyButton.text"), "Review more")
+        while self.qml("form.needsReview"):
+            before = self.qml("form.contentItem.contentY")
+            self.click_control("applyButton")
+            self.assertTrue(self.qml("received === null"))
+            delta = self.qml("form.contentItem.contentY") - before
+            self.assertGreater(delta, 0)
+            self.assertLess(delta, self.qml("form.availableHeight"))
+        self.assertLessEqual(self.qml("intent.mapToItem(form, 0, intent.height).y"), self.qml("form.availableHeight"))
+        self.assertEqual(self.qml("applyButton.text"), "Apply and rebuild")
+        self.click_control("applyButton")
+        self.assertEqual(self.qml("received.systems.length"), 251)
+
+    def test_copy_warning_settings_without_repeating_the_move(self):
+        self.open_dialog()
+        self.qml('move.currentIndex = 1; report.warnings.push("Review breaks"); applyButton.clicked()')
+        self.assertTrue(self.qml("copyButton.visible"))
+        self.qml("received = null")
+        self.click_control("copyButton")
+        self.assertEqual(self.app.clipboard().text(), self.qml("requestSummary"))
+        self.assertTrue(self.qml("received === null && !applyButton.enabled"))
+
+    def test_unused_invalid_system_does_not_block_page_counts(self):
+        self.open_dialog()
+        self.qml('pages.text = "4,5"; row.value = 0')
+        self.assertIn("Only systems per page", self.qml("systemHelp.text"))
+        self.assertTrue(self.qml("applyButton.enabled"))
+        self.qml("gap.checked = true")
+        self.assertFalse(self.qml("applyButton.enabled"))
+        self.assertIn("system number", self.qml("systemHelp.text"))
+        self.qml("gap.checked = false")
+        self.click_control("applyButton")
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"systems": [4, 5]})

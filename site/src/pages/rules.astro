@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import FilterBar from '../components/FilterBar.astro';
 import NoResults from '../components/NoResults.astro';
 import { normalizeSearch } from '../lib/filter-list';
-import { rules } from '../lib/rules.mjs';
+import { RULE_ID, rules } from '../lib/rules.mjs';
 import { localize } from '../lib/i18n';
 import { docCopy, localizedChapters } from '../lib/documentation';
 import { handbook } from '../lib/site';
@@ -15,7 +15,7 @@ const { locale, t, page, doc: chapter } = localize(Astro.currentLocale);
 const translations = await localizedChapters(locale);
 const titles = Object.fromEntries((await getCollection('docs')).map((doc) => [doc.id, siteTerms(docCopy(doc, translations).title, locale)]));
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const inline = (s: string) =>
+const markup = (s: string) =>
   escape(s)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -25,6 +25,13 @@ const inline = (s: string) =>
 const order = (await handbook()).flatMap((section) => section.docs.map((doc) => doc.id));
 // The handbook keeps its source wording. The index uses the site's word for "plugin" throughout.
 const entries = rules(locale).map((rule) => ({ ...rule, text: siteTerms(rule.text, locale) }));
+const definedIn = new Map(entries.map((rule) => [rule.id, rule.doc]));
+// As in the chapters, a mention of a defined rule links to it. Code and unknown IDs stay plain.
+const inline = (s: string, self: string) =>
+  markup(s).split(/(<code>.*?<\/code>)/).map((part, i) => i % 2 ? part : part.replace(RULE_ID, (id) => {
+    const doc = id !== self && definedIn.get(id);
+    return doc ? `<a class="rule-ref" href="${chapter(doc)}#${id}">${id}</a>` : id;
+  })).join('');
 const byDoc = Object.groupBy(entries, (rule) => rule.doc);
 const groups = order.filter((doc) => byDoc[doc]).map((doc) => [doc, byDoc[doc]] as const);
 const total = entries.length;
@@ -55,8 +62,8 @@ const anchor = (doc: string) => `chapter-${doc.replaceAll('/', '-')}`;
             <li data-rule={rule.id.toLowerCase()} data-search={normalizeSearch(`${rule.id} ${titles[doc] ?? doc} ${rule.text}`)}>
               <a class="id" href={`${chapter(doc)}#${rule.id}`}>{rule.id}</a>
               <div>
-                <p lang={locale} set:html={inline(rule.text)} />
-                <a class="definition" href={`${chapter(doc)}#${rule.id}`}>{t('到章節查看此規則', 'View definition in context')} →</a>
+                <p lang={locale} set:html={inline(rule.text, rule.id)} />
+                <a class="definition" href={`${chapter(doc)}#${rule.id}`}>{t('到章節查看此規則', 'View definition in context')}<span class="sr-only">{t(`：${rule.id}`, `: ${rule.id}`)}</span> <span aria-hidden="true">→</span></a>
               </div>
             </li>
           ))}
@@ -124,10 +131,14 @@ const anchor = (doc: string) => `chapter-${doc.replaceAll('/', '-')}`;
     background: color-mix(in srgb, var(--mark) 24%, transparent); box-shadow: inset 3px 0 var(--mark);
   }
   @media (forced-colors: active) { ol li[data-exact] { outline: 2px solid; } }
-  li p { margin: 0; line-height: 1.8; max-width: 52rem; overflow-wrap: anywhere; }
+  li > div { max-width: 52rem; }
+  li p { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
   .id { font: 600 0.82rem/1.5 var(--mono); color: var(--accent-ink); background: var(--accent-soft); padding: 0.1rem 0.4rem; border-radius: 5px; text-decoration: none; text-align: center; align-self: start; margin-top: 0.18rem; }
   .definition { display: none; }
-  [data-exact] .definition { display: inline-flex; align-items: center; min-height: 44px; font-size: .92rem; }
+  [data-exact] .definition { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-size: .92rem; }
+  /* Every match offers the same link as an exact one, at the end of its text to keep the list short. */
+  .page-head[data-searching] ~ .group li:not([data-exact]) p { display: inline; }
+  .page-head[data-searching] ~ .group li:not([data-exact]) .definition { display: inline-block; margin-left: .5rem; font-size: .86rem; }
   .id:hover { background: var(--accent); color: #fff; }
   /* On a phone, a search in progress needs the room for its matches. */
   @media (max-width: 575px) {

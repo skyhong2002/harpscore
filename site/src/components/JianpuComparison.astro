@@ -16,8 +16,23 @@ const barlines = {
   '9-12': { numbered: [300, 558, 891], staff: [195, 368, 559] },
   '33-36': { numbered: [307, 608, 880], staff: [192, 377, 551] },
 };
+// Coordinates are in the original 160 dpi crop. The 480 dpi staff exports
+// use the identical viewport. Only pixel-based zoom navigation needs scaling.
+function viewport(file: keyof typeof assets) {
+  const image = assets[file];
+  const scale = 'scale' in image ? image.scale : 1;
+  return { width: image.width / scale, height: image.height / scale, scale };
+}
+const staffCenters = [61, 160, 260, 360];
+// Crop between parts, retaining all musical ink from the verified renders.
+// In 9–12 the lower accidental starts above the tail of the upper mf, so
+// the first boundary steps down in the gap before the final bar.
+const cuts = {
+  '9-12': [[0, 0], [104, 112], [181, 181], [234, 234], [307, 307]],
+  '33-36': [[0, 0], [91, 91], [151, 151], [209, 209], [282, 282]],
+};
 const parts = ['C H. 1', 'C H. 2', 'DB H.', 'Chord'];
-const legend = t('高音譜號 · 高音譜號 · 低音譜號 · 單線譜', 'Treble · Treble · Bass · Single line');
+const clefs = [t('高音', 'Treble'), t('高音', 'Treble'), t('低音', 'Bass'), t('單線', '1 line')];
 const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`, `Bars ${passage.replace('-', '–')}`);
 ---
 <figure class="comparison" id="comparison" data-comparison data-format="numbered" data-passage="9-12" aria-labelledby="comparison-title">
@@ -38,8 +53,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     </div>
   </div>
   <div class="legend">
-    <span>2/2 · {legend}</span>
-    <span class="zoom-hint">{t('點選譜例放大', 'Select a score to enlarge')} ↗</span>
+    <span>2/2</span>
+    <span class="zoom-hint">{t('點選小節，放大或切換記譜', 'Select a bar to zoom or switch notation')}</span>
   </div>
   <div class="comparison-paper">
     {passages.map((passage) => (
@@ -48,27 +63,52 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         {[false, true].map(continuation => formats.map((format) => {
           if (format.id === 'both') return null;
           const file = `entertainer-${format.id}-${passage}.webp` as keyof typeof assets;
-          const { width, height } = assets[file];
+          const { width, height, scale } = viewport(file);
           const lines = barlines[passage][format.id];
           const middle = lines[1];
           // The two unmodified crops have different vertical spacing.
-          const centers = format.id === 'staff' ? [61, 160, 260, 360]
+          const centers = format.id === 'staff' ? staffCenters
             : passage === '9-12' ? [64, 132, 204, 262] : [64, 121, 179, 237];
+          const staff = viewport(`entertainer-staff-${passage}.webp`);
+          const staffMiddle = barlines[passage].staff[1];
+          const staffWidth = (continuation ? staff.width - staffMiddle : staffMiddle) + 1;
+          const cropWidth = (continuation ? width - middle : middle) + 1;
           const src = url(`images/jianpu/${file}`);
           const start = parseInt(passage, 10) + (continuation ? 2 : 0);
           const range = bars(`${start}-${start + 1}`);
           return <div class={continuation ? 'continuation' : 'version-panel'} data-notation={format.id}>
             <a class="excerpt" href={src}
-              style={`--first: ${100 * width / (middle + 1)}%; --second: ${100 * width / (width - middle + 1)}%; --ratio: ${width - middle + 1} / ${height}`}>
+              style={`--src: url("${src}"); --first: ${100 * width / (middle + 1)}%; --second: ${100 * width / (width - middle + 1)}%; --ratio: ${width - middle + 1} / ${height}`}>
               <span class="version-label">{format.label} · <span class="range">{range}</span><span class="whole">{bars(passage)}</span></span>
               <span class="sr-only">{t('放大譜例', 'Enlarge score')}</span>
               <span class="fragment">
                 <span class="part-labels">{parts.map((name, i) =>
-                  <span style={`top: ${centers[i] / height * 100}%`}>{name}</span>
+                  <span style={`--paired: ${staffCenters[i] / staff.height * 100}%; top: ${centers[i] / height * 100}%`}>{name}{format.id === 'staff' && <small>{clefs[i]}</small>}</span>
                 )}</span>
-              {continuation
-                ? <span class="second" style={`background-image: url("${src}")`}></span>
-                : <span class="first"><img data-lines={lines.join(',')} src={src} width={width} height={height}
+                {format.id === 'numbered' && (
+                  <span class="aligned" aria-hidden="true" style={`aspect-ratio: ${staffWidth} / ${staff.height}`}>
+                    {/* Behind the four crops, expose only the original continuous
+                        barline strokes between the outer part centers. */}
+                    <i class="barlines" style={`
+                      ${continuation ? 'right' : 'left'}: 0;
+                      width: ${100 * width / cropWidth}%;
+                      top: ${100 * staffCenters[0] / staff.height}%;
+                      bottom: ${100 * (1 - staffCenters[3] / staff.height)}%;
+                      mask-image: linear-gradient(to right, transparent, ${[10, ...lines, 1142].map(x =>
+                        `transparent ${100 * (x - 3) / width}%, black ${100 * (x - 3) / width}% ${100 * (x + 3) / width}%, transparent ${100 * (x + 3) / width}%`
+                      ).join(',')}, transparent)`} />
+                    {centers.map((center, i) => {
+                      const y = (n: number) => `${100 * n / height}%`;
+                      const [a, b] = cuts[passage][i].map(y);
+                      const [c, d] = cuts[passage][i + 1].map(y);
+                      const top = 100 * (staffCenters[i] - center * staffWidth / cropWidth) / staff.height;
+                      return <span style={`top: ${top}%; ${continuation ? 'right' : 'left'}: 0; width: ${100 * width / cropWidth}%; aspect-ratio: ${width} / ${height}; clip-path: polygon(0 ${a},80% ${a},80% ${b},100% ${b},100% ${d},80% ${d},80% ${c},0 ${c})`} />;
+                    })}
+                  </span>
+                )}
+                {continuation
+                  ? <span class="second"></span>
+                  : <span class="first"><img data-lines={lines.map(x => x * scale).join(',')} src={src} width={width} height={height}
                     loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
                     alt={t(`The Entertainer 四重奏${format.label}${bars(passage)}`, `The Entertainer quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} /></span>}
               </span>
@@ -91,7 +131,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
     <div class="detail-legend">
-      <span>{legend}</span>
+      <span>2/2</span>
       <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff notation')}></button>
     </div>
     <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
@@ -99,7 +139,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       {[0, 1, 2, 3].map(() => <button type="button"></button>)}
     </div>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
-      <span class="part-labels">{parts.map(name => <span>{name}</span>)}</span>
+      <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
       <img alt="" />
     </div>
     <p class="pan">{t('左右滑動或選擇小節', 'Swipe or select a bar')} ↔</p>
@@ -125,6 +165,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         button.addEventListener('click', () => {
           select(button);
           updateHint();
+          if (preview.dataset.format === 'both') {
+            const pair = preview.querySelector(`[data-passage-panel="${preview.dataset.passage}"] [data-notation="staff"]`)!;
+            if (pair.getBoundingClientRect().bottom > innerHeight) {
+              preview.querySelector('.comparison-bar')!.scrollIntoView({ block: 'start' });
+            }
+          }
           const url = new URL(location.href);
           if (button === buttons[0]) url.searchParams.delete(option);
           else url.searchParams.set(option, preview.dataset[option]!);
@@ -153,6 +199,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       toggle.textContent = toggle.dataset[other]!;
       toggle.disabled = !alternate.naturalWidth;
       if (!alternate.complete) alternate.loading = 'eager';
+      dialog.toggleAttribute('data-clefs', panel.dataset.notation === 'staff');
       detail.src = image.src;
       detail.alt = image.alt;
       detail.width = image.naturalWidth;
@@ -225,7 +272,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         if (error.hidden) return;
         link.href = continuation.href = image.src;
         retry.removeAttribute('aria-busy');
-        continuation.querySelector<HTMLElement>('.second')!.style.backgroundImage = `url("${image.src}")`;
+        for (const part of [link, continuation]) part.style.setProperty('--src', `url("${image.src}")`);
         link.hidden = continuation.parentElement!.hidden = false;
         if (document.activeElement === retry) link.focus();
         error.hidden = true;
@@ -236,8 +283,20 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         event.preventDefault();
         fit.setAttribute('aria-pressed', 'false');
         showScore(image);
+        // For pointer input, locate the bar in the original four-bar crop.
+        // Keyboard activation starts with the first bar of the visible pair.
+        let index = part === continuation ? 2 : 0;
+        if (event.detail && matchMedia('(max-width: 870px)').matches) {
+          const rect = part.querySelector('.first, .second')!.getBoundingClientRect();
+          if (event.clientX >= rect.left && event.clientX <= rect.right) {
+            const x = (event.clientX - rect.left) / rect.width;
+            const position = part === continuation ? boundaries[2] + x * (1 - boundaries[2])
+              : x * rect.width / image.getBoundingClientRect().width;
+            index = boundaries.slice(1, -1).filter(line => line <= position).length;
+          }
+        }
         dialog.showModal();
-        jump(part === continuation ? 2 : 0);
+        jump(index);
       });
     }
   }
@@ -253,16 +312,24 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .comparison-title strong { font-size: 1rem; }
   .comparison-title span { color: var(--muted); font-size: .86rem; margin-top: .15rem; }
   .segmented, .passages { display: flex; flex-wrap: wrap; gap: .18rem; }
+  @media (min-width: 900px) and (min-height: 720px) {
+    .comparison { overflow: clip; }
+    .comparison-tools { position: sticky; top: 69px; z-index: 1; background: var(--paper); }
+    .excerpt, .load-error { scroll-margin-top: 6rem; }
+  }
   .comparison:not([data-interactive]) .comparison-tools, .side-by-side { display: none; }
   @media (min-width: 900px) {
     [data-format="both"] .side-by-side { display: flex; align-items: center; min-height: 44px; gap: .45rem; margin-left: auto; font-size: .92rem; }
     .side-by-side input { width: 1.1rem; height: 1.1rem; }
-    [data-format="both"]:has(.side-by-side input:checked) .versions { grid-template-columns: minmax(0, var(--split, 2.05fr)) minmax(0, 1fr); align-items: start; --half: inline; --all: none; }
+    [data-format="both"]:has(.side-by-side input:checked) {
+      --half: inline;
+      --all: none;
+      --aligned: block;
+    }
+    [data-format="both"]:has(.side-by-side input:checked) .versions { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     [data-format="both"]:has(.side-by-side input:checked) .version-panel + .version-panel { border: 0; padding-top: 0; }
-    /* Match the staff rows to the measured Jianpu spacing without stretching either crop. */
-    [data-passage-panel="33-36"] { --split: 2.18fr; }
-    [data-format="both"]:has(.side-by-side input:checked) [data-notation="staff"] .fragment { margin-top: 8%; }
-    [data-format="both"]:has(.side-by-side input:checked) [data-passage-panel="33-36"] .version-panel[data-notation="staff"] .fragment { margin-top: 4%; }
+    [data-format="both"]:has(.side-by-side input:checked) [data-notation="numbered"] :is(.first, .second) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    [data-format="both"]:has(.side-by-side input:checked) .versions .part-labels span { top: var(--paired) !important; }
     [data-format="both"]:has(.side-by-side input:checked) .first img { width: var(--first); }
     .side-by-side { background: var(--accent-soft); padding: 0 .75rem; border-radius: 6px; cursor: pointer; color: var(--accent-ink); }
   }
@@ -279,10 +346,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   [data-interactive][data-passage="9-12"] [data-passage-panel="9-12"], [data-interactive][data-passage="33-36"] [data-passage-panel="33-36"] { display: grid; }
   [data-interactive][data-format="numbered"] [data-notation="staff"], [data-interactive][data-format="staff"] [data-notation="numbered"] { display: none; }
   .version-panel { min-width: 0; text-align: center; }
-  .excerpt { text-decoration: none; display: block; cursor: zoom-in; margin-inline: auto; max-width: 47rem; }
+  .excerpt { text-decoration: none; display: block; cursor: zoom-in; margin-inline: auto; max-width: 72rem; }
   .fragment { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); }
   .part-labels { position: relative; font: 600 .81rem/1.2 var(--sans); text-align: left; color: var(--muted); }
   .part-labels span { position: absolute; left: 0; transform: translateY(-50%); }
+  .part-labels small { display: block; font-weight: 400; font-size: .74rem; }
+  dialog:not([data-clefs]) small { display: none; }
   .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: .25rem .3rem 0; }
   .switch { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
   .switch:disabled { color: var(--muted); text-decoration: none; cursor: default; }
@@ -291,7 +360,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .continuation, .range { display: var(--half, none); text-align: center; }
   .continuation { min-width: 0; }
   .whole { display: var(--all, inline); }
-  .second { display: block; aspect-ratio: var(--ratio); background-position: right top; background-size: var(--second) auto; background-repeat: no-repeat; }
+  .aligned { display: var(--aligned, none); position: relative; overflow: hidden; }
+  .aligned .barlines { position: absolute; background: var(--src) center / 100% 150% no-repeat; }
+  .aligned span { position: absolute; background: var(--src) center / 100% 100% no-repeat; }
+  .second { background-image: var(--src); display: block; aspect-ratio: var(--ratio); background-position: right top; background-size: var(--second) auto; background-repeat: no-repeat; }
   /* The staff render includes the edge of the preceding system in the top margin. */
   [data-notation="staff"] .first img, [data-notation="staff"] .second { clip-path: inset(2% 0 0); }
   .version-label { display: block; font-size: .87rem; font-weight: 650; color: var(--accent); margin-bottom: .4rem; }
@@ -299,7 +371,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   [data-format="both"] .version-panel + .version-panel { padding-top: 1rem; border-top: 1px dashed var(--line); }
   @media (min-width: 561px) { [data-interactive]:not([data-format="both"]) .version-label { display: none; } }
   .legend { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .87rem; color: var(--muted); padding: 0 1.15rem .7rem; }
-  .zoom-hint { color: var(--accent); }
+
   .comparison:not([data-interactive]) .zoom-hint,
   .comparison:not([data-has-preview]) .zoom-hint { display: none; }
   .load-error { padding: 1rem 0; }
@@ -347,11 +419,16 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   }
   @media (max-width: 560px) {
     .fragment { grid-template-columns: 2.85rem minmax(0, 1fr); }
+    .comparison-tools { gap: .18rem; padding-block: .25rem; }
+    .legend { padding-bottom: .35rem; font-size: .8rem; line-height: 1.5; }
+    .comparison-paper { padding-block: .45rem; }
+    .version-label { margin-bottom: 0; }
+    .comparison .versions { gap: .5rem; }
     .part-labels { font-size: .75rem; }
+    .part-labels small { font-size: .7rem; }
     .continuation { display: block; text-align: center; }
     .range { display: inline; }
     .whole { display: none; }
-    .versions, [data-format="both"] .versions { gap: .9rem; }
     [data-format="both"] .version-panel + .version-panel { border: 0; padding-top: 0; }
     .continuation[data-notation="numbered"] { padding-top: .85rem; border-top: 1px dashed var(--line); }
     .first img { width: var(--first); }

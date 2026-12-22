@@ -5,7 +5,28 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 
 # HarpScore Jianpu conversion plugin
 
-`plugins/HarpScore/` provides ensemble setup, Jianpu conversion, and layout tools for existing Jianpu. `jianpu-core.js` implements the conversion rules shared with the tests.
+## Installation and use
+
+The website’s MuseScore plugin download contains a `harpscore` folder. Copy it to the plugins folder shown in MuseScore preferences. Restart MuseScore and enable it in Manage Plugins.
+
+After enabling it in Plugins › Manage Plugins:
+
+1. Keep the staff edition as the source and save a separate copy for Jianpu.
+2. If the instruments are not harmonicas yet, run Ensemble and assign roles.
+3. Run Jianpu. Rerun it after pitch or rhythm edits to rebuild the overlay.
+4. Follow the [engraving diagnostics workflow](engraving-diagnostics.md). Inspect actual rendering in the normal window, save and reopen.
+
+## Adjusting the layout
+
+Open **HarpScore Jianpu: Adjust Layout** and enter only the settings you want to change. Check the **On apply** summary before applying them. In compact windows, choose **Review changes** to see the summary. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
+
+- **Systems per page** accepts a sequence such as `4,5` for four systems on page one and five on each subsequent page. Leave it blank to skip the page count request.
+- **System** counts from the beginning of the score. Before moving a measure, check that its source system has at least two measures. With **No move** selected, you can still choose a system for a gap adjustment.
+- **Staff** counts from the top. **Minimum gap** sets the minimum space above that staff. One sp is the distance between adjacent staff lines.
+
+For **Completed with warnings**, check the indicated page or part. You can keep a copy of the summary with **Copy settings**. For **Rebuild failed** with **Score status unconfirmed**, use **Copy settings** to copy the summary, close the dialog and compare the score with its previous state. Use Undo only if this rebuild changed the score and is still the last edit. If unsure, check against a saved copy before moving a measure again.
+
+## Plugin commands
 
 | Plugin | Purpose |
 | --- | --- |
@@ -27,22 +48,15 @@ HarpScore Ensemble applies verified instruments (`harmonica-c16c`, `concertina` 
 - The plugin does not lock breaks. Check existing layouts under V18a.
 - It places chord symbols under the rhythm and dynamics below the symbols (J10). It preserves pitch, duration and velocity.
 
-## Installation and use
+## Source installation and batch use
 
-The website’s MuseScore plugin download contains a `harpscore` folder. Copy it to the plugins folder shown in MuseScore preferences. Restart MuseScore and enable it in Manage Plugins.
+`plugins/HarpScore/` provides ensemble setup, Jianpu conversion, and layout tools for existing Jianpu. `jianpu-core.js` implements the conversion rules shared with the tests.
 
 From a checkout, copy the entire `plugins/HarpScore` folder into your MuseScore user plugins folder, renaming it `harpscore`. See Preferences › Folders › Plugins, typically `Documents/MuseScore4/Plugins/harpscore`. MuseScore 4.7 plugin discovery does not follow symbolic links. macOS protects Documents, and a permission dialog can block unattended batches. Configure MuseScore to use a folder outside Documents if needed. Alternatively, install to the folder in MuseScore settings or `HARPSCORE_PLUGIN_ROOT` with:
 
 ```sh
 python3 tools/harpscore_jianpu.py install
 ```
-
-After enabling it in Plugins › Manage Plugins:
-
-1. Keep the staff edition as the source and save a separate copy for Jianpu.
-2. If the instruments are not harmonicas yet, run Ensemble and assign roles.
-3. Run Jianpu. Rerun it after pitch or rhythm edits to rebuild the overlay.
-4. Follow the [engraving diagnostics workflow](engraving-diagnostics.md). Inspect actual rendering in the normal window, save and reopen.
 
 For batches or agents, run the same plugin in MuseScore without a window:
 

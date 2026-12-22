@@ -5,7 +5,7 @@
      For example, symlink dist as harpscore in a temporary directory, copy this file
      alongside it, then run python3 -m http.server --bind 127.0.0.1 there. -->
 <pre id="report" role="status">Running…</pre>
-<iframe width="390" height="844" title="Page under test"></iframe>
+<iframe style="border:0" width="390" height="844" title="Page under test"></iframe>
 <script type="module">
   const frame = document.querySelector('iframe');
   const report = document.querySelector('#report');
@@ -35,6 +35,7 @@
     const matches = visible('[data-rule]');
     check(matches.length > 0 && matches.length === parseInt(get('#count').textContent), 'visible count');
     check(matches.every(item => item.dataset.search.includes('j08a')), 'unrelated rows hidden');
+    check(visible('[data-rule] .definition').length === matches.length, 'chapter links on all rule matches');
     fill('#filter', 'Ｊ０８ａ');
     check(visible('[data-exact]').length === 1, 'full-width rule ID');
     fill('#filter', 'no-such-rule-123');
@@ -43,11 +44,44 @@
     get('#empty button').click();
     check(doc().activeElement === get('#filter') && !frame.contentWindow.location.search, 'clear and refocus');
 
-    await load(prefix + 'pieces/?notation=invalid');
+    await load(prefix + 'pieces/?notation=invalid&ensemble=invalid');
+    check(!get('#piece-ensemble').value, 'invalid ensemble URL');
+    await doc().fonts.ready;
+    const ctx = doc().createElement('canvas').getContext('2d');
+    for (const width of [320, 390, 575, 576, 900, 1440]) {
+      frame.width = width;
+      for (const control of visible('select')) {
+        const style = frame.contentWindow.getComputedStyle(control);
+        ctx.font = style.font;
+        const space = control.clientWidth - parseFloat(style.paddingLeft) - Math.max(38, parseFloat(style.paddingRight));
+        check([...control.options].every(option => ctx.measureText(option.text).width <= space),
+          'room for ' + control.name + ' and arrow at ' + width);
+      }
+    }
+    frame.width = 390;
+    fill('#piece-ensemble', 'duet-piano');
+    check(visible('[data-piece]').length === 1 && visible('[data-title]')[0].textContent.includes('Summer'),
+      'explicit duet with piano takes precedence over quartet metadata');
+    fill('#piece-search', 'quartet');
+    check(!visible('[data-piece]').length, 'duet with piano is not indexed as a quartet');
+    get('#piece-empty button').click();
     check(get('#piece-notation').value === '', 'invalid URL');
     fill('#piece-search', 'saens');
     check(visible('[data-piece]').length === 1, 'accent folding');
     get('[data-clear-filter]').click();
+    for (const option of get('#piece-ensemble').options) {
+      fill('#piece-ensemble', option.value);
+      for (const notation of get('#piece-notation').options) {
+        fill('#piece-notation', notation.value);
+        const expected = [...doc().querySelectorAll('[data-piece]')].filter(card =>
+          [...card.querySelectorAll('[data-edition]')].some(({ dataset }) =>
+            (!option.value || dataset.ensemble === option.value) && (!notation.value || dataset.notation === notation.value)));
+        const shown = visible('[data-piece]');
+        check(shown.length === expected.length && shown.every(card => expected.includes(card)),
+          'ensemble and notation on the same edition ' + option.value + ' ' + notation.value);
+      }
+    }
+    fill('#piece-ensemble', '');
     for (const option of get('#piece-notation').options) {
       fill('#piece-notation', option.value);
       const pieces = visible('[data-piece]');
@@ -102,13 +136,39 @@
       }
     }
     const pair = visible('.excerpt');
+    check(pair[1].getBoundingClientRect().bottom <= frame.contentWindow.innerHeight, 'first mobile pair in view');
     await pair[1].querySelector('img').decode();
     pair[3].click();
     check(get('.detail-paper').scrollLeft > 0 && get('dialog img').src === pair[1].href, 'second half opens on the right');
     get('dialog form button').click();
+    for (const [i, excerpt] of pair.entries()) {
+      const bounds = excerpt.querySelector('.first, .second').getBoundingClientRect();
+      excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: bounds.right - 12 }));
+      check(get('.pan button[aria-current="true"]').textContent === (i < 2 ? '34' : '36'), 'tap second bar in pair');
+      get('dialog form button').click();
+    }
     frame.width = 1440;
     check(visible('.excerpt').length === 4, 'paired bars on wide screens');
     check(pair[0].getBoundingClientRect().right < pair[1].getBoundingClientRect().left, 'side by side');
+    for (const passage of ['9-12', '33-36']) {
+      get('[data-passage-option="' + passage + '"]').click();
+      const halves = visible('.fragment');
+      for (const i of [0, 2]) {
+        const left = halves[i], right = halves[i + 1];
+        const rightParts = right.querySelectorAll('.part-labels span');
+        const bars = left.querySelector('.barlines');
+        const bounds = bars.getBoundingClientRect();
+        check(frame.contentWindow.getComputedStyle(bars).maskImage !== 'none' &&
+          bounds.top < rightParts[0].getBoundingClientRect().bottom &&
+          bounds.bottom > rightParts[3].getBoundingClientRect().top, 'barlines span all parts ' + passage + ' half ' + (i / 2 + 1));
+        check(right.querySelectorAll('.part-labels small').length === 4, 'clef beside each part');
+        check(Math.abs(left.clientWidth - right.clientWidth) < 2 &&
+          [...left.querySelectorAll('.part-labels span')].every((label, index) =>
+            Math.abs(label.getBoundingClientRect().top + label.offsetHeight / 2 -
+              rightParts[index].getBoundingClientRect().top - rightParts[index].offsetHeight / 2) < 1),
+          'equal columns and aligned parts ' + passage + ' half ' + (i / 2 + 1));
+      }
+    }
     get('.side-by-side input').click();
     check(visible('.excerpt').length === 2, 'stacked view shows whole passages');
     check(pair[0].getBoundingClientRect().bottom < pair[1].getBoundingClientRect().top, 'stacked comparison');
@@ -123,7 +183,9 @@
     check(jumps.map(b => b.textContent).join() === '33,34,35,36', 'bar navigator');
     jumps[2].click();
     check(get('.detail-paper').scrollLeft > 0 && jumps[2].getAttribute('aria-current') === 'true', 'jump to a bar');
+    check(!visible('dialog .part-labels small').length, 'Jianpu does not use staff clefs');
     get('dialog .switch').click();
+    check(visible('dialog .part-labels small').length === 4, 'clefs follow zoom notation');
     check(get('dialog img').src === pair[1].href && jumps[2].getAttribute('aria-current') === 'true', 'switch notation without losing bar');
     get('.fit').click();
     check(get('.detail-paper img').offsetWidth <= get('.detail-paper').clientWidth, 'fit to width');

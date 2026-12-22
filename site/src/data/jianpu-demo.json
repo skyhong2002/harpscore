@@ -1,15 +1,17 @@
 {
   "entertainer-staff-9-12.webp": {
-    "width": 752,
-    "height": 409,
+    "width": 2256,
+    "height": 1227,
     "page": 1,
-    "sha256": "cfd1835ece3d8c19a8b8f53f1abe59c577fd3de320da99405b3d25450f018b31"
+    "sha256": "7e5952e5f7c1ed3375da73b36ed8948ec2b5db362aac95e30085dd7766c91442",
+    "scale": 3
   },
   "entertainer-staff-33-36.webp": {
-    "width": 747,
-    "height": 409,
+    "width": 2241,
+    "height": 1227,
     "page": 2,
-    "sha256": "c63fd6fda44e7053a38e737cfd1cba9753be59a534005882f759ec5fc55e0fbb"
+    "sha256": "70e002c5a443b4c6f4eb88b887f301deba88808d9ffe9668cbf2f80a2c196c1c",
+    "scale": 3
   },
   "entertainer-numbered-9-12.webp": {
     "width": 1152,

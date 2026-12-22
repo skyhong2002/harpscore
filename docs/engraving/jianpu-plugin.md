@@ -6,7 +6,28 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 # HarpScore 簡譜轉換插件
 
-`plugins/HarpScore/` 提供口琴重奏設定、簡譜轉換和既有簡譜的排版工具。轉換規則寫在 `jianpu-core.js`，與測試共用同一份程式。
+## 安裝與使用
+
+網站的「MuseScore 外掛」下載包內已有 `harpscore` 資料夾。將它複製到 MuseScore 偏好設定所列的插件目錄，重開 MuseScore 後在「管理插件」啟用。
+
+在 Plugins › Manage plugins 啟用後：
+
+1. 保留五線譜版為來源，另存一份作為簡譜版。
+2. 若樂器還不是口琴，先執行 Ensemble 指定角色。
+3. 執行 Jianpu。改音、改節奏後再執行一次即可重建；不需手動同步覆層。
+4. 依 [版面診斷流程](engraving-diagnostics.md) 在正常視窗檢查實際畫面，正常儲存、重開。
+
+## 調整版面時怎麼填
+
+開啟 **HarpScore Jianpu: Adjust Layout** 後，只填要改的項目。套用前用 **On apply** 核對這次會改哪裡。小視窗中，先按 **Review changes** 檢閱摘要。若顯示 **Review more**，請逐頁看完，再按 **Apply and rebuild** 套用。
+
+- **Systems per page** 是每頁的大行數。輸入 `4,5`，第一頁排四行，之後每頁五行。留空表示不指定每頁行數。
+- **System** 從全曲第一大行起算。移動小節前，確認移出的大行至少有兩小節。選 **No move** 仍可指定要調部距的大行。
+- **Staff** 從最上方譜表起算。**Minimum gap** 是所選譜表上方的最小間距。1 sp 等於五線譜相鄰兩線的距離。
+
+看到 **Completed with warnings**，先核對提示的頁面或聲部。可用 **Copy settings** 保留這次的設定摘要。看到 **Rebuild failed** 和 **Score status unconfirmed**，用 **Copy settings** 複製設定摘要，關閉視窗並與套用前的譜面核對。只有確認這次重建改了譜，而且仍是最新一筆編輯，才使用復原。無法確認時，請從先前保留的副本檢查，避免重複移動小節。
+
+## 外掛指令
 
 | 插件 | 用途 |
 | --- | --- |
@@ -28,22 +49,15 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 - 插件不鎖定換行，既有譜須另按 V18a 核對。
 - 新譜的和弦代號放在節奏下方，力度統一排在代號層之下（J10）。不動音高、時值與力度。
 
-## 安裝與使用
+## 從原始碼安裝與批次執行
 
-網站的「MuseScore 外掛」下載包內已有 `harpscore` 資料夾。將它複製到 MuseScore 偏好設定所列的插件目錄，重開 MuseScore 後在「管理插件」啟用。
+`plugins/HarpScore/` 提供口琴重奏設定、簡譜轉換和既有簡譜的排版工具。轉換規則寫在 `jianpu-core.js`，與測試共用同一份程式。
 
 把整個 `plugins/HarpScore` 資料夾複製到 MuseScore 的使用者插件目錄，資料夾名改為 `harpscore`（MuseScore 偏好設定 › 資料夾 › 插件，預設 `Documents/MuseScore4/Plugins/harpscore`）。不能用符號連結，MuseScore 4.7 的掃描不跟隨連結。macOS 的 Documents 受隱私權限保護，無人值守的批次執行可能卡在權限對話框；可把 MuseScore 的資料夾設定到 Documents 以外。也可以執行下面的指令，它會讀 MuseScore 設定的插件資料夾（或環境變數 `HARPSCORE_PLUGIN_ROOT`）：
 
 ```sh
 python3 tools/harpscore_jianpu.py install
 ```
-
-在 Plugins › Manage plugins 啟用後：
-
-1. 保留五線譜版為來源，另存一份作為簡譜版。
-2. 若樂器還不是口琴，先執行 Ensemble 指定角色。
-3. 執行 Jianpu。改音、改節奏後再執行一次即可重建；不需手動同步覆層。
-4. 依 [版面診斷流程](engraving-diagnostics.md) 在正常視窗檢查實際畫面，正常儲存、重開。
 
 批次或 agent 使用無視窗模式，同一個插件在 MuseScore 內執行：
 

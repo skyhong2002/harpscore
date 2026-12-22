@@ -77,6 +77,28 @@ const chinese = new Map(Object.entries({
   'Mutopia 1902 edition': 'Mutopia 1902 年版',
 }));
 
+/** Catalogue shorthand for a draft, without the word "draft": the status beside it already says so. */
+const draftNotes = new Map(Object.entries({
+  '影片曲式候選': ['依影片曲式編配', 'Based on the video form'],
+  '影片片段候選': ['依影片片段編配', 'Based on the video excerpt'],
+  '來源譜單曲候選': ['依來源譜編配的單曲', 'Single piece from the source score'],
+  '完整來源譜單曲候選': ['依完整來源譜編配的單曲', 'Single piece from the complete source score'],
+  '來源譜改編單曲候選': ['由來源譜改編的單曲', 'Single piece adapted from the source score'],
+  '四段串燒候選 · 18頁 · 原生可編輯': ['四段串燒', 'Four-section medley'],
+  '前奏與收束修訂候選，含反覆': ['修訂前奏與結尾，含反覆', 'Revised introduction and ending, with repeats'],
+  '單曲候選，完整結尾': ['單曲，含完整結尾', 'Single piece with the full ending'],
+}));
+
+/** An edition's own label and status, naming a draft only once. */
+export function editionNotes({ label, status }: { label: string; status?: string }, locale: Locale) {
+  const short = status === '編曲候選・待聽奏驗收' ? draftNotes.get(label) : undefined;
+  const index = locale === 'en' ? 1 : 0;
+  return {
+    name: short?.[index] ?? scoreCopy(label, locale),
+    status: status && (short ? ['候選版，尚未完成聽奏驗收', 'Draft, listening review pending'][index] : scoreCopy(status, locale)),
+  };
+}
+
 export function scoreCopy(value: string, locale: Locale) {
   return (locale === 'en' ? english : chinese).get(value) ?? value;
 }
@@ -99,6 +121,34 @@ export function editionEnsemble({ label, ensemble }: { label: string; ensemble: 
   const name = label.replace(/\s*(?:簡譜|五線譜)\s*/, '');
   if (name !== '總譜') return name || label;
   return { solo: '獨奏', duet: '二重奏', quartet: '四重奏', quintet: '五重奏' }[ensemble] ?? name;
+}
+
+const ensembleTags = {
+  solo: ['獨奏', 'Solo'],
+  'solo-piano': ['獨奏＋鋼琴', 'Solo + piano'],
+  duet: ['二重奏', 'Duet'],
+  'duet-piano': ['二重奏＋鋼琴', 'Duet + piano'],
+  quartet: ['四重奏', 'Quartet'],
+  quintet: ['五重奏', 'Quintet'],
+  other: ['其他或未標明', 'Other or not specified'],
+} satisfies Record<string, [string, string]>;
+
+export type EnsembleKind = keyof typeof ensembleTags;
+export const ENSEMBLE_KINDS = Object.keys(ensembleTags) as EnsembleKind[];
+
+/**
+ * The ensemble an edition can be filtered by. The catalogue's ensemble field follows the number of
+ * staves, so a duet with piano is filed there as "quartet". An ensemble named in the label wins, and
+ * the field counts only when the label names none. Nothing is inferred from staves or file names.
+ */
+export function ensembleKind({ label, ensemble }: { label: string; ensemble: string }): EnsembleKind {
+  const named = label.match(/^(獨奏|二重奏|四重奏|五重奏)(＋鋼琴)?(?=\s|$)/)?.[0];
+  const kind = ENSEMBLE_KINDS.find((id) => named ? ensembleTags[id][0] === named : id === ensemble);
+  return kind ?? 'other';
+}
+
+export function ensembleTag(id: EnsembleKind, locale: Locale) {
+  return ensembleTags[id][locale === 'en' ? 1 : 0];
 }
 
 /** Edition label plus its notation, unless the label already says it. */
