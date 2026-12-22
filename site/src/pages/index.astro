@@ -34,8 +34,13 @@ const { locale, t, page } = localize(Astro.currentLocale);
           <ScorePreview loading="eager" src={url('images/jianpu/entertainer-numbered-cover.webp')} alt={t('The Entertainer 口琴四重奏簡譜第一頁', 'The Entertainer for harmonica quartet, first page in Jianpu')} fallback={t('預覽暫時無法載入，查看小節對照 →', 'Preview unavailable. Compare passages →')} />
           <span class="inset">
             <span>The Entertainer · {t('第 9–10 小節', 'Bars 9–10')} ↗</span>
-            <span class="bars"><img loading="eager" src={url('images/jianpu/entertainer-numbered-9-12.webp')}
-              width="1152" height="307" alt={t('口琴四重奏簡譜局部放大', 'Detail of the quartet in Jianpu')} /></span>
+            <span class="quartet">
+              <span class="parts">{['C H. 1', 'C H. 2', 'DB H.', 'Chord'].map((part, i) =>
+                <span style={`top: ${100 * [64, 132, 204, 262][i] / 307}%`}>{part}</span>
+              )}</span>
+              <span class="bars"><img loading="eager" src={url('images/jianpu/entertainer-numbered-9-12.webp')}
+                width="1152" height="307" alt={t('口琴四重奏簡譜局部放大', 'Detail of the quartet in Jianpu')} /></span>
+            </span>
           </span>
         </a>
         <figcaption>{t('口琴四重奏簡譜 · MuseScore 實際渲染', 'Harmonica quartet in Jianpu · Rendered in MuseScore')}</figcaption>
@@ -68,6 +73,9 @@ const { locale, t, page } = localize(Astro.currentLocale);
   .hero-score figcaption { text-align: center; }
   .inset { position: absolute; left: 0; top: 44%; width: 88%; padding: 1rem 1.15rem; background: white; border-radius: var(--radius); border: 1px solid var(--line); box-shadow: 0 12px 36px #1f203032; font-size: .9rem; font-weight: 650; }
   .inset > span:first-child { display: block; padding-bottom: .55rem; color: var(--accent); }
+  .quartet { display: grid; grid-template-columns: 2.85rem minmax(0, 1fr); }
+  .parts { position: relative; color: var(--muted); font: 600 .75rem/1.2 var(--sans); }
+  .parts span { position: absolute; transform: translateY(-50%); }
   .bars { display: block; overflow: hidden; }
   .bars img { width: 206.08%; max-width: none; }
   .score:has(:global([data-failed])) .inset { display: none; }

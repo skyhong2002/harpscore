@@ -14,15 +14,17 @@
     "scale": 3
   },
   "entertainer-numbered-9-12.webp": {
-    "width": 1152,
-    "height": 307,
+    "width": 4608,
+    "height": 1228,
     "page": 1,
-    "sha256": "5307ea3f49e80436ae0963f8c7d6ae3bbaad872ddbadba140d06b2688746ca8d"
+    "sha256": "9fc6fc221be0c56052008eb3a63bb72ed11fffeaece1b930408580aee10964ed",
+    "scale": 4
   },
   "entertainer-numbered-33-36.webp": {
-    "width": 1152,
-    "height": 282,
+    "width": 4608,
+    "height": 1128,
     "page": 2,
-    "sha256": "25cefff01629eae23570d416dce6cfacc82737ac2a9628e141fccd4b377a561d"
+    "sha256": "1f5419320aca1c8f69c8e9069963b18984273eb3cd2f1a9177ab764c38b78545",
+    "scale": 4
   }
 }

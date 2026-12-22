@@ -22,12 +22,14 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 開啟 **HarpScore Jianpu: Adjust Layout** 後，只填要改的項目。套用前用 **On apply** 核對這次會改哪裡。小視窗中，先按 **Review changes** 檢閱摘要。若顯示 **Review more**，請逐頁看完，再按 **Apply and rebuild** 套用。
 
 - **Systems per page** 是每頁的大行數。輸入 `4,5`，第一頁排四行，之後每頁五行。留空表示不指定每頁行數。
-- **System** 從全曲第一大行起算。移動小節前，確認移出的大行至少有兩小節。選 **No move** 仍可指定要調部距的大行。
+- **Target system** 從全曲第一大行起算，移動小節和調整部距都用這個行號。移動小節前，確認移出的大行至少有兩小節。只調整部距時，請選 **No move**。
 - **Staff** 從最上方譜表起算。**Minimum gap** 是所選譜表上方的最小間距。1 sp 等於五線譜相鄰兩線的距離。
 
-看到 **Completed with … warnings**，先核對提示的頁面或聲部。若顯示 **Rebuild failed** 和 **Score status unconfirmed**，請檢查要求移動的小節、換行或譜表間距。只有確認這次重建改了譜，而且仍是最新一筆編輯，才使用復原。無法確認時，請與先前保留的副本比對。
+看到 **Completed with … warnings**，請核對列出的頁面或聲部。末頁少排幾行是正常情況。展開 **Other warnings** 可查看其餘警告。
 
-要沿用設定，請在結果視窗按 **Copy settings**。關閉視窗、檢查樂譜後，重開 **Adjust Layout**，在編輯前按 **Paste settings**。貼上只會填入表單。請重新核對大行、譜表和移動方向，若小節已移動，請選 **No move**。仍需移動時才勾選 **This move is still needed**。
+若顯示 **Rebuild failed** 和 **Score status unconfirmed**，樂譜仍可能已變動。關閉視窗後，請核對小節移入和移出的兩個大行、指定的部距及換頁位置。檢查簡譜覆層的數字是否遺漏或重複。無法確認時，請與先前保留的副本比對。只有確認這次重建改了譜，而且仍是最新一筆編輯，才使用復原。
+
+要沿用設定，請在關閉結果視窗前按 **Copy settings**。檢查樂譜後，重開 **Adjust Layout**，在編輯前按 **Paste settings**。貼上只會填入表單，開始編輯後就會停用。請按目前的樂譜核對大行和譜表序號。若貼上的設定包含小節移動，焦點會移到確認框。若小節已移動，請選 **No move**。核對方向並確認仍需移動後，才勾選 **This move is still needed**。套用前請再檢閱摘要。
 
 ## 外掛指令
 

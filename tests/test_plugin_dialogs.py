@@ -176,7 +176,9 @@ MuseScore {
     def test_disabled_reason_stays_visible_in_small_dialog(self):
         self.open_dialog()
         self.view.resize(320, 240)
-        for change, reason in [("", "Choose a change"), ('pages.text = "4,"; form.contentItem.contentY = pageHelp.y + pageHelp.height', "4,5"),
+        QTest.qWait(30)
+        for change, reason in [("", "Scroll down"), ('form.contentItem.contentY = form.endY', "Choose a change"),
+                               ('pages.text = "4,"; form.contentItem.contentY = pageHelp.y + pageHelp.height', "4,5"),
                                ('pages.text = ""; gap.checked = true; distance.text = "0"', "minimum gap")]:
             if change:
                 self.qml(change)
@@ -357,6 +359,7 @@ MuseScore {
         self.open_dialog()
         self.qml('pages.text = "4,5"; report.errors.push("move would leave an empty system"); applyButton.clicked()')
         self.assertNotIn("source system", self.qml("outcome"))
+        self.assertIn("system breaks and page counts", self.qml("reviewStep.text"))
         self.assertFalse(self.qml("applyButton.enabled"))
         self.click_control("copyButton")
         self.assertEqual(self.app.clipboard().text(), self.qml("settingsText()"))
@@ -436,7 +439,8 @@ MuseScore {
         self.open_dialog()
         self.assertTrue(self.qml("pasteButton.enabled && !hasChanges"))
         self.click_control("pasteButton")
-        self.assertTrue(self.qml("confirmMove.visible && !pasteButton.enabled"))
+        self.assertTrue(self.qml("confirmMove.visible && confirmMove.activeFocus && !pasteButton.enabled"))
+        self.assertIn("Settings pasted", self.qml("pasteHelp.text"))
         self.assertIn("system 2 to system 3", self.qml("requestSummary"))
         self.assertIn("9.5 sp above staff 3", self.qml("requestSummary"))
         self.assertTrue(self.qml("received === null"))
@@ -496,9 +500,12 @@ MuseScore {
         self.view.resize(320, 240)
         QTest.qWait(30)
         top = self.qml("pages.y")
+        self.assertLessEqual(self.qml("pageHelp.mapToItem(form, 0, pageHelp.height).y"),
+                             self.qml("form.availableHeight"))
         QTest.keyClick(self.view, Qt.Key_4)
         QTest.qWait(30)
         self.assertTrue(self.qml("pasteButton.visible && !pasteButton.enabled"))
+        self.assertIn("Reopen to paste", self.qml("pasteHelp.text"))
         self.assertEqual(self.qml("pages.y"), top)
 
     def test_repeated_move_help_stays_with_the_checkbox_in_a_small_dialog(self):
@@ -524,9 +531,44 @@ MuseScore {
         self.open_dialog()
         self.qml('pages.text = "3"; report.warnings.push("Review score", "Check the page"); applyButton.clicked()')
         QTest.qWait(30)
-        self.assertLess(self.qml("copyRow.y"), self.qml("reviewStep.y"))
+        self.assertGreater(self.qml("copyRow.y"), self.qml("undoStep.y"))
         self.assertEqual(self.qml("copyRow.columns"), 2)
         self.assertIn("Paste settings", self.qml("reuseHelp.text"))
-        self.assertTrue(self.qml("reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
+        self.assertTrue(self.qml("reuseHelp.text.startsWith('Optional') && reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
         self.assertIn("only if this rebuild changed the score and is still the latest edit", self.qml("undoStep.text"))
         self.assertLessEqual(self.qml("undoStep.y + undoStep.height"), self.qml("results.availableHeight"))
+
+    def test_failed_rebuild_names_requested_systems_and_overlay_checks(self):
+        self.open_dialog()
+        self.qml('move.currentIndex = 2; row.value = 2; gap.checked = true; staff.value = 4; '
+                 'report.errors.push("move would leave an empty system"); applyButton.clicked()')
+        self.assertIn("systems 2 and 3", self.qml("reviewStep.text"))
+        self.assertIn("gap above staff 4", self.qml("reviewStep.text"))
+        self.assertIn("page breaks", self.qml("overlayStep.text"))
+        self.assertIn("Jianpu overlay", self.qml("overlayStep.text"))
+        self.assertIn("3. Use Undo only if", self.qml("undoStep.text"))
+        self.assertFalse(self.qml("applyButton.enabled"))
+
+    def test_multiple_page_count_warnings_skip_a_short_final_page(self):
+        self.open_dialog()
+        self.qml('pages.text = "2,3"; report.pageStarts = [[1], [2,3,4], [5,6,7,8], [9,10], [11]]; '
+                 'report.warnings = ["MuseScore wrapped additional systems; check pageStarts", '
+                 '"systems per page limited by available height or existing breaks; check pageStarts"]; '
+                 'applyButton.clicked()')
+        self.assertIn("Page 1 has 1 system instead of 2", self.qml("outcome"))
+        self.assertTrue(self.qml("outcome.endsWith('Also check pages 3, 4.')"))
+        self.assertIn("wrapped extra systems", self.qml("otherWarnings[0]"))
+
+    def test_focused_confirmation_does_not_skip_long_pasted_page_list(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page " + "4," * 200 +
+                                     "5\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        QTest.qWait(30)
+        self.assertTrue(self.qml("confirmMove.activeFocus && !applyButton.enabled"))
+        QTest.keyClick(self.view, Qt.Key_Space)
+        self.assertTrue(self.qml("confirmMove.checked && form.needsReview && applyButton.activeFocus"))
+        self.assertEqual(self.qml("intent.mapToItem(form, 0, 0).y"), 0)
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null"))

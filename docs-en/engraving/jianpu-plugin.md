@@ -21,12 +21,14 @@ After enabling it in Plugins › Manage Plugins:
 Open **HarpScore Jianpu: Adjust Layout** and enter only the settings you want to change. Check the **On apply** summary before applying them. In compact windows, choose **Review changes** to see the summary. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
 
 - **Systems per page** accepts a sequence such as `4,5` for four systems on page one and five on each subsequent page. Leave it blank to skip the page count request.
-- **System** counts from the beginning of the score. Before moving a measure, check that its source system has at least two measures. With **No move** selected, you can still choose a system for a gap adjustment.
+- **Target system** applies to both the measure move and the staff gap. Count from the beginning of the score. Before moving a measure, check that its source system has at least two measures. Select **No move** to adjust just the gap.
 - **Staff** counts from the top. **Minimum gap** sets the minimum space above that staff. One sp is the distance between adjacent staff lines.
 
-For **Completed with … warnings**, check the indicated page or part. For **Rebuild failed** with **Score status unconfirmed**, inspect the requested measure move, system breaks or staff spacing. Use Undo only if this rebuild changed the score and is still the last edit. If unsure, compare the score with a saved copy.
+For **Completed with … warnings**, check the listed pages or parts. A short final page is normal. Expand **Other warnings** for additional issues.
 
-To reuse the settings, choose **Copy settings** on the result screen. Close the dialog, check the score, reopen **Adjust Layout** and choose **Paste settings** before editing. Pasting only fills the form. Check the system, staff and move direction again. If the measure has already moved, select **No move**. Check **This move is still needed** only if you still need the move.
+If you see **Rebuild failed** and **Score status unconfirmed**, the score may have changed. Close the dialog and check both systems involved in a move, any requested staff gap and the page breaks. Look for missing or duplicate numbers in the Jianpu overlay. Compare with a saved copy if unsure. Use Undo only if this rebuild changed the score and is still the latest edit.
+
+To reuse settings, choose **Copy settings** before closing the result. After checking the score, reopen **Adjust Layout** and choose **Paste settings** before editing. Paste fills the form and becomes unavailable once you edit it. Check the system and staff numbers against the current score. If you pasted a move, the confirmation box receives focus. Select **No move** if the measure has already moved. Select **This move is still needed** only after checking the move direction and the current score. Review the summary before applying.
 
 ## Plugin commands
 

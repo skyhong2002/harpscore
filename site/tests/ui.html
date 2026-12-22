@@ -33,6 +33,16 @@
     check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');
     const lookup = visible('.rule-search-link');
     check(lookup.length === 1 && lookup[0].href.endsWith('/' + prefix + 'rules/?q=J08a'), 'target rule leads back to the localized index');
+    check(visible('.rule-context')[0]?.textContent.includes(' / '), 'target chapter and section');
+    frame.width = 1440;
+    check(visible('.rule-search-link').length === 1, 'desktop rule search link');
+    frame.width = 390;
+    await load(prefix + 'rules/?q=J08');
+    await new Promise(resolve => {
+      frame.onload = resolve;
+      get('.definition[href$="#J08a"]').click();
+    });
+    check(visible('.rule-search-link')[0]?.href.endsWith('/rules/?q=J08'), 'keep the originating search');
     await load(prefix + 'rules/?q=J08a');
     const matches = visible('[data-rule]');
     check(matches.length > 0 && matches.length === parseInt(get('#count').textContent), 'visible count');
@@ -168,6 +178,45 @@
     frame.width = 1440;
     check(visible('.excerpt').length === 4, 'paired bars on wide screens');
     check(pair[0].getBoundingClientRect().right < pair[1].getBoundingClientRect().left, 'side by side');
+    await pair[0].querySelector('img').decode();
+    for (const [i, excerpt] of pair.entries()) {
+      if (i === 0) frame.height = 620;
+      const rect = excerpt.querySelector(i % 2 ? '.first, .second' : '.aligned').getBoundingClientRect();
+      excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1,
+        clientX: rect.right - 12, clientY: rect.bottom - 24 }));
+      check(visible('.pan button[aria-current="true"]')[0]?.textContent === (i < 2 ? '34' : '36'), 'desktop bar selection');
+      const paper = get('.detail-paper');
+      check(paper.scrollWidth > paper.clientWidth * 1.5, 'desktop magnification');
+      if (i % 2) check(paper.scrollTop > 0, 'desktop lower part in view');
+      if (i === 0) {
+        check(paper.scrollTop > 0, 'selected part requires scrolling in a short viewport');
+        frame.height = 930;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        check(paper.scrollTop === 0, 'resized Jianpu fits vertically');
+      }
+      get('dialog .switch').click();
+      const chord = visible('dialog .part-labels span')[3].getBoundingClientRect();
+      check(chord.bottom <= paper.getBoundingClientRect().bottom, 'keep the selected lower part when switching');
+      get('dialog form button').click();
+      frame.height = 844;
+    }
+    for (const [before, after] of [[620, 720], [1100, 500]]) {
+      frame.height = before;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      pair[1].click();
+      const scrollArea = get('.detail-paper');
+      check(scrollArea.hasAttribute('data-more'), 'right edge signals more music');
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      frame.height = after;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      check(visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= scrollArea.getBoundingClientRect().bottom,
+        'resize keeps the part reached by scrolling');
+      visible('.pan button')[3].click();
+      check(!scrollArea.hasAttribute('data-more'), 'last bar is not faded');
+      get('dialog form button').click();
+    }
+    frame.height = 844;
     for (const passage of ['9-12', '33-36']) {
       get('[data-passage-option="' + passage + '"]').click();
       const halves = visible('.fragment');

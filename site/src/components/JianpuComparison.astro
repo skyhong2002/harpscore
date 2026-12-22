@@ -16,8 +16,8 @@ const barlines = {
   '9-12': { numbered: [300, 558, 891], staff: [195, 368, 559] },
   '33-36': { numbered: [307, 608, 880], staff: [192, 377, 551] },
 };
-// Coordinates are in the original 160 dpi crop. The 480 dpi staff exports
-// use the identical viewport. Only pixel-based zoom navigation needs scaling.
+// Coordinates use the original 160 dpi crop. Only pixel-based zoom navigation
+// needs the scale of the 480 dpi staff and 640 dpi numbered exports.
 function viewport(file: keyof typeof assets) {
   const image = assets[file];
   const scale = 'scale' in image ? image.scale : 1;
@@ -143,11 +143,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <span>{t('小節', 'Bar')}</span>
       {[0, 1, 2, 3].map(() => <button type="button"></button>)}
     </div>
+    <p class="pan">{t('左右捲動或選擇小節', 'Scroll sideways or select a bar')} ↔</p>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
       <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
       <img alt="" />
     </div>
-    <p class="pan">{t('左右滑動或選擇小節', 'Swipe or select a bar')} ↔</p>
   </dialog>
 </figure>
 
@@ -195,6 +195,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const jumps = [...dialog.querySelectorAll<HTMLButtonElement>('.pan button')];
     let boundaries: number[] = [];
     let current = 0;
+    let voice = 0;
+    let lastTop = 0;
     let alternate: HTMLImageElement;
     function showScore(image: HTMLImageElement) {
       const panel = image.closest<HTMLElement>('.version-panel')!;
@@ -216,13 +218,36 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const firstBar = parseInt(passage.dataset.passagePanel!, 10);
       jumps.forEach((button, i) => button.textContent = String(firstBar + i));
       boundaries = [0, ...image.dataset.lines!.split(',').map(x => Number(x) / image.naturalWidth), 1];
-      paper.scrollTop = 0;
+    }
+    function centerPart() {
+      paper.scrollTop = labels[voice].offsetTop - paper.clientHeight / 2;
+      lastTop = paper.scrollTop;
+    }
+    function rememberPart() {
+      // If all four parts fit, keep the clicked part rather than inferring
+      // one from the middle of the page. Only vertical scrolling changes it.
+      if (paper.scrollHeight <= paper.clientHeight || Math.abs(paper.scrollTop - lastTop) < 1) return;
+      lastTop = paper.scrollTop;
+      if (lastTop <= 1) {
+        voice = 0;
+        return;
+      }
+      if (lastTop + paper.clientHeight >= paper.scrollHeight - 1) {
+        voice = labels.length - 1;
+        return;
+      }
+      const center = paper.scrollTop + paper.clientHeight / 2;
+      const offsets = Array.from(labels, label => Math.abs(label.offsetTop - center));
+      voice = offsets.indexOf(Math.min(...offsets));
     }
     toggle.addEventListener('click', () => {
+      rememberPart();
       showScore(alternate);
+      centerPart();
       if (fit.getAttribute('aria-pressed') === 'false') jump(current);
     });
     function position() {
+      paper.toggleAttribute('data-more', paper.scrollLeft + paper.clientWidth < paper.scrollWidth - 1);
       const center = (paper.scrollLeft + (paper.clientWidth - detail.offsetLeft) / 2) / detail.clientWidth;
       current = paper.scrollLeft <= 1 ? 0
         : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
@@ -237,14 +262,20 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
     jumps.forEach((button, i) => button.addEventListener('click', () => jump(i)));
     window.addEventListener('resize', () => {
-      if (dialog.open && fit.getAttribute('aria-pressed') === 'false') jump(current);
+      if (!dialog.open) return;
+      centerPart();
+      if (fit.getAttribute('aria-pressed') === 'false') jump(current);
     });
     paper.addEventListener('scroll', () => {
-      if (dialog.open && fit.getAttribute('aria-pressed') === 'false') position();
+      if (!dialog.open) return;
+      rememberPart();
+      if (fit.getAttribute('aria-pressed') === 'false') position();
     });
     fit.addEventListener('click', () => {
+      rememberPart();
       const fitting = fit.getAttribute('aria-pressed') !== 'true';
       fit.setAttribute('aria-pressed', String(fitting));
+      centerPart();
       if (!fitting) jump(current);
     });
     for (const link of preview.querySelectorAll<HTMLAnchorElement>('.version-panel .excerpt')) {
@@ -291,16 +322,28 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         // For pointer input, locate the bar in the original four-bar crop.
         // Keyboard activation starts with the first bar of the visible pair.
         let index = part === continuation ? 2 : 0;
-        if (event.detail && matchMedia('(max-width: 870px)').matches) {
-          const rect = part.querySelector('.first, .second')!.getBoundingClientRect();
+        voice = 0;
+        if (event.detail) {
+          const aligned = part.querySelector('.aligned');
+          const crop = aligned?.getClientRects().length ? aligned : part.querySelector('.first, .second')!;
+          const rect = crop.getBoundingClientRect();
+          const rows = part.querySelectorAll('.part-labels span');
+          if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
+            const offsets = Array.from(rows, row => {
+              const box = row.getBoundingClientRect();
+              return Math.abs(box.top + box.height / 2 - event.clientY);
+            });
+            voice = offsets.indexOf(Math.min(...offsets));
+          }
           if (event.clientX >= rect.left && event.clientX <= rect.right) {
             const x = (event.clientX - rect.left) / rect.width;
             const position = part === continuation ? boundaries[2] + x * (1 - boundaries[2])
-              : x * rect.width / image.getBoundingClientRect().width;
+              : continuation.getClientRects().length ? x * boundaries[2] : x;
             index = boundaries.slice(1, -1).filter(line => line <= position).length;
           }
         }
         dialog.showModal();
+        centerPart();
         jump(index);
       });
     }
@@ -376,7 +419,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .version-label { display: inline; vertical-align: middle; margin-right: .65rem; font-size: .87rem; font-weight: 650; color: var(--accent); margin-bottom: .4rem; }
   [data-format="both"] .versions { gap: 1.25rem; }
   [data-format="both"] .version-panel + .version-panel { padding-top: 1rem; border-top: 1px dashed var(--line); }
-  @media (min-width: 561px) { [data-interactive]:not([data-format="both"]) .version-label { display: none; } }
   .legend { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .87rem; color: var(--muted); padding: 0 1.15rem .7rem; }
 
   .comparison:not([data-interactive]) .zoom-hint,
@@ -397,18 +439,18 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (max-height: 550px) { .detail-legend span, p.pan { display: none; } }
   .detail-paper:focus-visible { outline-offset: -3px; }
   .detail-paper img { width: 100%; min-width: 0; max-width: none; }
-  .fit, .pan { display: none; }
+  .fit { color: var(--accent); border: 1px solid var(--accent); }
+  .fit[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: 165%; }
+  dialog:has(.fit[aria-pressed="false"]) .detail-paper[data-more] { mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent); }
+  .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .3rem 1rem; color: var(--muted); font-size: .9rem; }
+  .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
+  .pan button[aria-current="true"] { background: var(--accent); color: white; }
+  dialog:has(.fit[aria-pressed="true"]) .pan { display: none; }
   @media (max-width: 870px) {
-    .fit { display: block; color: var(--accent); border: 1px solid var(--accent); }
-    .fit[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-    .detail-paper img { /* Keep the arc into the next bar visible at the initial zoom. */
-      min-width: clamp(46rem, 248vw, 95rem); }
-    .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .3rem 1rem; color: var(--muted); font-size: .9rem; }
-    .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
-    .pan button[aria-current="true"] { background: var(--accent); color: white; }
+    /* Keep the arc into the next bar visible at the initial zoom. */
+    dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: clamp(46rem, 248vw, 95rem); }
     .detail-paper { padding: .5rem; grid-template-columns: 2.85rem minmax(0, 1fr); }
-    dialog:has(.fit[aria-pressed="true"]) .detail-paper img { min-width: 0; }
-    dialog:has(.fit[aria-pressed="true"]) .pan { display: none; }
   }
   @media (max-width: 710px) {
     .detail-bar strong { width: 100%; }

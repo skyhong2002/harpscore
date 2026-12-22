@@ -41,6 +41,7 @@ HarpScoreJianpu {
         pristine = true;
     }
     property bool pristine: false
+    property bool justPasted: false
     property string pasteError: ""
     property bool pastedMove: false
     property string outcome: ""
@@ -68,6 +69,7 @@ HarpScoreJianpu {
 
     function edited() {
         pristine = false;
+        justPasted = false;
         pasteError = "";
     }
 
@@ -118,7 +120,9 @@ HarpScoreJianpu {
             staff.value = draft.staff;
             distance.text = draft.gap;
         }
-        pages.forceActiveFocus();
+        justPasted = true;
+        if (pastedMove) confirmMove.forceActiveFocus(Qt.TabFocusReason);
+        else pages.forceActiveFocus();
     }
 
     // Conversion can reflow the current systems. Reject only requests that
@@ -158,7 +162,7 @@ HarpScoreJianpu {
         if (reason.includes("move would leave an empty system")) {
             if (!move.currentIndex) return "MuseScore reported an empty system. Check the score’s system breaks.";
             var source = move.currentIndex === 1 ? row.value + 1 : row.value;
-            return "System " + source + " would be empty. Move a measure from a system with at least two measures.";
+            return "Rebuild stopped because system " + source + " would be empty. Move a measure from a system with at least two measures.";
         }
         if (reason.includes("move needs two adjacent systems"))
             return "System " + row.value + " needs a following system. Choose an earlier system.";
@@ -168,15 +172,26 @@ HarpScoreJianpu {
         if (reason.includes("requested layout does not fit"))
             return "The new layout exceeds the available width. Check the breaks"
                    + (targetsSystem ? " near system " + row.value : "") + ".";
+        if (reason.includes("wrapped additional systems"))
+            return "MuseScore wrapped extra systems. Check the system breaks.";
         if (reason.includes("pageStarts")) {
             var actual = report.pageStarts || [];
             var requested = report.systemsPerPage || (counts ? counts.split(",").map(Number) : []);
+            var affected = [];
             for (var p = 0; p < actual.length && requested.length; p++) {
                 var target = requested[Math.min(p, requested.length - 1)];
                 var n = actual[p].length;
                 if (n > target || (n < target && p < actual.length - 1))
-                    return "Page " + (p + 1) + " has " + n + (n === 1 ? " system" : " systems")
-                           + " instead of " + target + ". Check page breaks and available space.";
+                    affected.push(p + 1);
+            }
+            if (affected.length) {
+                var first = affected.shift();
+                var count = actual[first - 1].length;
+                var expected = requested[Math.min(first - 1, requested.length - 1)];
+                return "Page " + first + " has " + count + (count === 1 ? " system" : " systems")
+                       + " instead of " + expected + ". Check page breaks and available space."
+                       + (affected.length ? " Also check " + (affected.length === 1 ? "page " : "pages ")
+                          + affected.join(", ") + "." : "");
             }
             return (requested.length ? "The requested layout did not fit." : "MuseScore wrapped extra systems.")
                    + " Check page breaks and try fewer systems per page.";
@@ -199,6 +214,7 @@ HarpScoreJianpu {
             contentWidth: availableWidth
 
             readonly property real endY: Math.max(0, contentHeight - availableHeight)
+            onEndYChanged: if (confirmMove.activeFocus) contentItem.contentY = endY
             readonly property real previewY: Math.min(preview.y + intent.y, endY)
             readonly property bool needsReview: preview.visible && availableHeight > 0 && contentItem.contentY + 1 < endY
             readonly property bool reviewing: needsReview && contentItem.contentY + 1 >= previewY
@@ -226,21 +242,29 @@ HarpScoreJianpu {
             ColumnLayout {
                 id: fields
                 width: form.availableWidth
-                spacing: root.width < 425 ? 4 : 5
+                spacing: root.width < 425 ? 4 : 3
                 RowLayout {
                     Layout.fillWidth: true
-                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Systems per page"; font.bold: true }
                     Button {
                         id: pasteButton
                         enabled: root.pristine
                         text: "Paste settings"
                         horizontalPadding: 10
-                        Accessible.description: enabled ? "Fill the form from copied layout settings without applying them."
-                                                        : "Only available before editing a new form."
+                        Accessible.description: pasteHelp.text
                         onActiveFocusChanged: form.reveal(this)
                         onClicked: root.pasteSettings()
                     }
+                    Label {
+                        id: pasteHelp
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: root.pristine ? "Fills the whole form."
+                              : root.justPasted ? "Settings pasted. Review below."
+                              : "Edited. Reopen to paste."
+                    }
                 }
+                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
+                Label { text: "Systems per page"; font.bold: true }
                 TextField {
                     id: pages
                     onTextChanged: root.edited()
@@ -259,7 +283,7 @@ HarpScoreJianpu {
                     onHeightChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
                     color: root.validPages ? palette.windowText : root.errorInk
                     text: root.addingCount ? "Add the next count, e.g. 4,5."
-                          : root.validPages ? "4,5 = 4 on page 1, then 5 per page."
+                          : root.validPages ? "4,5 = 4 on page 1, then 5 each."
                           : "Use whole numbers ≥ 1, like 4,5."
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
@@ -269,8 +293,7 @@ HarpScoreJianpu {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        font.bold: true
-                        text: "System for move and gap"
+                        text: "<b>Target system</b> for move and gap"
                     }
                     SpinBox {
                         id: row
@@ -296,7 +319,7 @@ HarpScoreJianpu {
                         textFromValue: function (n, locale) {
                             return n ? String(n) : invalidDraft;
                         }
-                        Accessible.name: "System number from the start of the score for move and gap"
+                        Accessible.name: "Target system from the start of the score for move and gap"
                         Accessible.description: systemHelp.text
                         onActiveFocusChanged: form.reveal(this)
                     }
@@ -392,7 +415,7 @@ HarpScoreJianpu {
                 }
                 ColumnLayout {
                     id: preview
-                    spacing: 4
+                    spacing: root.width < 425 ? 2 : 4
                     visible: !!root.requestSummary
                     Layout.fillWidth: true
                     ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
@@ -410,7 +433,7 @@ HarpScoreJianpu {
                         visible: confirmMove.visible
                         wrapMode: Text.WordWrap
                         color: root.warningInk
-                        text: "Check the score. The measure may have moved.\nIf still needed, check the box to enable Apply."
+                        text: "Review the score. The measure may have moved.\nIf still needed, select the box to enable Apply."
                     }
                     CheckBox {
                         id: confirmMove
@@ -420,6 +443,13 @@ HarpScoreJianpu {
                         bottomPadding: 10
                         Accessible.description: moveHelp.text
                         onActiveFocusChanged: if (activeFocus) form.contentItem.contentY = form.endY
+                        // Focusing the confirmation can skip a long pasted summary.
+                        onToggled: {
+                            if (checked && form.previewY + 1 < form.endY) {
+                                form.contentItem.contentY = form.previewY;
+                                applyButton.forceActiveFocus(Qt.TabFocusReason);
+                            }
+                        }
                     }
                 }
             }
@@ -432,7 +462,8 @@ HarpScoreJianpu {
                      && (root.validPages || form.contentItem.contentY >= pageHelp.y + pageHelp.height)
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: root.pasteError || root.disabledReason
+            text: root.pasteError || (!root.hasChanges && form.contentItem.contentY + 1 < form.endY
+                    ? "Scroll down for moves and gaps ↓" : root.disabledReason)
             color: root.pasteError ? root.errorInk : palette.windowText
         }
         ScrollView {
@@ -489,6 +520,34 @@ HarpScoreJianpu {
                     textFormat: Text.PlainText
                     text: root.otherWarnings.join("\n\n")
                 }
+                Label { visible: root.failed; text: "Score status unconfirmed"; font.bold: true }
+                Label {
+                    id: reviewStep
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font.bold: true
+                    text: {
+                        if (!root.failed) return "1. Close and compare the score before saving.";
+                        var target = move.currentIndex ? "systems " + row.value + " and " + (row.value + 1)
+                                   : gap.checked ? "system " + row.value : "system breaks and page counts";
+                        if (gap.checked) target += ", including the gap above staff " + staff.value;
+                        return "1. Close and check " + target + ".";
+                    }
+                }
+                Label {
+                    id: overlayStep
+                    visible: root.failed
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "2. " + (root.targetsSystem ? "Check page breaks. " : "")
+                          + "Look for missing or duplicate numbers in the Jianpu overlay."
+                }
+                Label {
+                    id: undoStep
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: (root.failed ? "3. " : "2. ") + "Use Undo only if this rebuild changed the score and is still the latest edit."
+                }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 Label { text: "Requested layout"; font.bold: true }
                 TextEdit {
@@ -532,24 +591,8 @@ HarpScoreJianpu {
                         id: reuseHelp
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "To edit these settings, reopen Adjust Layout and choose Paste settings."
+                        text: "Optional. Copy before closing. Reopen Adjust Layout after review to use Paste settings."
                     }
-                }
-                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
-                Label { visible: root.failed; text: "Score status unconfirmed"; font.bold: true }
-                Label {
-                    id: reviewStep
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    font.bold: true
-                    text: root.failed ? "1. Close and check the score before editing."
-                                      : "1. Close and compare the score before saving."
-                }
-                Label {
-                    id: undoStep
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    text: "2. Use Undo only if this rebuild changed the score and is still the latest edit."
                 }
             }
         }
@@ -592,7 +635,8 @@ HarpScoreJianpu {
                         root.failed = report.errors.length > 0;
                         // Engraving notices can precede the page warning.
                         var warnings = report.warnings.slice();
-                        var page = warnings.findIndex(function (w) { return w.includes("pageStarts"); });
+                        var page = warnings.findIndex(function (w) { return w.includes("systems per page limited"); });
+                        if (page < 0) page = warnings.findIndex(function (w) { return w.includes("pageStarts"); });
                         var reason = root.failed ? report.errors[0] : warnings.splice(Math.max(0, page), 1)[0];
                         root.outcome = root.explain(reason);
                         root.otherWarnings = warnings.map(root.explain);

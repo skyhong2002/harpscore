@@ -106,6 +106,26 @@ const { title, summary } = copy(doc);
   // Mark the section being read in the desktop table of contents.
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
   const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  // Direct links work without a referrer. For a visit from the local rule
+  // index, preserve the reader's query even when a match was a cross-reference.
+  const from = document.referrer && new URL(document.referrer);
+  const chapter = document.querySelector('.doc-head h1')!.textContent;
+  let section = '';
+  for (const node of document.querySelectorAll<HTMLElement>('.prose h2, .prose .rule-links')) {
+    if (node.matches('h2')) {
+      section = node.textContent;
+      continue;
+    }
+    const context = document.createElement('span');
+    context.className = 'rule-context';
+    context.textContent = [chapter, section].filter(Boolean).join(' / ');
+    const search = node.querySelector<HTMLAnchorElement>('.rule-search-link')!;
+    node.insertBefore(context, search);
+    if (from && from.origin === location.origin && from.pathname === search.pathname && from.searchParams.get('q')) {
+      search.search = new URLSearchParams({ q: from.searchParams.get('q')! }).toString();
+      search.textContent = document.documentElement.lang === 'en' ? 'Back to search results' : '返回搜尋結果';
+    }
+  }
   if (links.length) {
     // Anchored headings stop at scroll-padding-top, just under the sticky header.
     const line = Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 24;
@@ -161,7 +181,10 @@ const { title, summary } = copy(doc);
      "article" outranks the shared rule styles in global.css, whatever the load order. */
   article .prose :global(.rule) { --pad: 0.15rem; padding-block: var(--pad); }
   article .prose :global(.rule-links) { display: contents; }
-  article .prose :global(.rule-search-link) { display: none; }
+  article .prose :global(.rule-search-link), article .prose :global(.rule-context) { display: none; }
+  article .prose :global(.rule:target .rule-links) { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; justify-content: space-between; font-size: .88rem; }
+  article .prose :global(.rule:target .rule-context) { display: inline; color: var(--muted); overflow-wrap: anywhere; }
+  article .prose :global(.rule:target .rule-search-link) { display: inline-flex; align-items: center; min-height: 44px; }
   article .prose :global(.rule-id) { top: calc(var(--pad) + 0.33rem); }
   article .prose :global(.rule:target) {
     --pad: 0.7rem; margin-inline: -0.75rem; padding-inline: 5.35rem 0.75rem;
@@ -172,8 +195,7 @@ const { title, summary } = copy(doc);
   @media (max-width: 560px) {
     /* The ID takes its own line, as in the rule index, so IDs and text share one left edge. */
     article .prose :global(.rule-id) { display: block; width: fit-content; min-width: 3.6rem; margin: 0 0 0.3rem; }
-    article .prose :global(.rule:target .rule-links) { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; justify-content: space-between; }
-    article .prose :global(.rule:target .rule-search-link) { display: inline-flex; align-items: center; min-height: 44px; font-size: .88rem; }
+    article .prose :global(.rule:target .rule-context) { order: -1; flex-basis: 100%; }
     article .prose :global(.rule:target) { --pad: 0.85rem; padding-inline: 0.75rem; }
   }
   .doc-menu { display: none; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
