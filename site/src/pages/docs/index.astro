@@ -2,12 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import { localize } from '../../lib/i18n';
 import { docCopy, localizedChapters } from '../../lib/documentation';
+import { rules } from '../../lib/rules.mjs';
+import { siteTerms } from '../../views/docs/terms';
 import { handbook } from '../../lib/site';
 
 const { locale, t, page, doc: chapter } = localize(Astro.currentLocale);
 
 const sections = await handbook();
 const translations = await localizedChapters(locale);
+// "J" and 48 for a chapter whose rules run J01, J02, ...
+const ruleGroups = Object.groupBy(rules(locale), (rule) => rule.doc);
 ---
 <Base title={t('手冊', 'Handbook')} description={t('HarpScore 的完整規則、流程、偏好與決策紀錄。', 'The HarpScore rules, workflow, preferences and decision history.')} current="docs">
   <div class="wrap">
@@ -16,29 +20,44 @@ const translations = await localizedChapters(locale);
       <p class="lead">
         {t('從 MuseScore 自動簡譜到口琴配器。網站與 agent skill 共用同一份規範。', 'From automatic Jianpu in MuseScore to arranging for harmonica. The website and agent skill share the same rules.')}
       </p>
+      <form class="rule-search" role="search" action={page('rules/')} method="get">
+        <label for="rule-query">{t('搜尋規則與決策', 'Search rules and decisions')}</label>
+        <div>
+          <input id="rule-query" name="q" type="search" placeholder={t('J08a、Bass、減時線…', 'J08a, Bass, Jianpu…')} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <button class="button" type="submit">{t('搜尋', 'Search')}</button>
+        </div>
+      </form>
     </header>
 
     <nav class="grid quick-links" aria-label={t('常用文件', 'Frequently used resources')}>
       <a class="card" href={chapter('engraving/jianpu-plugin')}><h2>{t('外掛使用說明', 'Plugin guide')}</h2><p>{t('安裝、版面調整指令、逐頁驗證和已知限制。', 'Installation, layout commands, page-by-page verification and known limitations.')}</p></a>
       <a class="card" href={page('rules/?q=J08a')}><h2>{t('依規則編號查找', 'Find a rule by ID')}</h2><p>{t('從 J08a 的字形對齊開始，或輸入想找的關鍵字。', 'Start with J08a on glyph alignment or enter a keyword.')}</p></a>
-      <a class="card" href={page('download/#agent')}><h2>{t('安裝 agent skill', 'Install the agent skill')}</h2><p>{t('取得 SKILL.md、協作指令和可攜式文件包。', 'Get SKILL.md, the starter prompt and the portable reference kit.')}</p></a>
+      <a class="card" href={page('download/#resources')}><h2>{t('安裝 agent skill', 'Install the agent skill')}</h2><p>{t('取得 SKILL.md、協作指令和可攜式文件包。', 'Get SKILL.md, the starter prompt and the portable reference kit.')}</p></a>
+    </nav>
+
+    <nav class="section-jump" aria-label={t('文件分類', 'Documentation sections')}>
+      <ul role="list">
+        {sections.map((section) => <li><a href={`#${section.id}`}>{t(section.label, section.labelEn)}</a></li>)}
+      </ul>
     </nav>
 
     {sections.map((section) => (
-      <section class="section">
+      <section class="section" aria-labelledby={section.id}>
         <div class="section-label">
-          <h2>{t(section.label, section.labelEn)}</h2>
+          <h2 id={section.id}>{t(section.label, section.labelEn)}</h2>
           <p class="muted">{t(section.blurb, section.blurbEn)}</p>
         </div>
-        <div class="grid">
+        <ul class="grid" role="list">
           {section.docs.map((doc) => {
             const { title, summary } = docCopy(doc, translations);
-            return <a class="card" href={chapter(doc.id)}>
-              <h3>{title}</h3>
-              {summary && <p>{summary}</p>}
-            </a>;
+            const numbered = ruleGroups[doc.id];
+            return <li><a class="card" href={chapter(doc.id)}>
+              <h3>{siteTerms(title, locale)}</h3>
+              {summary && <p>{siteTerms(summary, locale)}</p>}
+              {numbered && <small>{t(`${numbered[0].id[0]} 編號 · ${numbered.length} 條規則`, `${numbered[0].id[0]} series · ${numbered.length} rules`)}</small>}
+            </a></li>;
           })}
-        </div>
+        </ul>
       </section>
     ))}
   </div>
@@ -48,9 +67,32 @@ const translations = await localizedChapters(locale);
   .section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; padding: 2rem 0; border-top: 1px solid var(--line); }
   .section-label h2 { margin: 0 0 0.3rem; font-size: 1.3rem; }
   .section-label p { margin: 0; font-size: 0.92rem; }
+  .section-label { position: sticky; top: 5rem; align-self: start; min-width: 0; }
+  .section .grid { list-style: none; margin: 0; padding: 0; }
+  .card { height: 100%; overflow-wrap: anywhere; }
   .card h3 { font-size: 1.05rem; }
+  .card small { display: block; margin-top: 0.6rem; color: var(--muted); font-size: 0.8rem; }
+  .rule-search { margin-top: 1.5rem; max-width: 34rem; }
+  .rule-search label { display: block; margin-bottom: 0.4rem; font-size: 0.91rem; font-weight: 650; }
+  .rule-search div { display: flex; gap: 0.6rem; }
+  .rule-search input { flex: 1; min-width: 0; min-height: 2.9rem; font: 400 1rem/1.5 var(--sans); padding: 0.6rem 0.8rem; border: 1px solid var(--control); border-radius: 8px; background: #fff; color: var(--ink); text-overflow: ellipsis; }
+  .rule-search input:focus-visible { border-color: var(--accent); outline-offset: 1px; border-radius: 8px; }
+  .rule-search input::placeholder { color: var(--muted); opacity: 1; }
+  .rule-search .button { flex: none; }
+  .section-jump { display: none; }
+  .section-jump ul { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 1.5rem; padding: 0; }
+  .section-jump a { display: block; padding: 0.4rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 0.9rem; text-decoration: none; }
+  .section-jump a:hover { background: var(--accent-soft); border-color: var(--accent); }
   .quick-links { margin-bottom: 2.3rem; }
   .quick-links a { background: var(--accent-soft); }
   .quick-links h2 { margin: 0; font-size: 1.13rem; }
-  @media (max-width: 760px) { .section { grid-template-columns: 1fr; gap: 1rem; } }
+  @media (max-width: 860px) {
+    .section { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .section-label { position: static; }
+    .section-jump { display: block; }
+    .grid { gap: 0.8rem; }
+    .card { padding: 1rem 1.1rem; }
+  }
+  /* The rule index filters in the browser, so searching from here needs scripting too. */
+  @media (scripting: none) { .rule-search { display: none; } }
 </style>

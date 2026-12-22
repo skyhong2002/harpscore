@@ -1,13 +1,15 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import ChapterNav from './ChapterNav.astro';
 import { localize } from '../../lib/i18n';
 import { docCopy, localizedChapters } from '../../lib/documentation';
 import { REPO, handbook, sectionOf, SECTIONS, type Doc } from '../../lib/site';
+import { siteTerms, usesSourceTerm } from './terms';
 
 interface Props { doc: Doc }
 
-const { locale, t, doc: chapter } = localize(Astro.currentLocale);
+const { locale, t, page, doc: chapter } = localize(Astro.currentLocale);
 
 const { doc } = Astro.props;
 const translations = await localizedChapters(locale);
@@ -30,36 +32,49 @@ const previous = flat[index - 1];
 const next = flat[index + 1];
 const section = SECTIONS.find((s) => s.id === sectionOf(doc));
 const toc = headings.filter((h) => h.depth === 2);
-const { title, summary } = docCopy(doc, translations);
+const copy = (entry: Doc) => {
+  const { title, summary } = docCopy(entry, translations);
+  return { title: siteTerms(title, locale), summary: summary && siteTerms(summary, locale) };
+};
+const { title, summary } = copy(doc);
 ---
 <Base title={title} description={summary} current="docs">
   <div class="wrap doc-layout" data-heading-alternates={JSON.stringify(headingAlternates)}>
-    <aside class="doc-nav" aria-label={t('手冊章節', 'Handbook chapters')}>
-      {sections.map((s) => (
-        <section>
-          <h2>{t(s.label, s.labelEn)}</h2>
-          <ul>
-            {s.docs.map((entry) => (
-              <li><a href={chapter(entry.id)} aria-current={entry.id === doc.id ? 'page' : undefined}>{docCopy(entry, translations).title}</a></li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </aside>
+    <details class="doc-menu chapter-menu">
+      <summary>{t('所有章節', 'All chapters')}</summary>
+      <nav aria-label={t('手冊章節', 'Handbook chapters')}><ChapterNav current={doc.id} /></nav>
+    </details>
+    <nav class="doc-nav" aria-label={t('手冊章節', 'Handbook chapters')}><ChapterNav current={doc.id} /></nav>
 
     <article>
       <header class="doc-head">
-        <p class="eyebrow">{section && t(section.label, section.labelEn)}</p>
+        <p class="eyebrow">
+          <a href={page('docs/')}>{t('文件', 'Docs')}</a>
+          {section && <><span aria-hidden="true"> / </span><a href={page(`docs/#${section.id}`)}>{t(section.label, section.labelEn)}</a></>}
+        </p>
         <h1>{title}</h1>
         {summary && <p class="lead">{summary}</p>}
+        {doc.id === 'engraving/jianpu-plugin' && <div class="actions">
+          <a href={t('#安裝與使用', '#installation-and-use')}>{t('安裝與使用', 'Installation and use')} ↓</a>
+          <a href={t('#重奏設定', '#ensemble-settings')}>{t('設定聲部', 'Ensemble settings')} ↓</a>
+        </div>}
+        {usesSourceTerm(doc.body, locale) && <p class="term-note">內文沿用原始文件的用詞，「插件」即「外掛」。</p>}
       </header>
+      {toc.length > 1 && (
+        <details class="doc-menu toc-menu">
+          <summary>{t('本章段落', 'On this page')}</summary>
+          <nav aria-label={t('本章段落', 'Sections in this chapter')}>
+            <ul role="list" lang={locale}>{toc.map((h) => <li><a href={`#${h.slug}`}>{siteTerms(h.text, locale)}</a></li>)}</ul>
+          </nav>
+        </details>
+      )}
       <div class="prose" lang={locale}>
         <Content />
       </div>
       <footer class="doc-foot">
         <nav class="pager" aria-label={t('上一章與下一章', 'Previous and next chapters')}>
-          {previous ? <a href={chapter(previous.id)}><small>{t('上一章', 'Previous chapter')}</small>{docCopy(previous, translations).title}</a> : <span />}
-          {next && <a class="next" href={chapter(next.id)}><small>{t('下一章', 'Next chapter')}</small>{docCopy(next, translations).title}</a>}
+          {previous ? <a rel="prev" href={chapter(previous.id)}><small>{t('上一章', 'Previous chapter')}</small>{copy(previous).title}</a> : <span />}
+          {next && <a class="next" rel="next" href={chapter(next.id)}><small>{t('下一章', 'Next chapter')}</small>{copy(next).title}</a>}
         </nav>
         <p class="muted">
           {t('原始檔', 'Source file')} <a href={`${REPO}/blob/main/${source}/${doc.id}.md`}><code>{source}/{doc.id}.md</code></a>
@@ -68,13 +83,51 @@ const { title, summary } = docCopy(doc, translations);
     </article>
 
     {toc.length > 1 && (
-      <aside class="toc" aria-label={t('本章段落', 'Sections in this chapter')}>
+      <nav class="toc" aria-label={t('本章段落', 'Sections in this chapter')}>
         <p class="eyebrow">{t('本章', 'On this page')}</p>
-        <ul lang={locale}>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
-      </aside>
+        <ul role="list" lang={locale}>{toc.map((h) => <li><a href={`#${h.slug}`}>{siteTerms(h.text, locale)}</a></li>)}</ul>
+      </nav>
     )}
   </div>
 </Base>
+
+<script>
+  // Keep the current chapter in view when the sidebar is taller than the window.
+  const sidebar = document.querySelector<HTMLElement>('.doc-nav');
+  const active = sidebar?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (sidebar && active && active.offsetTop + active.offsetHeight > sidebar.clientHeight) {
+    // Start at a whole chapter group whenever possible.
+    sidebar.scrollTop = active.closest('section')!.offsetTop;
+    if (active.offsetTop + active.offsetHeight > sidebar.scrollTop + sidebar.clientHeight) {
+      sidebar.scrollTop = active.offsetTop;
+    }
+  }
+
+  // Mark the section being read in the desktop table of contents.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  if (links.length) {
+    // Anchored headings stop at scroll-padding-top, just under the sticky header.
+    const line = Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 24;
+    // The area below the window counts as visible, so even a long jump past a heading is noticed.
+    const observer = new IntersectionObserver(() => {
+      const index = headings.findLastIndex((heading) => heading && heading.getBoundingClientRect().top <= line);
+      links.forEach((link, i) => i === index ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'));
+    }, { rootMargin: `-${line}px 0px 1000000px 0px`, threshold: [0, 1] });
+    for (const heading of headings) if (heading) observer.observe(heading);
+  }
+
+  // Wide tables scroll sideways. Let the keyboard reach them only when they do.
+  const tables = document.querySelectorAll<HTMLElement>('.prose table');
+  const markScrollable = () => tables.forEach((table) => {
+    if (table.scrollWidth > table.clientWidth) table.tabIndex = 0;
+    else table.removeAttribute('tabindex');
+  });
+  if (tables.length) {
+    markScrollable();
+    addEventListener('resize', markScrollable);
+  }
+</script>
 
 <style>
   .doc-layout {
@@ -85,25 +138,55 @@ const { title, summary } = docCopy(doc, translations);
     align-items: start;
   }
   .doc-nav, .toc { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; font-size: 0.9rem; }
-  .doc-nav h2 { font: 600 0.75rem var(--sans); letter-spacing: 0.12em; color: var(--faint); margin: 1.4rem 0 0.4rem; }
-  .doc-nav section:first-child h2 { margin-top: 0; }
-  .doc-nav ul, .toc ul { list-style: none; margin: 0; padding: 0; }
-  .doc-nav a, .toc a { display: block; color: var(--muted); text-decoration: none; padding: 0.22rem 0.6rem; border-left: 2px solid transparent; line-height: 1.5; }
-  .doc-nav a:hover, .toc a:hover { color: var(--ink); }
-  .doc-nav a[aria-current='page'] { color: var(--accent-ink); border-left-color: var(--accent); font-weight: 600; }
+  .toc ul, .toc-menu ul { list-style: none; margin: 0; padding: 0; }
+  .toc a, .toc-menu a { display: block; color: var(--muted); text-decoration: none; padding: 0.22rem 0.6rem; border-left: 2px solid transparent; line-height: 1.5; overflow-wrap: anywhere; }
+  .toc a:hover, .toc-menu a:hover { color: var(--ink); }
+  .toc a:focus-visible { outline-offset: -2px; }
+  .toc a[aria-current] { color: var(--accent-ink); border-left-color: var(--accent); }
   .toc { border-left: 1px solid var(--line); padding-left: 0.4rem; }
   .doc-head { margin-bottom: 2rem; }
+  .term-note { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.88rem; }
   .doc-foot { margin-top: 4rem; border-top: 1px solid var(--line); padding-top: 1.5rem; max-width: 46rem; }
   .pager { display: flex; justify-content: space-between; gap: 1rem; }
-  .pager a { display: flex; flex-direction: column; text-decoration: none; font-weight: 600; }
+  .pager a { display: flex; flex-direction: column; min-width: 0; max-width: 50%; padding-block: 0.3rem; text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+  .pager a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
   .pager .next { text-align: right; margin-left: auto; }
-  .pager small { color: var(--faint); font-weight: 400; }
+  .pager small { color: var(--muted); font-weight: 400; }
+  /* break-word, unlike anywhere, leaves table column widths alone. */
+  article { min-width: 0; overflow-wrap: break-word; }
+  .doc-foot code { overflow-wrap: anywhere; }
+  .eyebrow a { color: inherit; }
+  .eyebrow a:hover { color: var(--accent-ink); }
+  /* The linked rule gets an even tint with room around the text, which keeps its column.
+     "article" outranks the shared rule styles in global.css, whatever the load order. */
+  article .prose :global(.rule) { --pad: 0.15rem; padding-block: var(--pad); }
+  article .prose :global(.rule-id) { top: calc(var(--pad) + 0.33rem); }
+  article .prose :global(.rule:target) {
+    --pad: 0.7rem; margin-inline: -0.75rem; padding-inline: 5.35rem 0.75rem;
+    background: color-mix(in srgb, var(--mark) 24%, transparent); box-shadow: inset 3px 0 var(--mark);
+  }
+  article .prose :global(.rule:target .rule-id) { left: 0.75rem; }
+  @media (forced-colors: active) { article .prose :global(.rule:target) { outline: 2px solid; } }
+  @media (max-width: 560px) {
+    /* The ID takes its own line, as in the rule index, so IDs and text share one left edge. */
+    article .prose :global(.rule-id) { display: block; width: fit-content; min-width: 3.6rem; margin: 0 0 0.3rem; }
+    article .prose :global(.rule:target) { --pad: 0.85rem; padding-inline: 0.75rem; }
+  }
+  .doc-menu { display: none; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+  .doc-menu summary { padding: 0.65rem 1rem; font-size: 0.95rem; font-weight: 600; cursor: pointer; border-radius: var(--radius); }
+  .doc-menu summary:hover { color: var(--accent-ink); }
+  .doc-menu[open] summary { border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+  .doc-menu nav { padding: 0.9rem 0.6rem; font-size: 0.95rem; }
+  .toc-menu { margin-bottom: 2rem; }
+  .toc-menu a { padding-block: 0.45rem; }
   @media (max-width: 1100px) {
     .doc-layout { grid-template-columns: 13rem minmax(0, 1fr); }
     .toc { display: none; }
+    .toc-menu { display: block; }
   }
-  @media (max-width: 760px) {
-    .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-    .doc-nav { position: static; max-height: none; order: 2; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+  @media (max-width: 860px) {
+    .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-top: 1.25rem; }
+    .doc-nav { display: none; }
+    .chapter-menu { display: block; }
   }
 </style>

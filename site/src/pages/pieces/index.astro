@@ -1,8 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { pieceFile, pieces } from '../../lib/site';
+import FilterBar from '../../components/FilterBar.astro';
+import NoResults from '../../components/NoResults.astro';
+import ScorePreview from '../../components/ScorePreview.astro';
+import { ENSEMBLES } from '../../lib/brief.js';
+import { normalizeSearch } from '../../lib/filter-list';
+import { pieceFile, pieces, type Edition } from '../../lib/site';
 import { localize } from '../../lib/i18n';
-import { notationLabel, quantity, scoreCopy, sourceLanguage } from '../../lib/score-copy';
+import { NOTATIONS, editionName, notationLabel, notationTag, quantity, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
 
 const { locale, t, page } = localize(Astro.currentLocale);
 const all = pieces();
@@ -12,70 +17,227 @@ const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
   <div class="wrap">
     <header class="page-head">
       <h1>{t('曲目展示', 'Scores')}</h1>
-      <p class="lead">{t(`瀏覽 HarpScore 編製的 ${all.length} 首曲目、${editions} 個可編輯樂譜版本。`, `Browse ${all.length} pieces and ${editions} editable score editions made with HarpScore.`)}</p>
-      <div class="gallery-tools">
-        <label class="piece-search">{t('找一首曲子', 'Find a piece')}<input type="search" id="piece-search" placeholder={t('搜尋曲名、作曲家或編制', 'Search by title, composer or ensemble')} /></label>
-        <label class="piece-search">{t('記譜方式', 'Notation')}<select id="piece-notation">
-          <option value="">{t('全部', 'All')}</option><option value="numbered">{t('簡譜', 'Jianpu')}</option><option value="staff">{t('五線譜', 'Staff notation')}</option><option value="numbered-wind-and-staff-piano">{t('口琴簡譜＋鋼琴五線譜', 'Harmonica in Jianpu + piano in staff notation')}</option>
-        </select></label>
-      </div>
-      <p id="piece-count" role="status" aria-live="polite">{t(`顯示 ${all.length} 首曲目`, `Showing ${quantity(locale, all.length, '首曲目', 'piece', 'pieces')}`)}</p>
+      <p class="lead">{splitQuantities(t(`瀏覽 HarpScore 編製的 ${all.length} 首曲目、${editions} 個可編輯樂譜版本。`, `Browse ${all.length} pieces and ${editions} editable score editions made with HarpScore.`)).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>
+      <FilterBar inputId="piece-search" countId="piece-count" label={t('找一首曲子', 'Find a piece')}
+        placeholder={t('搜尋曲名、作曲家或編制', 'Search by title, composer or ensemble')}
+        count={t(`顯示 ${all.length} 首曲目`, `Showing ${quantity(locale, all.length, '首曲目', 'piece', 'pieces')}`)}>
+        <div class="field notation">
+          <label for="piece-notation">{t('記譜方式', 'Notation')}</label>
+          <select id="piece-notation" name="notation" autocomplete="off">
+            <option value="">{t('全部', 'All')}</option>
+            {NOTATIONS.map(id => <option value={id}>{notationTag(id, locale)}</option>)}
+          </select>
+        </div>
+      </FilterBar>
     </header>
-    <div class="grid">
+    <ul class="grid" role="list" data-pieces>
       {all.map(piece => {
         const composer = scoreCopy(piece.composer, locale);
-        const summary = piece.summary && scoreCopy(piece.summary, locale);
+        const summary = piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。'
+          ? t('編曲候選版，待聽奏與排練', 'Draft awaiting listening and rehearsal')
+          : piece.summary && !piece.summary.startsWith('HarpScore 製作與重製版本') && scoreCopy(piece.summary, locale);
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
-        const editionKeywords = piece.editions.flatMap(edition => [
-          edition.ensemble, edition.label, scoreCopy(edition.label, 'en'),
+        const available = NOTATIONS.filter(id => piece.editions.some(e => e.notation === id));
+        const pieceKeywords = [piece.title, piece.composer, scoreCopy(piece.composer, 'en')];
+        const editionKeywords = (edition: Edition) => [
+          edition.ensemble, ENSEMBLES[edition.ensemble as keyof typeof ENSEMBLES] ?? '', edition.label.replace(/ · \d+頁 · /, ' '), scoreCopy(edition.label, 'zh-Hant'), scoreCopy(edition.label, 'en'),
           notationLabel(edition.notation, 'zh-Hant'), notationLabel(edition.notation, 'en'),
-        ]);
-        const keywords = [piece.title, piece.composer, scoreCopy(piece.composer, 'en'), ...editionKeywords];
-        return <a class="card piece" href={page(`pieces/${piece.id}/`)} data-piece data-notations={piece.editions.map(e => e.notation).join(' ')} data-search={keywords.join(' ').toLocaleLowerCase()}>
-          {cover && <div class="score"><img src={pieceFile(piece, cover.image!)} alt={t(`${piece.title}・${cover.label}第一頁`, `${piece.title} · ${scoreCopy(cover.label, locale)}, page 1`)} loading="lazy" width="1000" height="1414" /></div>}
-          <h2 lang={sourceLanguage(piece.title)}>{piece.title}</h2>
-          <p><span lang={sourceLanguage(composer)}>{composer}</span> · {quantity(locale, piece.editions.length, '個版本', 'edition')}{piece.bars && ` · ${quantity(locale, piece.bars, '小節', 'bar')}`}</p>
-          {summary && <p class="summary" lang={sourceLanguage(summary)}>{summary}</p>}
-          <span class="open">{t('查看版本與下載 →', 'See editions and downloads →')}</span>
-        </a>;
+        ];
+        const search = (keywords: string[]) => normalizeSearch([...pieceKeywords, ...keywords].join(' '));
+        const alt = (edition: Edition) => t(`${piece.title}・${editionName(edition, locale)}第一頁`, `${piece.title} · ${editionName(edition, locale)}, page 1`);
+        const href = page(`pieces/${piece.id}/`);
+        return <li class="card piece" data-piece data-notations={available.join(' ')} data-search={search(piece.editions.flatMap(editionKeywords))}>
+          {cover && <div class="score" data-cover><ScorePreview src={pieceFile(piece, cover.image!)} alt={alt(cover)} fallback={t('暫無預覽', 'No preview')} /></div>}
+          <h2 lang={sourceLanguage(piece.title)}><a href={href} data-title>{piece.title}</a></h2>
+          <p class="meta"><span lang={sourceLanguage(composer)}>{composer}</span> <span class="nowrap" data-count>{quantity(locale, piece.editions.length, '個版本', 'edition')}</span> {piece.bars && <span class="nowrap">{quantity(locale, piece.bars, '小節', 'bar')}</span>}</p>
+          <ul class="notations" role="list" aria-label={t('記譜方式', 'Notation')}>{available.map(id => <li data-tag={id}>{notationTag(id, locale)}</li>)}</ul>
+          {summary && <p class="summary" lang={sourceLanguage(summary)}>{splitQuantities(summary).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>}
+          <span class="open" aria-hidden="true">{t('查看版本與下載 →', 'See editions and downloads →')}</span>
+          {/* Shown by the filter, one link per matching edition. */}
+          <ul class="matches" role="list" aria-label={t(`${piece.title}：符合的版本`, `${piece.title}: matching editions`)} hidden>
+            {piece.editions.map(edition => (
+              <li data-edition data-notation={edition.notation} data-search={search(editionKeywords(edition))}
+                data-image={edition.image && pieceFile(piece, edition.image)} data-alt={edition.image && alt(edition)}>
+                <a href={`${href}#edition-${edition.id}`}><span>{editionName(edition, locale)}</span> <span aria-hidden="true">→</span></a>
+              </li>
+            ))}
+          </ul>
+        </li>;
       })}
-    </div>
-    <p id="piece-empty" hidden>{t('沒有符合的曲目，請試試其他關鍵字。', 'No matching scores. Try another search.')}</p>
-    <p class="collection-note muted">{t('只收錄有 HarpScore 製作紀錄的版本，不收原始來源譜與單純匯入檔。樂譜授權與網站程式的 MIT 授權分開；原曲及第三方編曲權利屬各權利人，個別授權範圍待補。', 'The catalogue contains editions with a HarpScore production record. Scores carry their own rights, separate from the website’s MIT license. The original works and third-party arrangements remain with their respective rights holders. Individual license details are pending.')}</p>
+    </ul>
+    <NoResults id="piece-empty" title={t('沒有符合的曲目。', 'No matching scores.')}
+      hints={{
+        default: t('試試其他曲名、作曲家或編制。', 'Try another title, composer or ensemble.'),
+        keywords: t('每個關鍵字都要符合同一首曲目。試著減少關鍵字。', 'Every keyword must match the same piece. Try fewer keywords.'),
+        selected: t('試試其他關鍵字，或把記譜方式改回「全部」。', 'Try other keywords, or set the notation back to All.'),
+      }}
+      clearQuery={t('只清除關鍵字，保留記譜方式', 'Clear keywords, keep notation')} />
+    <p class="collection-note muted">{t('收錄不代表已通過聽奏或排練驗收。只收錄有 HarpScore 製作紀錄的版本，不收原始來源譜與單純匯入檔。樂譜授權與網站程式的 MIT 授權分開；原曲及第三方編曲權利屬各權利人，個別授權範圍待補。', 'Inclusion does not indicate listening or rehearsal approval. The catalogue contains editions with a HarpScore production record. Scores carry their own rights, separate from the website’s MIT license. The original works and third-party arrangements remain with their respective rights holders. Individual license details are pending.')}</p>
   </div>
 </Base>
 <script>
-  const input = document.querySelector<HTMLInputElement>('#piece-search')!;
-  const notation = document.querySelector<HTMLSelectElement>('#piece-notation')!;
-  function filter() {
-    const terms = input.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    let count = 0;
-    document.querySelectorAll<HTMLElement>('[data-piece]').forEach(card => {
-      card.hidden = !terms.every(term => card.dataset.search!.includes(term))
-        || (notation.value !== '' && !card.dataset.notations!.split(' ').includes(notation.value));
-      if (!card.hidden) count++;
-    });
-    document.querySelector('#piece-count')!.textContent = document.documentElement.lang === 'en'
-      ? `Showing ${count} ${count === 1 ? 'piece' : 'pieces'}`
-      : `顯示 ${count} 首曲目`;
-    (document.querySelector('#piece-empty') as HTMLElement).hidden = count > 0;
+  import { filterList } from '../../lib/filter-list';
+
+  const english = document.documentElement.lang === 'en';
+  const items = [...document.querySelectorAll<HTMLElement>('[data-piece]')];
+  const grid = document.querySelector<HTMLElement>('[data-pieces]')!;
+  const count = document.getElementById('piece-count')!;
+
+  const cards = new Map(items.map((item) => {
+    const find = <T extends HTMLElement>(selector: string) => item.querySelector<T>(selector);
+    const editions = [...item.querySelectorAll<HTMLElement>('[data-edition]')];
+    const cover = find('[data-cover]');
+    const image = cover?.querySelector('img');
+    const title = find<HTMLAnchorElement>('[data-title]')!;
+    const total = find('[data-count]')!;
+    for (const event of ['load', 'error']) image?.addEventListener(event, () => cover!.removeAttribute('data-swapping'));
+    const card = {
+      editions, cover, image, title, total,
+      list: find('.matches')!,
+      open: find('.open')!,
+      tags: [...item.querySelectorAll<HTMLElement>('[data-tag]')],
+      matched: editions,
+      // What the page was built with, to go back to when the filter is cleared.
+      initial: { src: image?.getAttribute('src'), alt: image?.alt, href: title.href, total: total.textContent },
+    };
+    return [item, card] as const;
+  }));
+
+  function updateCard(card: NonNullable<ReturnType<typeof cards.get>>, values: Record<string, string>) {
+    const { editions, matched, cover, image, title, initial } = card;
+    const narrowed = matched.length > 0 && (Boolean(values.notation) || matched.length < editions.length);
+    // The card previews and opens the same edition.
+    const lead = narrowed
+      ? matched.find((e) => e.dataset.notation === 'numbered' && e.dataset.image) ?? matched.find((e) => e.dataset.image) ?? matched[0]
+      : undefined;
+
+    card.total.textContent = !narrowed ? initial.total
+      : english ? `${matched.length} of ${editions.length} ${editions.length === 1 ? 'edition' : 'editions'} ${matched.length === 1 ? 'matches' : 'match'}`
+      : `符合 ${matched.length}／${editions.length} 個版本`;
+    for (const tag of card.tags) {
+      const matches = matched.some((e) => e.dataset.notation === tag.dataset.tag);
+      tag.toggleAttribute('data-match', narrowed && matches);
+      tag.toggleAttribute('data-other', narrowed && !matches);
+    }
+    card.list.hidden = !narrowed;
+    card.open.hidden = narrowed;
+
+    if (cover && image) {
+      const src = lead ? lead.dataset.image : initial.src;
+      cover.hidden = !src;
+      if (src && src !== image.getAttribute('src')) {
+        // Browsers keep painting the old page until the new one arrives.
+        cover.setAttribute('data-swapping', '');
+        image.src = src;
+        image.alt = (lead ? lead.dataset.alt : initial.alt) ?? '';
+      }
+    }
+
+    // Carry the filter along, so the score page can link back to these results.
+    const search = String(new URLSearchParams(Object.entries(values).filter(([, value]) => value)));
+    const link = (target: HTMLAnchorElement, hash: string) => {
+      const url = new URL(initial.href);
+      url.search = search;
+      url.hash = hash;
+      target.href = url.href;
+    };
+    for (const edition of editions) {
+      edition.hidden = !matched.includes(edition);
+      const anchor = edition.querySelector('a')!;
+      link(anchor, anchor.hash);
+    }
+    link(title, lead?.querySelector('a')!.hash ?? '');
   }
-  input.addEventListener('input', filter);
-  notation.addEventListener('change', filter);
+
+  filterList({
+    form: document.querySelector<HTMLFormElement>('[data-filter]')!,
+    items,
+    empty: document.getElementById('piece-empty')!,
+    accepts(item, { notation }, terms) {
+      const card = cards.get(item)!;
+      card.matched = card.editions.filter(({ dataset }) =>
+        (!notation || dataset.notation === notation) && terms.every((term) => dataset.search!.includes(term)));
+      // "簡譜 五線譜" may describe a piece without any one edition being both.
+      return !notation || card.matched.length > 0;
+    },
+    update({ shown, active, values }) {
+      for (const [item, card] of cards) if (!item.hidden) updateCard(card, values);
+      grid.toggleAttribute('data-single', shown === 1);
+      const pieces = items.length === 1 ? 'piece' : 'pieces';
+      count.textContent = active
+        ? english ? `Showing ${shown} of ${items.length} ${pieces}` : `顯示 ${shown}／${items.length} 首曲目`
+        : english ? `Showing ${items.length} ${pieces}` : `顯示 ${items.length} 首曲目`;
+    },
+  });
 </script>
+
 <style>
-  .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-  .piece { display: flex; flex-direction: column; }
+  .page-head { padding-bottom: 1.2rem; }
+  .notation { flex: 0 1 15rem; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); list-style: none; margin: 0; padding: 0; }
+  .piece { position: relative; display: flex; flex-direction: column; min-width: 0; transition: border-color 0.15s, transform 0.15s; }
   .piece[hidden] { display: none; }
-  .piece .score { aspect-ratio: 210 / 297; margin-bottom: 1rem; }
-  .piece .score img { object-fit: contain; object-position: top; width: 100%; height: 100%; }
+  .piece:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .piece .score { margin-bottom: 1rem; }
+  .score[data-swapping] :global(img) { opacity: 0; }
+  .nowrap { white-space: nowrap; }
+  /* Each separator hangs left of its item. At the start of a line it falls outside and is clipped. */
+  .piece .meta { display: flex; flex-wrap: wrap; column-gap: 1.1em; overflow: hidden; }
+  .meta span { min-width: 0; }
+  /* Not positioned: that would lift the text above the link covering the card. */
+  .meta span + span::before { content: '·'; content: '·' / ''; display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: center; }
+  @media (max-width: 575px) {
+    .piece { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) 30%; column-gap: 1rem; align-content: start; padding: 1rem; }
+    .piece > * { grid-column: 1; }
+    .piece .score { grid-column: 2; grid-row: 1 / 4; align-self: start; margin: 0; }
+    .piece .summary, .piece .open, .piece .matches { grid-column: 1 / -1; }
+    .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
+    .piece p { margin: 0; font-size: .9rem; }
+    .piece .open { padding-top: .5rem; }
+  }
+  /* Whole first pages, small enough that names show on the first screen. */
+  @media (min-width: 576px) {
+    .grid:not([data-single]) .score { width: min(100%, 9.25rem); margin-inline: auto; margin-bottom: .65rem; }
+    /* Cards in a row share their row lines, so titles, tags and links line up. */
+    @supports (grid-template-rows: subgrid) {
+      .grid:not([data-single]) { row-gap: 0; }
+      .grid:not([data-single]) .piece { display: grid; grid-template: subgrid / minmax(0, 1fr); grid-row: span 6; row-gap: 0; margin-bottom: 1.25rem; }
+      .grid:not([data-single]) .score { grid-row: 1; }
+      .grid:not([data-single]) h2 { grid-row: 2; }
+      .grid:not([data-single]) .meta { grid-row: 3; }
+      .grid:not([data-single]) .notations { grid-row: 4; align-self: start; }
+      .grid:not([data-single]) .summary { grid-row: 5; }
+      .grid:not([data-single]) :is(.open, .matches) { grid-row: 6; }
+    }
+  }
+  /* A lone result lies on its side, as wide as the filter above it. */
+  @media (min-width: 576px) {
+    .grid[data-single] { grid-template-columns: minmax(0, 49.9rem); }
+    [data-single] .piece { display: grid; grid-template: repeat(4, auto) 1fr / 13rem minmax(0, 1fr); column-gap: 1.75rem; }
+    [data-single] .piece > * { grid-column: 2; }
+    [data-single] .piece .score { grid-column: 1; grid-row: 1 / -1; align-self: start; margin: 0; }
+    [data-single] .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
+    [data-single] .piece :is(.open, .matches) { margin-top: 0; }
+  }
   .piece h2 { margin: 0 0 .4rem; font-size: 1.25rem; overflow-wrap: anywhere; }
+  /* One link per card, named by the title, with the whole card as its target. */
+  .piece h2 a { color: inherit; text-decoration: none; }
+  .piece h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+  .piece h2 a:focus-visible { outline: none; }
+  .piece h2 a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .piece p { overflow-wrap: anywhere; }
   .piece .summary { font-size: .85rem; }
+  .notations { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .6rem 0 .3rem; padding: 0; }
+  .notations li { padding: .1rem .55rem; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font-size: .78rem; }
+  .notations [data-match] { background: var(--accent); color: #fff; }
+  .notations [data-other] { background: var(--paper-deep); color: var(--muted); }
+  @media (forced-colors: active) { .notations [data-match] { outline: 2px solid; } }
+  /* Above the title link, which covers the rest of the card. */
+  .matches { position: relative; z-index: 1; list-style: none; margin: auto 0 0; padding: .8rem 0 0; font-size: .9rem; line-height: 1.5; }
+  .matches a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; padding: .35rem 0; border-top: 1px solid var(--line); text-decoration: none; }
+  .matches a:hover span:first-child { text-decoration: underline; }
   .open { color: var(--accent); margin-top: auto; padding-top: 1rem; font-size: .9rem; }
-  .gallery-tools { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 1.5rem; }
-  .piece-search { display: grid; gap: .4rem; flex: 1 1 13rem; max-width: 30rem; font-size: .91rem; font-weight: 650; }
-  .piece-search:last-child { flex-grow: 0; }
-  input, select { font: inherit; padding: .7rem; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); width: 100%; }
-  #piece-count { color: var(--muted); font-size: .85rem; }
   .collection-note { margin-top: 2.5rem; font-size: .9rem; max-width: 58rem; }
+  @media (prefers-reduced-motion: reduce) { .piece, .piece:hover { transition: none; transform: none; } }
+  @media (max-width: 480px) { .notation { flex: 1 1 100%; } }
 </style>

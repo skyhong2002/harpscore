@@ -13,10 +13,10 @@ const details = [
 const guide = doc('engraving/jianpu-plugin');
 ---
 <Base title={t('簡譜對照', 'Score comparison')} description={t('逐段對照 The Entertainer 口琴四重奏的原生五線譜與 HarpScore 自動排版的簡譜。', 'Compare native staff notation with automatically engraved Jianpu for The Entertainer harmonica quartet.')} current="jianpu">
-  <div class="wrap comparison-page">
+  <div class="wrap">
     <header class="page-head">
       <h1>{t('簡譜與五線譜對照', 'Compare Jianpu and staff notation')}</h1>
-      <p class="lead">{t('切換同一段的兩種記譜，查看 HarpScore 在 MuseScore 的轉換結果。', 'Switch between two versions of the same passage to see how HarpScore engraves Jianpu in MuseScore.')}</p>
+      <p class="lead">{t('切換同一段的兩種記譜，查看 HarpScore 在 MuseScore 的轉換結果。', 'Compare the same bars before and after conversion in MuseScore.')}</p>
     </header>
     <JianpuComparison />
     <section aria-labelledby="layout-details">
@@ -41,7 +41,12 @@ const guide = doc('engraving/jianpu-plugin');
 </Base>
 
 <style>
-  .comparison-page { max-width: 1010px; }
+  .page-head { padding-block: clamp(1.5rem, 4vw, 2.75rem) 1.5rem; }
+  @media (max-width: 560px) {
+    .page-head { padding-block: 1rem; }
+    h1 { font-size: 1.72rem; margin-bottom: .5rem; }
+    .lead { font-size: 1rem; line-height: 1.5; }
+  }
   .card a { display: inline-block; margin-top: .65rem; font: .8rem var(--mono); }
   .references { margin-top: 1.5rem; }
 </style>

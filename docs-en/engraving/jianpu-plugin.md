@@ -9,7 +9,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 
 | Plugin | Purpose |
 | --- | --- |
-| HarpScore Ensemble: Harmonica Parts | Choose Chromatic, Chord, Bass or Keep for each part. Applies verified instruments (`harmonica-c16c`, `concertina` reed timbre and `bass-harmonica`) and names (C H. 1, C H. 2, Chord and DB H., D124 and D128). Clears short names so later systems omit labels. For Chord, sets a single rhythmic line with a two-bar percussion clef, no key signature and up-stems. Uses the Large diamond group for short slashes and upright open half and whole notes. Matches hidden reed sizes to the visible head (A07a, A07b). The plugin does not lock breaks. Check existing layouts under V18a. Places chord symbols under the rhythm and dynamics below the symbols (J10). Preserves pitch, duration and velocity. |
+| HarpScore Ensemble: Harmonica Parts | Assign Chromatic, Chord, Bass or Keep to each part. See [Ensemble settings](#ensemble-settings) for instrument names and Chord notation. |
 | HarpScore Jianpu: Convert / Rebuild | Creates the overlay for harmonica staves. Rerunning removes the old overlay first. Piano and other parts stay in staff notation (J19). |
 | HarpScore Jianpu: Print Layout | Apply print typography and footers. Distribute measure widths using glyph density and rhythm groups. |
 | HarpScore Jianpu: Adjust Layout | Set systems per page, move a measure across a system break or change one staff gap, then rebuild Jianpu. |
@@ -18,6 +18,14 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 | HarpScore Jianpu: Refine Vertical Spacing | Applies curve clearance and adds clearance around parts with vertically stacked pitches. |
 | HarpScore Jianpu: Tighten Chord Accidentals | Tightens ♯ and ♭ spacing against their root or slash-bass letters in existing Jianpu. |
 | HarpScore Jianpu: Separate Octave Dots | Uses rendered glyphs to separate digits, underlines and octave dots. Centers stacked digits, dots, staccato and accents on a common line and adds needed vertical clearance. |
+
+## Ensemble settings
+
+HarpScore Ensemble applies verified instruments (`harmonica-c16c`, `concertina` reed timbre and `bass-harmonica`) and names (C H. 1, C H. 2, Chord and DB H., D124 and D128). It clears short names so later systems omit labels.
+
+- For Chord, it sets a single rhythmic line with a two-bar percussion clef, no key signature and up-stems. It uses the Large diamond group for short slashes and upright open half and whole notes. It matches hidden reed sizes to the visible head (A07a, A07b).
+- The plugin does not lock breaks. Check existing layouts under V18a.
+- It places chord symbols under the rhythm and dynamics below the symbols (J10). It preserves pitch, duration and velocity.
 
 ## Installation and use
 

@@ -68,7 +68,7 @@ test('every public page has working locale alternates and shared downloads', { s
 
 test('both homes expose the starter prompt and direct MuseScore templates', { skip: !existsSync(join(DIST, 'index.html')) }, () => {
   for (const [locale, heading, copy] of [
-    ['', '給 AI agent 的 Prompt', '複製 Prompt'],
+    ['', '給 AI 的指令', '複製指令'],
     ['en/', 'Prompt for your AI agent', 'Copy prompt'],
   ]) {
     const html = readFileSync(join(DIST, locale, 'index.html'), 'utf8');

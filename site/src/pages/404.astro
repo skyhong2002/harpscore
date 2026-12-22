@@ -8,10 +8,21 @@ const { t, page } = localize(Astro.currentLocale);
   <div class="wrap page-head">
     <p class="eyebrow">404</p>
     <h1>{t('找不到這個頁面', 'Page unavailable')}</h1>
-    <p class="lead">{t('回到首頁，或從文件查找需要的資訊。', 'Return home or look for what you need in the docs.')}</p>
+    <p class="lead">{t('這個連結可能已失效。你可以回到首頁，或到文件與曲目展示繼續查找。', 'This link may be out of date. Try the homepage, browse the docs or search the score catalogue.')}</p>
     <div class="actions">
       <a class="button" href={page()}>{t('回首頁', 'Home')}</a>
       <a class="button quiet" href={page('docs/')}>{t('查看文件', 'Browse docs')}</a>
+      <a class="button quiet" href={page('pieces/')}>{t('搜尋曲目', 'Find a score')}</a>
     </div>
   </div>
 </Base>
+
+<style>
+  .page-head { padding-top: clamp(3rem, 12vh, 8rem); }
+  .eyebrow { font: bold 1.2rem var(--mono); border-left: 4px solid var(--mark); padding-left: .65rem; }
+  .actions { margin-top: 1.75rem; }
+  @media (max-width: 540px) {
+    .page-head { padding-top: 2.5rem; }
+    .button { width: 100%; }
+  }
+</style>

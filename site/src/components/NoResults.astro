@@ -1,0 +1,30 @@
+---
+// Empty state for a filtered list. Hidden until filter-list.ts finds nothing.
+import { localize } from '../lib/i18n';
+
+interface Props {
+  id: string;
+  title: string;
+  /** One is shown at a time: "selected" when only a select rules out the matches, "keywords" for several keywords, otherwise "default". */
+  hints: { default: string; keywords?: string; selected?: string };
+  /** Label for clearing the keywords alone, offered while a select is set too. */
+  clearQuery?: string;
+}
+
+const { t } = localize(Astro.currentLocale);
+const { id, title, hints, clearQuery } = Astro.props;
+---
+<div class="no-results" id={id} hidden>
+  <p><strong>{title}</strong></p>
+  {Object.entries(hints).map(([reason, hint]) => <p class="muted" data-hint={reason} hidden={reason !== 'default'}>{hint}</p>)}
+  <div class="actions">
+    <button type="button" class="button quiet" data-clear-filter>{t('清除篩選，顯示全部', 'Clear filters and show all')}</button>
+    {clearQuery && <button type="button" class="button quiet" data-clear-query hidden>{clearQuery}</button>}
+  </div>
+</div>
+
+<style>
+  .no-results { border: 1px dashed var(--control); border-radius: var(--radius); padding: 2rem 1.5rem; text-align: center; }
+  p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+  .actions { justify-content: center; margin-top: 1.1rem; }
+</style>

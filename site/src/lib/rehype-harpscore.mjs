@@ -85,7 +85,12 @@ export default function rehypeHarpScore({ base, rules }) {
         }
       }
       node.children = node.children.flatMap((child) => {
-        if (child.type === 'text') return linkMentions(child.value) ?? [child];
+        if (child.type === 'text') {
+          // Match the localized rule index without changing source Markdown,
+          // quoted menu names, code, link destinations or heading IDs.
+          if (!english && current) child.value = child.value.replaceAll('（插件）', '（外掛）');
+          return linkMentions(child.value) ?? [child];
+        }
         walk(child);
         return [child];
       });

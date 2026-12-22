@@ -23,6 +23,8 @@ const nav = [
   { id: 'jianpu', label: t('簡譜對照', 'Compare') },
   { id: 'pieces', label: t('曲目展示', 'Scores') },
   { id: 'docs', label: t('文件', 'Docs') },
+  { id: 'rules', label: t('規則', 'Rules') },
+  { id: 'brief', label: t('編曲需求', 'Brief') },
   { id: 'download', label: t('下載', 'Downloads') },
 ];
 ---
@@ -63,7 +65,7 @@ const nav = [
         </a>
       </div>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">
@@ -91,7 +93,9 @@ const nav = [
 
 <script>
   const languageSwitch = document.querySelector<HTMLAnchorElement>('[data-language-switch]');
-  languageSwitch?.addEventListener('click', () => {
+  // Update before navigation so keyboard and open-in-new-tab retain the same section.
+  function updateLanguageLink() {
+    if (!languageSwitch) return;
     const target = new URL(languageSwitch.href);
     target.search = location.search;
     const headings = document.querySelector<HTMLElement>('[data-heading-alternates]');
@@ -99,5 +103,10 @@ const nav = [
     const fragment = location.hash.slice(1);
     target.hash = Object.hasOwn(alternates, fragment) ? alternates[fragment] : fragment;
     languageSwitch.href = target.href;
-  });
+  }
+  updateLanguageLink();
+  window.addEventListener('hashchange', updateLanguageLink);
+  languageSwitch?.addEventListener('click', updateLanguageLink);
+  languageSwitch?.addEventListener('pointerdown', updateLanguageLink);
+  languageSwitch?.addEventListener('focus', updateLanguageLink);
 </script>

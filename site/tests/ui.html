@@ -1,0 +1,161 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HarpScore browser regression tests</title>
+<!-- After npm run build, serve dist at /harpscore/ and this file on the same origin.
+     For example, symlink dist as harpscore in a temporary directory, copy this file
+     alongside it, then run python3 -m http.server --bind 127.0.0.1 there. -->
+<pre id="report" role="status">Running…</pre>
+<iframe width="390" height="844" title="Page under test"></iframe>
+<script type="module">
+  const frame = document.querySelector('iframe');
+  const report = document.querySelector('#report');
+  const doc = () => frame.contentDocument;
+  const get = selector => doc().querySelector(selector);
+  const visible = selector => [...doc().querySelectorAll(selector)].filter(el => el.getClientRects().length);
+  const load = path => new Promise(resolve => {
+    frame.onload = resolve;
+    frame.src = '/harpscore/' + path;
+  });
+  const fill = (selector, value) => {
+    const el = get(selector);
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  let checks = 0;
+  const failures = [];
+  function check(condition, name) {
+    checks++;
+    if (!condition) failures.push(frame.src + ' — ' + name);
+  }
+  async function exercise(prefix) {
+    await load(prefix + 'docs/rules/jianpu/#J08a');
+    check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');
+    await load(prefix + 'rules/?q=J08a');
+    const matches = visible('[data-rule]');
+    check(matches.length > 0 && matches.length === parseInt(get('#count').textContent), 'visible count');
+    check(matches.every(item => item.dataset.search.includes('j08a')), 'unrelated rows hidden');
+    fill('#filter', 'Ｊ０８ａ');
+    check(visible('[data-exact]').length === 1, 'full-width rule ID');
+    fill('#filter', 'no-such-rule-123');
+    check(visible('#empty').length && !visible('[data-group]').length, 'empty state');
+    check(visible('[data-clear-filter]').length === 1, 'one clear action for rules');
+    get('#empty button').click();
+    check(doc().activeElement === get('#filter') && !frame.contentWindow.location.search, 'clear and refocus');
+
+    await load(prefix + 'pieces/?notation=invalid');
+    check(get('#piece-notation').value === '', 'invalid URL');
+    fill('#piece-search', 'saens');
+    check(visible('[data-piece]').length === 1, 'accent folding');
+    get('[data-clear-filter]').click();
+    for (const option of get('#piece-notation').options) {
+      fill('#piece-notation', option.value);
+      const pieces = visible('[data-piece]');
+      check(pieces.length && pieces.every(p => !option.value || p.dataset.notations.split(' ').includes(option.value)), 'notation ' + option.value);
+    }
+    fill('#piece-search', 'no-such-piece-123');
+    check(visible('#piece-empty').length && !visible('[data-piece]').length, 'no pieces');
+    check(visible('[data-clear-filter]').length === 1 && visible('[data-clear-query]').length, 'clear keywords or all');
+    const notation = get('#piece-notation').value;
+    get('[data-clear-query]').click();
+    check(get('#piece-notation').value === notation && visible('[data-piece]').length > 0 && !get('#piece-search').value, 'keep notation');
+    fill('#piece-search', 'no-such-piece-123');
+    get('#piece-empty button').click();
+    check(doc().activeElement === get('#piece-search') && !get('#piece-notation').value, 'clear both filters');
+
+    await load(prefix + 'brief/');
+    const submit = () => get('form').requestSubmit();
+    submit();
+    check(doc().activeElement === get('[name=title]') && visible('.error').length === 2, 'required fields');
+    fill('[name=title]', 'Demo');
+    fill('[name=source]', 'demo.mscz');
+    get('[name=piano]').click();
+    fill('[name=ensemble]', 'quartet');
+    check(!visible('#piano-option').length && !get('[name=piano]').checked, 'no piano for quartet');
+    get('[name=staff]').click();
+    get('[name=jianpu]').click();
+    submit();
+    check(visible('#notation-error').length && doc().activeElement === get('[name=staff]'), 'notation required');
+    get('[name=jianpu]').click();
+    submit();
+    check(get('#output').value.includes('demo.mscz') && visible('#result').length, 'prompt generated');
+    check(doc().activeElement === get('#copy') && get('#copy').closest('li').nextElementSibling
+      .querySelector('a[download]').href.endsWith('/agent-kit.zip'), 'prompt and reference kit');
+    fill('[name=notes]', 'New request');
+    check(!visible('#result').length && !get('#output').value, 'stale prompt retired');
+    submit();
+    check(get('#output').value.includes('New request'), 'regeneration');
+
+    await load(prefix + 'jianpu/?format=both&passage=33-36');
+    check(visible('[data-passage-panel="33-36"] .version-panel').length === 2, 'deep link');
+    for (const passage of ['9-12', '33-36']) {
+      get('[data-passage-option="' + passage + '"]').click();
+      for (const mode of ['staff', 'numbered', 'both']) {
+        get('[data-format-option="' + mode + '"]').click();
+        const panels = visible('.version-panel');
+        check(panels.length === (mode === 'both' ? 2 : 1) && panels.every(p =>
+          p.parentElement.dataset.passagePanel === passage && (mode === 'both' || p.dataset.notation === mode)), passage + ' ' + mode);
+        const excerpts = visible('.excerpt');
+        check(excerpts.length === panels.length * 2 && excerpts.every((el, i) =>
+          el.parentElement.dataset.notation === panels[i % panels.length].dataset.notation &&
+          el.querySelector('.range').getClientRects().length), 'paired mobile bars ' + passage + ' ' + mode);
+      }
+    }
+    const pair = visible('.excerpt');
+    await pair[1].querySelector('img').decode();
+    pair[3].click();
+    check(get('.detail-paper').scrollLeft > 0 && get('dialog img').src === pair[1].href, 'second half opens on the right');
+    get('dialog form button').click();
+    frame.width = 1440;
+    check(visible('.excerpt').length === 4, 'paired bars on wide screens');
+    check(pair[0].getBoundingClientRect().right < pair[1].getBoundingClientRect().left, 'side by side');
+    get('.side-by-side input').click();
+    check(visible('.excerpt').length === 2, 'stacked view shows whole passages');
+    check(pair[0].getBoundingClientRect().bottom < pair[1].getBoundingClientRect().top, 'stacked comparison');
+    frame.width = 390;
+    get('[data-format-option="numbered"]').click();
+    const link = visible('.excerpt')[0];
+    await link.querySelector('img').decode();
+    link.focus();
+    link.click();
+    check(get('dialog').open && get('dialog img').src === link.href, 'enlarge current excerpt');
+    const jumps = visible('.pan button');
+    check(jumps.map(b => b.textContent).join() === '33,34,35,36', 'bar navigator');
+    jumps[2].click();
+    check(get('.detail-paper').scrollLeft > 0 && jumps[2].getAttribute('aria-current') === 'true', 'jump to a bar');
+    get('dialog .switch').click();
+    check(get('dialog img').src === pair[1].href && jumps[2].getAttribute('aria-current') === 'true', 'switch notation without losing bar');
+    get('.fit').click();
+    check(get('.detail-paper img').offsetWidth <= get('.detail-paper').clientWidth, 'fit to width');
+    get('.fit').click();
+    check(jumps[2].getAttribute('aria-current') === 'true', 'retain position after zoom');
+    get('dialog form button').click();
+    check(!get('dialog').open && doc().activeElement === link, 'return focus');
+
+    const image = link.querySelector('img');
+    const retry = link.nextElementSibling.querySelector('button');
+    const original = link.href;
+    const fail = () => new Promise(resolve => image.addEventListener('error', resolve, { once: true }));
+    const failed = fail();
+    image.src = 'data:image/png,invalid';
+    await failed;
+    retry.focus();
+    link.href = 'data:image/png,invalid';
+    const again = fail();
+    retry.click();
+    await again;
+    check(doc().activeElement === retry && !visible('.zoom-hint').length, 'failed retry retains focus');
+    link.href = original;
+    retry.click();
+    await image.decode();
+    check(doc().activeElement === link && image.src !== original, 'fresh retry restores focus');
+    const recovered = visible('.excerpt');
+    check(recovered.length === 2 && recovered.every(part => part.href === image.src), 'open either recovered half in a new tab');
+  }
+  try {
+    for (const prefix of ['', 'en/']) await exercise(prefix);
+    report.textContent = failures.length ? failures.join('\n') : 'PASS · ' + checks + ' checks';
+  } catch (error) {
+    report.textContent = [...failures, frame.src, error.stack].join('\n');
+  }
+</script>

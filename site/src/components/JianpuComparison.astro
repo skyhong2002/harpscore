@@ -7,98 +7,353 @@ const { t, page } = localize(Astro.currentLocale);
 const formats = [
   { id: 'numbered', label: t('簡譜', 'Jianpu') },
   { id: 'staff', label: t('五線譜', 'Staff notation') },
-  { id: 'both', label: t('並排', 'Side by side') },
+  { id: 'both', label: t('兩者對照', 'Both') },
 ] as const;
 const passages = ['9-12', '33-36'] as const;
+// Interior barlines in the original MuseScore crops. The spacing differs by
+// notation. Use the same boundaries to wrap pairs and navigate magnified bars.
+const barlines = {
+  '9-12': { numbered: [300, 558, 891], staff: [195, 368, 559] },
+  '33-36': { numbered: [307, 608, 880], staff: [192, 377, 551] },
+};
+const parts = ['C H. 1', 'C H. 2', 'DB H.', 'Chord'];
+const legend = t('高音譜號 · 高音譜號 · 低音譜號 · 單線譜', 'Treble · Treble · Bass · Single line');
 const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`, `Bars ${passage.replace('-', '–')}`);
 ---
 <figure class="comparison" id="comparison" data-comparison data-format="numbered" data-passage="9-12" aria-labelledby="comparison-title">
-  <div class="comparison-bar">
+  <figcaption class="comparison-bar">
     <div class="comparison-title">
       <strong id="comparison-title">The Entertainer</strong>
       <span>Scott Joplin · {t('口琴四重奏', 'Harmonica quartet')}</span>
     </div>
+    <a href={page('pieces/entertainer/')}>{t('看完整譜', 'Full score')} <span aria-hidden="true">↗</span></a>
+  </figcaption>
+  <div class="comparison-tools">
+    <div class="passages" role="group" aria-label={t('對照小節', 'Compare passages')}>
+      {passages.map((passage, i) => <button type="button" data-passage-option={passage} aria-pressed={i === 0}>{bars(passage)}</button>)}
+    </div>
+    <label class="side-by-side"><input type="checkbox" checked />{t('每兩小節並排', 'Pair two bars per row')}</label>
     <div class="segmented" role="group" aria-label={t('記譜方式', 'Notation mode')}>
       {formats.map((format) => <button type="button" data-format-option={format.id} aria-pressed={format.id === 'numbered'}>{format.label}</button>)}
     </div>
   </div>
+  <div class="legend">
+    <span>2/2 · {legend}</span>
+    <span class="zoom-hint">{t('點選譜例放大', 'Select a score to enlarge')} ↗</span>
+  </div>
   <div class="comparison-paper">
     {passages.map((passage) => (
       <div class="versions" data-passage-panel={passage}>
-        {formats.slice(0, 2).map((format) => {
+        <strong class="passage-title">{bars(passage)}</strong>
+        {[false, true].map(continuation => formats.map((format) => {
+          if (format.id === 'both') return null;
           const file = `entertainer-${format.id}-${passage}.webp` as keyof typeof assets;
           const { width, height } = assets[file];
-          return <div class="version-panel" data-notation={format.id}>
-            <span class="version-label">{format.label}</span>
-            <a href={url(`images/jianpu/${file}`)} aria-label={t(`放大 ${format.label}${bars(passage)}`, `Enlarge ${format.label}, ${bars(passage).toLowerCase()}`)}>
-              <img src={url(`images/jianpu/${file}`)} width={width} height={height}
-                loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
-                alt={t(`The Entertainer 四重奏${format.label}${bars(passage)}`, `The Entertainer quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} />
+          const lines = barlines[passage][format.id];
+          const middle = lines[1];
+          // The two unmodified crops have different vertical spacing.
+          const centers = format.id === 'staff' ? [61, 160, 260, 360]
+            : passage === '9-12' ? [64, 132, 204, 262] : [64, 121, 179, 237];
+          const src = url(`images/jianpu/${file}`);
+          const start = parseInt(passage, 10) + (continuation ? 2 : 0);
+          const range = bars(`${start}-${start + 1}`);
+          return <div class={continuation ? 'continuation' : 'version-panel'} data-notation={format.id}>
+            <a class="excerpt" href={src}
+              style={`--first: ${100 * width / (middle + 1)}%; --second: ${100 * width / (width - middle + 1)}%; --ratio: ${width - middle + 1} / ${height}`}>
+              <span class="version-label">{format.label} · <span class="range">{range}</span><span class="whole">{bars(passage)}</span></span>
+              <span class="sr-only">{t('放大譜例', 'Enlarge score')}</span>
+              <span class="fragment">
+                <span class="part-labels">{parts.map((name, i) =>
+                  <span style={`top: ${centers[i] / height * 100}%`}>{name}</span>
+                )}</span>
+              {continuation
+                ? <span class="second" style={`background-image: url("${src}")`}></span>
+                : <span class="first"><img data-lines={lines.join(',')} src={src} width={width} height={height}
+                    loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
+                    alt={t(`The Entertainer 四重奏${format.label}${bars(passage)}`, `The Entertainer quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} /></span>}
+              </span>
             </a>
+            {!continuation && <div class="load-error" hidden>
+              <p role="status">{t('無法載入這段譜例。', 'This preview could not be loaded.')}</p>
+              <button type="button" data-retry>{t('重試', 'Retry')}</button>
+              <a href={page('pieces/entertainer/')}>{t('查看完整譜', 'Open full score')}</a>
+            </div>}
           </div>;
-        })}
+        }))}
       </div>
     ))}
   </div>
-  <figcaption class="comparison-footer">
-    <div class="passages" role="group" aria-label={t('對照小節', 'Compare passages')}>
-      {passages.map((passage, i) => <button type="button" data-passage-option={passage} aria-pressed={i === 0}>{bars(passage)}</button>)}
+  <dialog aria-labelledby="detail-title">
+    <div class="detail-bar">
+      <strong id="detail-title"></strong>
+      <button class="fit" type="button" aria-pressed="false">{t('符合寬度', 'Fit width')}</button>
+      <a class="original">{t('開啟原圖', 'Original image')}</a>
+      <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
-    <a href={page('pieces/entertainer/')}>{t('看完整譜', 'Full score')} <span aria-hidden="true">↗</span></a>
-  </figcaption>
-  <noscript><p class="comparison-noscript"><a href={url('images/jianpu/entertainer-staff-9-12.webp')}>{t('開啟第 9–12 小節五線譜', 'Open bars 9–12 in staff notation')}</a></p></noscript>
+    <div class="detail-legend">
+      <span>{legend}</span>
+      <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff notation')}></button>
+    </div>
+    <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
+      <span>{t('小節', 'Bar')}</span>
+      {[0, 1, 2, 3].map(() => <button type="button"></button>)}
+    </div>
+    <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
+      <span class="part-labels">{parts.map(name => <span>{name}</span>)}</span>
+      <img alt="" />
+    </div>
+    <p class="pan">{t('左右滑動或選擇小節', 'Swipe or select a bar')} ↔</p>
+  </dialog>
 </figure>
 
 <script>
   for (const preview of document.querySelectorAll<HTMLElement>('[data-comparison]')) {
-    preview.dataset.interactive = '';
-    preview.addEventListener('click', (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>('button');
-      if (!button) return;
-      for (const option of ['format', 'passage'] as const) {
-        const value = button.getAttribute(`data-${option}-option`);
-        if (!value) continue;
-        preview.dataset[option] = value;
-        for (const other of preview.querySelectorAll(`[data-${option}-option]`)) {
-          other.setAttribute('aria-pressed', String(other === button));
-        }
+    const params = new URLSearchParams(location.search);
+    function updateHint() {
+      const visible = [...preview.querySelectorAll<HTMLElement>('.excerpt')].some(link => link.getClientRects().length);
+      preview.toggleAttribute('data-has-preview', visible);
+    }
+    for (const option of ['format', 'passage'] as const) {
+      const attribute = `data-${option}-option`;
+      const buttons = [...preview.querySelectorAll<HTMLButtonElement>(`[${attribute}]`)];
+      function select(button: HTMLButtonElement) {
+        preview.dataset[option] = button.getAttribute(attribute)!;
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
       }
+      for (const button of buttons) {
+        if (params.get(option) === button.getAttribute(attribute)) select(button);
+        button.addEventListener('click', () => {
+          select(button);
+          updateHint();
+          const url = new URL(location.href);
+          if (button === buttons[0]) url.searchParams.delete(option);
+          else url.searchParams.set(option, preview.dataset[option]!);
+          history.replaceState(history.state, '', url);
+        });
+      }
+    }
+    preview.dataset.interactive = '';
+    updateHint();
+
+    const dialog = preview.querySelector('dialog')!;
+    const detail = dialog.querySelector('img')!;
+    const fit = dialog.querySelector<HTMLButtonElement>('.fit')!;
+    const paper = dialog.querySelector<HTMLElement>('.detail-paper')!;
+    const toggle = dialog.querySelector<HTMLButtonElement>('.switch')!;
+    const labels = dialog.querySelectorAll<HTMLElement>('.part-labels span');
+    const jumps = [...dialog.querySelectorAll<HTMLButtonElement>('.pan button')];
+    let boundaries: number[] = [];
+    let current = 0;
+    let alternate: HTMLImageElement;
+    function showScore(image: HTMLImageElement) {
+      const panel = image.closest<HTMLElement>('.version-panel')!;
+      const passage = panel.parentElement!;
+      const other = panel.dataset.notation === 'staff' ? 'numbered' : 'staff';
+      alternate = passage.querySelector<HTMLImageElement>(`[data-notation="${other}"] img`)!;
+      toggle.textContent = toggle.dataset[other]!;
+      toggle.disabled = !alternate.naturalWidth;
+      if (!alternate.complete) alternate.loading = 'eager';
+      detail.src = image.src;
+      detail.alt = image.alt;
+      detail.width = image.naturalWidth;
+      detail.height = image.naturalHeight;
+      const rows = panel.querySelectorAll<HTMLElement>('.part-labels span');
+      labels.forEach((label, i) => label.style.top = rows[i].style.top);
+      dialog.querySelector('strong')!.textContent = image.alt;
+      dialog.querySelector('a')!.href = image.src;
+      const firstBar = parseInt(passage.dataset.passagePanel!, 10);
+      jumps.forEach((button, i) => button.textContent = String(firstBar + i));
+      boundaries = [0, ...image.dataset.lines!.split(',').map(x => Number(x) / image.naturalWidth), 1];
+      paper.scrollTop = 0;
+    }
+    toggle.addEventListener('click', () => {
+      showScore(alternate);
+      if (fit.getAttribute('aria-pressed') === 'false') jump(current);
     });
+    function position() {
+      const center = (paper.scrollLeft + (paper.clientWidth - detail.offsetLeft) / 2) / detail.clientWidth;
+      current = paper.scrollLeft <= 1 ? 0
+        : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
+        : boundaries.slice(1, -1).filter(x => x <= center).length;
+      jumps.forEach((button, i) => button.setAttribute('aria-current', String(i === current)));
+    }
+    function jump(index: number) {
+      const center = (boundaries[index] + boundaries[index + 1]) / 2;
+      paper.scrollLeft = index === 0 ? 0 : index === 3 ? paper.scrollWidth
+        : detail.clientWidth * center - (paper.clientWidth - detail.offsetLeft) / 2;
+      position();
+    }
+    jumps.forEach((button, i) => button.addEventListener('click', () => jump(i)));
+    window.addEventListener('resize', () => {
+      if (dialog.open && fit.getAttribute('aria-pressed') === 'false') jump(current);
+    });
+    paper.addEventListener('scroll', () => {
+      if (dialog.open && fit.getAttribute('aria-pressed') === 'false') position();
+    });
+    fit.addEventListener('click', () => {
+      const fitting = fit.getAttribute('aria-pressed') !== 'true';
+      fit.setAttribute('aria-pressed', String(fitting));
+      if (!fitting) jump(current);
+    });
+    for (const link of preview.querySelectorAll<HTMLAnchorElement>('.version-panel .excerpt')) {
+      const image = link.querySelector('img')!;
+      const error = link.nextElementSibling as HTMLElement;
+      const retry = error.querySelector('button')!;
+      const panel = link.parentElement!;
+      const continuation = panel.parentElement!.querySelector<HTMLAnchorElement>(
+        `.continuation[data-notation="${panel.dataset.notation}"] .excerpt`
+      )!;
+      function showFailure() {
+        if (image === alternate) toggle.disabled = true;
+        link.hidden = continuation.parentElement!.hidden = true;
+        error.hidden = false;
+        updateHint();
+        retry.removeAttribute('aria-busy');
+      }
+      image.addEventListener('error', showFailure);
+      if (image.complete && !image.naturalWidth) showFailure();
+      retry.addEventListener('click', () => {
+        if (retry.hasAttribute('aria-busy')) return;
+        retry.setAttribute('aria-busy', 'true');
+        const fresh = new URL(link.href);
+        fresh.searchParams.set('retry', String(Date.now()));
+        image.loading = 'eager';
+        image.src = fresh.href;
+      });
+      image.addEventListener('load', () => {
+        if (image === alternate) toggle.disabled = false;
+        if (error.hidden) return;
+        link.href = continuation.href = image.src;
+        retry.removeAttribute('aria-busy');
+        continuation.querySelector<HTMLElement>('.second')!.style.backgroundImage = `url("${image.src}")`;
+        link.hidden = continuation.parentElement!.hidden = false;
+        if (document.activeElement === retry) link.focus();
+        error.hidden = true;
+        updateHint();
+      });
+      for (const part of [link, continuation]) part.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.showModal || !image.naturalWidth) return;
+        event.preventDefault();
+        fit.setAttribute('aria-pressed', 'false');
+        showScore(image);
+        dialog.showModal();
+        jump(part === continuation ? 2 : 0);
+      });
+    }
   }
 </script>
 
 <style>
   .comparison { min-width: 0; border-radius: var(--radius); background: var(--paper); color: var(--ink); overflow: hidden; border: 1px solid var(--line); box-shadow: 0 18px 40px -24px rgb(31 32 48 / 35%); }
-  .comparison-bar, .comparison-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 1rem 1.15rem; gap: .75rem; }
+  .comparison-bar, .comparison-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: .9rem 1.15rem; gap: .75rem; }
+  .comparison-bar { margin: 0; padding-bottom: .25rem; color: var(--ink); }
+  .comparison-bar a { font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; gap: .4rem; }
+  .comparison-tools { padding-top: .35rem; }
   .comparison-title { display: grid; line-height: 1.35; }
   .comparison-title strong { font-size: 1rem; }
-  .comparison-title span { color: var(--muted); font-size: .76rem; margin-top: .15rem; }
-  .segmented, .passages { display: flex; gap: .18rem; }
-  .comparison:not([data-interactive]) :is(.segmented, .passages) { display: none; }
-  button { font: 650 .8rem/1.4 var(--sans); white-space: nowrap; color: var(--muted); border: 0; padding: .45rem .6rem; cursor: pointer; border-radius: 5px; background: transparent; }
+  .comparison-title span { color: var(--muted); font-size: .86rem; margin-top: .15rem; }
+  .segmented, .passages { display: flex; flex-wrap: wrap; gap: .18rem; }
+  .comparison:not([data-interactive]) .comparison-tools, .side-by-side { display: none; }
+  @media (min-width: 900px) {
+    [data-format="both"] .side-by-side { display: flex; align-items: center; min-height: 44px; gap: .45rem; margin-left: auto; font-size: .92rem; }
+    .side-by-side input { width: 1.1rem; height: 1.1rem; }
+    [data-format="both"]:has(.side-by-side input:checked) .versions { grid-template-columns: minmax(0, var(--split, 2.05fr)) minmax(0, 1fr); align-items: start; --half: inline; --all: none; }
+    [data-format="both"]:has(.side-by-side input:checked) .version-panel + .version-panel { border: 0; padding-top: 0; }
+    /* Match the staff rows to the measured Jianpu spacing without stretching either crop. */
+    [data-passage-panel="33-36"] { --split: 2.18fr; }
+    [data-format="both"]:has(.side-by-side input:checked) [data-notation="staff"] .fragment { margin-top: 8%; }
+    [data-format="both"]:has(.side-by-side input:checked) [data-passage-panel="33-36"] .version-panel[data-notation="staff"] .fragment { margin-top: 4%; }
+    [data-format="both"]:has(.side-by-side input:checked) .first img { width: var(--first); }
+    .side-by-side { background: var(--accent-soft); padding: 0 .75rem; border-radius: 6px; cursor: pointer; color: var(--accent-ink); }
+  }
+  button { min-height: 44px; font: 650 .88rem/1.4 var(--sans); white-space: nowrap; color: var(--muted); border: 0; padding: .45rem .6rem; cursor: pointer; border-radius: 5px; background: transparent; }
   .segmented { padding: .22rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-deep); }
   .segmented button[aria-pressed="true"] { background: white; color: var(--accent-ink); box-shadow: 0 1px 4px #1f203015; }
   .passages button { padding-inline: .5rem; }
   .passages button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent-soft); }
   button:hover { color: var(--accent-ink); background: var(--accent-soft); }
   .comparison-paper { background: white; padding: clamp(.85rem, 2.2vw, 1.55rem); border-block: 1px solid var(--line); min-height: 232px; display: grid; align-items: center; }
-  .versions { display: none; min-width: 0; }
-  [data-passage="9-12"] [data-passage-panel="9-12"], [data-passage="33-36"] [data-passage-panel="33-36"] { display: grid; }
-  [data-format="numbered"] [data-notation="staff"], [data-format="staff"] [data-notation="numbered"] { display: none; }
+  .versions { display: grid; min-width: 0; }
+  [data-interactive] .passage-title, [data-interactive] .versions { display: none; }
+  .comparison:not([data-interactive]) .versions { gap: 1rem; margin-block: 1rem; }
+  [data-interactive][data-passage="9-12"] [data-passage-panel="9-12"], [data-interactive][data-passage="33-36"] [data-passage-panel="33-36"] { display: grid; }
+  [data-interactive][data-format="numbered"] [data-notation="staff"], [data-interactive][data-format="staff"] [data-notation="numbered"] { display: none; }
   .version-panel { min-width: 0; text-align: center; }
-  .version-panel a { display: block; }
-  .version-panel img { margin-inline: auto; width: 100%; height: auto; max-height: 390px; object-fit: contain; }
-  .version-label { display: none; font-size: .75rem; color: var(--muted); margin-bottom: .55rem; }
-  [data-format="both"] .versions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; align-items: start; }
-  [data-format="both"] .version-label { display: block; }
-  .comparison-footer { margin: 0; padding-block: .73rem; }
-  .comparison-footer a, .comparison-noscript a { color: var(--accent); font-size: .8rem; font-weight: 650; white-space: nowrap; }
-  .comparison-noscript { margin: 0 1.15rem 1rem; }
-  @media (max-width: 420px) {
-    .comparison-bar, .comparison-footer { padding-inline: .65rem; gap: .45rem; }
-    .comparison-title strong { font-size: .88rem; }
-    button { padding-inline: .37rem; }
-    .comparison-paper { min-height: 135px; }
-    [data-format="both"] .versions { grid-template-columns: minmax(0, 1fr); }
+  .excerpt { text-decoration: none; display: block; cursor: zoom-in; margin-inline: auto; max-width: 47rem; }
+  .fragment { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); }
+  .part-labels { position: relative; font: 600 .81rem/1.2 var(--sans); text-align: left; color: var(--muted); }
+  .part-labels span { position: absolute; left: 0; transform: translateY(-50%); }
+  .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: .25rem .3rem 0; }
+  .switch { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+  .switch:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+  .first { display: block; overflow: hidden; }
+  .first img { width: 100%; max-width: none; }
+  .continuation, .range { display: var(--half, none); text-align: center; }
+  .continuation { min-width: 0; }
+  .whole { display: var(--all, inline); }
+  .second { display: block; aspect-ratio: var(--ratio); background-position: right top; background-size: var(--second) auto; background-repeat: no-repeat; }
+  /* The staff render includes the edge of the preceding system in the top margin. */
+  [data-notation="staff"] .first img, [data-notation="staff"] .second { clip-path: inset(2% 0 0); }
+  .version-label { display: block; font-size: .87rem; font-weight: 650; color: var(--accent); margin-bottom: .4rem; }
+  [data-format="both"] .versions { gap: 1.25rem; }
+  [data-format="both"] .version-panel + .version-panel { padding-top: 1rem; border-top: 1px dashed var(--line); }
+  @media (min-width: 561px) { [data-interactive]:not([data-format="both"]) .version-label { display: none; } }
+  .legend { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .87rem; color: var(--muted); padding: 0 1.15rem .7rem; }
+  .zoom-hint { color: var(--accent); }
+  .comparison:not([data-interactive]) .zoom-hint,
+  .comparison:not([data-has-preview]) .zoom-hint { display: none; }
+  .load-error { padding: 1rem 0; }
+  .load-error p { margin: 0 0 .65rem; font-weight: 600; }
+  .load-error a { padding: .8rem; font-size: .94rem; }
+  .load-error button, .detail-bar form button { background: var(--accent); color: white; padding-inline: .9rem; }
+  .load-error button[aria-busy] { opacity: .65; cursor: progress; }
+  dialog { width: min(96vw, 86rem); max-width: none; max-height: 94dvh; border: 0; padding: 0; background: white; color: var(--ink); border-radius: var(--radius); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgb(31 32 48 / 75%); }
+  .detail-bar { display: flex; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; padding: .75rem 1rem; background: var(--paper-deep); font-size: .92rem; }
+  .detail-bar strong { margin-right: auto; }
+  .detail-bar a { display: inline-flex; align-items: center; min-height: 44px; }
+  .detail-paper .part-labels { position: sticky; left: 0; background: white; z-index: 1; }
+  .detail-paper { display: grid; grid-template-columns: 3rem minmax(0, 1fr); position: relative; overflow: auto; padding: 1rem; overscroll-behavior: contain; }
+  @media (max-height: 550px) { .detail-legend span, p.pan { display: none; } }
+  .detail-paper:focus-visible { outline-offset: -3px; }
+  .detail-paper img { width: 100%; min-width: 0; max-width: none; }
+  .fit, .pan { display: none; }
+  @media (max-width: 870px) {
+    .fit { display: block; color: var(--accent); border: 1px solid var(--accent); }
+    .fit[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .detail-paper img { min-width: clamp(52rem, 288vw, 95rem); }
+    .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .3rem 1rem; color: var(--muted); font-size: .9rem; }
+    .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
+    .pan button[aria-current="true"] { background: var(--accent); color: white; }
+    .detail-paper { padding: .5rem; grid-template-columns: 2.85rem minmax(0, 1fr); }
+    dialog:has(.fit[aria-pressed="true"]) .detail-paper img { min-width: 0; }
+    dialog:has(.fit[aria-pressed="true"]) .pan { display: none; }
+  }
+  @media (max-width: 710px) {
+    .detail-bar strong { width: 100%; }
+    .detail-bar a { margin-right: auto; }
+    .detail-bar { gap: .4rem .65rem; padding: .6rem; }
+    .comparison-bar, .comparison-tools { padding: .7rem .8rem; gap: .45rem; }
+    .comparison-bar { padding-bottom: 0; }
+    .comparison-title strong { font-size: .95rem; }
+    .comparison-title span { font-size: .82rem; }
+    .passages { flex: 1; }
+    .passages button { flex: 1; }
+    .segmented { width: 100%; }
+    .segmented button { flex: 1; padding-inline: .3rem; }
+    .comparison-paper { min-height: 135px; padding-inline: .6rem; }
+    .legend { padding-inline: .85rem; }
+  }
+  @media (max-width: 560px) {
+    .fragment { grid-template-columns: 2.85rem minmax(0, 1fr); }
+    .part-labels { font-size: .75rem; }
+    .continuation { display: block; text-align: center; }
+    .range { display: inline; }
+    .whole { display: none; }
+    .versions, [data-format="both"] .versions { gap: .9rem; }
+    [data-format="both"] .version-panel + .version-panel { border: 0; padding-top: 0; }
+    .continuation[data-notation="numbered"] { padding-top: .85rem; border-top: 1px dashed var(--line); }
+    .first img { width: var(--first); }
   }
 </style>

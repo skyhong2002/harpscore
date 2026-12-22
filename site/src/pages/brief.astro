@@ -7,27 +7,37 @@ import { VERSION, url } from '../lib/site';
 const { locale, t, page } = localize(Astro.currentLocale);
 const { ensembles, levels } = briefOptions(locale);
 ---
-<Base title={t('需求產生器', 'Arrangement brief builder')} description={t('整理新曲的編制、程度與交付方式，產生給 agent 的協作指令。', 'Turn your ensemble, playing level and delivery requirements into an arrangement brief for an AI agent.')} current="brief">
+<Base title={t('需求產生器', 'Arrangement brief builder')} description={t('整理新曲的編制、程度與交付方式，產生給 agent 的指令。', 'Turn your ensemble, playing level and delivery requirements into an arrangement brief for an AI agent.')} current="brief">
   <div class="wrap brief-layout">
     <header class="page-head">
       <h1>{t('編曲需求產生器', 'Arrangement brief builder')}</h1>
-      <p class="lead">{t('填入參考來源、編制和程度，把產生的指令連同 skill 一起交給你的 agent。全部在瀏覽器內完成，不會上傳任何音檔或樂譜。', 'Choose a reference, ensemble and playing level to generate a prompt for your agent. Your entries stay in your browser.')}</p>
+      <p class="lead">{t('填入參考來源、編制和程度，產生給 AI agent 的指令。全部在瀏覽器內完成，不會上傳任何音檔或樂譜。', 'Choose a reference, ensemble and playing level to generate a prompt for your agent. Your entries stay in your browser.')}</p>
       <p class="muted note">
-        {t('把指令連同 ', 'Share the generated prompt, your actual reference files and the ')}<a href={page('download/#agent')}>HarpScore skill</a>{t(' 交給 agent，並提供實際參考檔案。已有口琴五線譜時，可直接使用', ' with your agent. If you already have harmonica staff notation, use the ')}<a href={page('download/')}>{t('簡譜外掛', 'Jianpu plugin')}</a>{t('。', '.')}
+        {t('也可以安裝 ', 'You can also install the ')}<a href={page('download/#resources')}>HarpScore skill</a>{t(' 供日後使用。已有口琴五線譜時，可直接使用', ' for future projects. For existing harmonica staff notation, use the ')}<a href={page('download/')}>{t('簡譜外掛', 'Jianpu plugin')}</a>{t('。', '.')}
       </p>
       <p><a href={url(t('examples/brief.json', 'examples/brief.en.json'))} download>{t('下載需求範例 JSON', 'Download example brief JSON')}</a></p>
     </header>
 
-    <form id="brief-form" class="card" data-version={VERSION} data-locale={locale}
-      data-generated={t('指令已產生。請連同 agent 文件包一起交給你的 agent。', 'Prompt ready. Share it with the agent reference kit.')}
-      data-copied={t('已複製協作指令。', 'Prompt copied.')}
-      data-selected={t('已選取文字，請用鍵盤快捷鍵複製。', 'Prompt selected. Use your keyboard shortcut to copy it.')}>
-      <label>{t('曲名', 'Piece title')}<input name="title" required placeholder={t('例如：我的下一首演出曲', 'For example, My Next Concert Piece')} /></label>
-      <label>{t('參考音源／原譜', 'Reference recording or score')}<input name="source" required placeholder={t('連結，或你會提供給 agent 的檔案名稱', 'A link or the filename you will provide')} /></label>
+    <noscript><p class="card">{t('產生指令需要 JavaScript。也可以下載需求範例 JSON，填好後交給 agent。', 'Generating a prompt requires JavaScript. You can also download the example brief JSON, edit it and share it with your agent.')}</p></noscript>
+    <form id="brief-form" hidden novalidate class="card" data-version={VERSION} data-locale={locale}
+      data-generated={t('指令已產生', 'Your prompt is ready')}
+      data-changed={t('需求已變更，請重新產生指令。', 'Your brief changed. Generate a new prompt to include your edits.')}
+      data-copied={t('已複製指令。', 'Prompt copied.')}
+      data-selected={t('已選取指令，請使用裝置的複製功能。', 'Prompt selected. Use your device’s Copy command.')}>
+      <div>
+        <label for="piece-title">{t('曲名（必填）', 'Piece title (required)')}</label>
+        <input id="piece-title" name="title" required placeholder={t('例如：我的下一首演出曲', 'For example, My Next Concert Piece')} />
+        <p class="error" id="title-error" hidden>{t('請填寫曲名。', 'Enter a piece title.')}</p>
+      </div>
+      <div>
+        <label for="source">{t('參考音源／原譜（必填）', 'Reference recording or score (required)')}</label>
+        <input id="source" name="source" required placeholder={t('連結或檔名', 'Link or filename')} />
+        <p class="error" id="source-error" hidden>{t('請填寫參考連結或檔名。', 'Enter a reference link or filename.')}</p>
+      </div>
       <div class="two">
         <label>{t('演出編制', 'Ensemble')}
-          <select name="ensemble">
-            {Object.entries(ensembles).map(([value, label]) => <option value={value} selected={value === 'duet'}>{label}</option>)}
+          <select name="ensemble" aria-describedby="parts">
+            {Object.entries(ensembles).map(([value, label]) => <option value={value} selected={value === 'duet'} data-parts={label}>{label.split(/[（(]/)[0].trim()}</option>)}
           </select>
         </label>
         <label>{t('演奏程度', 'Playing level')}
@@ -36,29 +46,45 @@ const { ensembles, levels } = briefOptions(locale);
           </select>
         </label>
       </div>
+      <p class="muted" id="parts" hidden></p>
       <fieldset>
-        <legend>{t('交付方式', 'Deliverables')}</legend>
+        <legend>{t('記譜方式（至少一種）', 'Notation (choose at least one)')}</legend>
         <label class="check"><input type="checkbox" name="staff" checked />{t('五線譜', 'Staff notation')}</label>
         <label class="check"><input type="checkbox" name="jianpu" checked />{t('固定 C 簡譜', 'Fixed-C Jianpu')}</label>
+        <p class="error" id="notation-error" hidden>{t('請選擇五線譜或固定 C 簡譜。', 'Select staff notation or fixed-C Jianpu.')}</p>
+      </fieldset>
+      <fieldset>
+        <legend>{t('加選項目', 'Optional extras')}</legend>
         <label class="check" id="piano-option"><input type="checkbox" name="piano" />{t('另加鋼琴總譜', 'Also include the full score with piano')}</label>
         <label class="check"><input type="checkbox" name="pdf" />{t('這次需要 PDF', 'Include PDF')}</label>
       </fieldset>
       <label>{t('其他需求', 'Other requirements')}<textarea name="notes" rows="3" placeholder={t('演出長度、調性、伴奏，或需要保留的段落', 'Length, key, accompaniment or passages to keep')}></textarea></label>
       <div class="actions">
-        <button class="button" type="submit">{t('產生協作指令', 'Generate prompt')}</button>
-        <p id="message" role="status" aria-live="polite"></p>
-      </div>
-
-      <div id="result" hidden>
-        <label for="output">{t('給 agent 的指令', 'Prompt for your agent')}</label>
-        <textarea id="output" rows="14" readonly></textarea>
-        <div class="actions">
-          <button type="button" class="button" id="copy">{t('複製指令', 'Copy prompt')}</button>
-          <button type="button" class="button quiet" id="download">{t('下載需求 JSON', 'Download brief as JSON')}</button>
-          <a class="button quiet" href={url('downloads/agent-kit.zip')}>{t('下載雙語 agent 文件包', 'Download bilingual agent reference kit')}</a>
-        </div>
+        <button class="button" type="submit">{t('產生指令', 'Generate prompt')}</button>
+        <p id="message" role="status"></p>
       </div>
     </form>
+    <section class="card" id="result" hidden aria-labelledby="ready">
+      <div>
+        <h2 id="ready" aria-live="polite"></h2>
+        <ol>
+          <li>
+            <button type="button" class="button" id="copy">{t('複製指令', 'Copy prompt')}</button>
+            <p id="copy-status" role="status"></p>
+          </li>
+          <li>
+            <a class="button quiet" download href={url('downloads/agent-kit.zip')}>{t('下載 Agent 文件包', 'Download agent reference kit')}</a>
+            <p>{t('包含繁中與英文規範，無須安裝。', 'Includes both handbooks. No installation needed.')}</p>
+          </li>
+          <li>{t('把指令貼給 agent，附上實際參考檔和文件包。', 'Paste the prompt into your agent and attach your reference files and the kit.')}</li>
+        </ol>
+        <button type="button" id="download">{t('另存需求 JSON（選用）', 'Save brief as JSON (optional)')}</button>
+      </div>
+      <div>
+        <label for="output">{t('給 agent 的指令', 'Prompt for your agent')}</label>
+        <textarea id="output" rows="10" readonly aria-describedby="ready"></textarea>
+      </div>
+    </section>
   </div>
 </Base>
 
@@ -70,45 +96,98 @@ const { ensembles, levels } = briefOptions(locale);
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
   const message = document.getElementById('message')!;
   const output = document.getElementById('output') as HTMLTextAreaElement;
+  const result = document.getElementById('result')!;
+  const copyStatus = document.getElementById('copy-status')!;
+  const parts = document.getElementById('parts')!;
+  const ensemble = form.elements.namedItem('ensemble') as HTMLSelectElement;
   const pianoOption = document.getElementById('piano-option')!;
   let current: ReturnType<typeof makeBrief> | null = null;
 
-  function syncPiano() {
-    const allowed = ['solo', 'duet'].includes(field('ensemble').value);
+  function syncEnsemble() {
+    const allowed = ['solo', 'duet'].includes(ensemble.value);
     pianoOption.hidden = !allowed;
     if (!allowed) field('piano').checked = false;
+    parts.hidden = allowed;
+    parts.textContent = ensemble.selectedOptions[0].dataset.parts!;
   }
-  field('ensemble').addEventListener('change', syncPiano);
-  syncPiano();
+  ensemble.addEventListener('change', syncEnsemble);
+  syncEnsemble();
+
+  const requirements = [
+    { id: 'title', inputs: [field('title')] },
+    { id: 'source', inputs: [field('source')] },
+    { id: 'notation', inputs: [field('staff'), field('jianpu')] },
+  ];
+  function validate({ id, inputs }: typeof requirements[number]) {
+    const valid = inputs.some(input => input.type === 'checkbox' ? input.checked : input.value.trim());
+    const error = document.getElementById(id + '-error')!;
+    error.hidden = valid;
+    for (const input of inputs) {
+      if (valid) {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+      } else {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', error.id);
+      }
+    }
+    return valid;
+  }
+
+  form.addEventListener('input', () => {
+    for (const group of requirements) {
+      if (group.inputs[0].hasAttribute('aria-invalid')) validate(group);
+    }
+    if (current) {
+      current = null;
+      result.hidden = true;
+      output.value = '';
+      copyStatus.textContent = '';
+      message.textContent = form.dataset.changed!;
+    }
+  });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    message.textContent = '';
+    const invalid = requirements.filter(group => !validate(group));
+    if (invalid.length) {
+      invalid[0].inputs[0].focus();
+      return;
+    }
     try {
       current = makeBrief({
         title: field('title').value,
         source: field('source').value,
-        ensemble: field('ensemble').value,
-        level: field('level').value,
+        ensemble: ensemble.value,
+        level: (form.elements.namedItem('level') as HTMLSelectElement).value,
         notation: ['staff', 'jianpu'].filter((n) => field(n).checked),
         piano: field('piano').checked,
         pdf: field('pdf').checked,
-        notes: field('notes').value,
+        notes: (form.elements.namedItem('notes') as HTMLTextAreaElement).value,
       }, locale);
       output.value = prompt(current, form.dataset.version, locale);
-      document.getElementById('result')!.hidden = false;
-      message.textContent = form.dataset.generated!;
+      result.hidden = false;
+      document.getElementById('ready')!.textContent = form.dataset.generated!;
+      copyStatus.textContent = '';
+      document.getElementById('copy')!.focus({ preventScroll: true });
+      result.scrollIntoView({ block: 'start' });
     } catch (error) {
       message.textContent = (error as Error).message;
     }
   });
 
   document.getElementById('copy')!.addEventListener('click', async () => {
+    const brief = current;
+    if (!brief) return;
     try {
       await navigator.clipboard.writeText(output.value);
-      message.textContent = form.dataset.copied!;
+      if (brief === current) copyStatus.textContent = form.dataset.copied!;
     } catch {
+      if (brief !== current) return;
+      output.focus();
       output.select();
-      message.textContent = form.dataset.selected!;
+      copyStatus.textContent = form.dataset.selected!;
     }
   });
 
@@ -119,28 +198,51 @@ const { ensembles, levels } = briefOptions(locale);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
+  form.hidden = false;
 </script>
 
 <style>
   .brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3rem; align-items: start; }
   .note { font-size: 0.92rem; border-left: 3px solid var(--mark); padding-left: 1rem; }
-  form { margin-top: 3.5rem; display: grid; gap: 1.1rem; padding: 1.75rem; }
-  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: 0.92rem; }
-  input, select, textarea { font: 400 1rem var(--sans); padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); width: 100%; }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  form { margin-top: 3.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: clamp(1rem, 3vw, 1.75rem); }
+  label { min-width: 0; display: grid; gap: 0.35rem; font-weight: 600; font-size: 0.92rem; }
+  label[for] { margin-bottom: .35rem; }
+  input, select, textarea { min-height: 44px; font: 400 1rem var(--sans); padding: 0.6rem 0.75rem; border: 1px solid var(--control); border-radius: 8px; background-color: var(--paper); color: var(--ink); width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
   textarea#output { font: 0.9rem/1.7 var(--mono); background: var(--paper-deep); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; padding: .3rem .85rem .5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
   legend { font-weight: 600; font-size: 0.92rem; padding: 0 0.3rem; }
-  .check { display: flex; align-items: center; gap: 0.45rem; font-weight: 400; }
-  .check input { width: auto; }
-  .check[hidden] { display: none; }
+  .check { min-height: 44px; cursor: pointer; display: flex; align-items: center; gap: .7rem; font-weight: 400; }
+  .check input { min-height: 0; width: 1.15rem; height: 1.15rem; flex: none; margin: 0; }
+  #parts { margin: -.5rem 0 0; font-size: .9rem; }
+  .error { color: #9d2525; font-size: .92rem; flex-basis: 100%; }
+  [aria-invalid], fieldset:has([aria-invalid]) { border-color: #9d2525; }
+  fieldset:has([aria-invalid]) { background: #fff7f5; }
+  fieldset:has([aria-invalid]) legend { color: #9d2525; }
+  @supports (field-sizing: content) {
+    textarea#output { field-sizing: content; resize: vertical; min-height: 10rem; }
+  }
+  #ready, #copy-status { margin: 0; color: var(--accent-ink); }
+  #result ol { padding-left: 1.5rem; }
+  #result li { padding-left: .4rem; margin-top: 1rem; }
+  #result li::marker { font-weight: 700; color: var(--accent); }
+  #result li p { font-size: .92rem; }
+  #download { border: 0; color: var(--accent); background: none; cursor: pointer; font: inherit; font-size: .92rem; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: .2rem; }
+  [role="status"]:empty { margin: 0; }
   #message { margin: 0; color: var(--muted); font-size: 0.92rem; }
-  #result { display: grid; gap: 0.6rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
-  #result[hidden] { display: none; }
+  #result { display: grid; grid-column: 1 / -1; grid-template-columns: inherit; gap: inherit; padding: clamp(1rem, 3vw, 1.75rem); }
+
   @media (max-width: 860px) {
     .brief-layout { grid-template-columns: 1fr; gap: 0; }
     form { margin-top: 0; }
-    .two { grid-template-columns: 1fr; }
+    #result { margin-top: 1.25rem; gap: 1rem; }
+    .two { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 540px) {
+    .button { width: 100%; }
+    #result .button { padding: .55rem; }
+    .page-head p:last-child { margin-bottom: 0; }
+    textarea#output { font-size: 1rem; }
   }
 </style>

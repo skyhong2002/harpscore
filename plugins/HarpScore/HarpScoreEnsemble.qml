@@ -15,8 +15,10 @@ MuseScore {
     categoryCode: "composing-arranging-tools"
     requiresScore: true
     pluginType: "dialog"
-    width: 460
-    height: 140 + partModel.count * 40
+    width: 500
+    height: 178 + Math.min(8, Math.max(1, partModel.count)) * 44
+    focus: true
+    Keys.onEscapePressed: quit()
 
     // Instruments validated in the HarpScore layouts (layouts/summer).
     readonly property var instrumentFor: ({
@@ -28,6 +30,20 @@ MuseScore {
     readonly property var roleLabels: ["Keep", "Chromatic", "Chord", "Bass (DB H.)"]
 
     ListModel { id: partModel }
+
+    // D124/D128. Preview the same names Apply will write, including
+    // renumbering the other chromatic parts when one role changes.
+    readonly property var assignedNames: {
+        var total = 0, melodyCount = 0, names = [];
+        for (var i = 0; i < partModel.count; i++)
+            if (roles[partModel.get(i).roleIndex] === "melody") total++;
+        for (var j = 0; j < partModel.count; j++) {
+            var part = partModel.get(j), role = roles[part.roleIndex];
+            names.push(role === "keep" ? part.name : role === "chord" ? "Chord" : role === "bass" ? "DB H."
+                       : total > 1 ? "C H. " + (++melodyCount) : "C H.");
+        }
+        return names;
+    }
 
     Component.onCompleted: {
         if (!curScore) return;
@@ -42,35 +58,120 @@ MuseScore {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
-        Label { text: "Harmonica role for each part"; font.bold: true }
-        Repeater {
-            model: partModel
-            RowLayout {
-                // Keep the delegate row: ComboBox.activated(index) would
-                // shadow it inside the handler.
-                readonly property int row: index
-                Layout.fillWidth: true
-                Label { text: model.name; Layout.fillWidth: true; elide: Text.ElideRight }
-                ComboBox {
-                    model: root.roleLabels
-                    currentIndex: roleIndex
-                    onActivated: function (choice) { partModel.setProperty(parent.row, "roleIndex", choice); }
+        anchors.margins: root.width < 425 ? 12 : 18
+        spacing: 10
+
+        Label { text: "Harmonica roles"; font.bold: true; font.pixelSize: 18 }
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: partModel.count ? "Applying a role sets the instrument and part name. Choose Keep to leave a part unchanged."
+                                  : "No parts to assign. Open a score with at least one part."
+        }
+
+        // Keep the actions on screen even for a full orchestral score.
+        Flickable {
+            id: list
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentWidth: width
+            contentHeight: rows.height
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                id: scrollBar
+                policy: list.contentHeight > list.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
+
+            Column {
+                id: rows
+                width: list.width - (list.contentHeight > list.height ? scrollBar.width + 6 : 0)
+                spacing: 6
+                Repeater {
+                    model: partModel
+                    RowLayout {
+                        id: partRow
+                        readonly property int row: index
+                        readonly property string partName: model.name
+                        width: rows.width
+                        height: Math.max(36, roleBox.implicitHeight, labels.implicitHeight)
+                        spacing: 10
+                        Label {
+                            text: (partRow.row + 1) + "."
+                            Layout.preferredWidth: 28
+                            horizontalAlignment: Text.AlignRight
+                            Accessible.ignored: true
+                        }
+                        ColumnLayout {
+                            id: labels
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: 0
+                            Label {
+                                text: partRow.partName
+                                textFormat: Text.PlainText
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                                HoverHandler { id: hover }
+                                ToolTip.visible: truncated && (hover.hovered || roleBox.visualFocus)
+                                ToolTip.text: partRow.partName
+                            }
+                            Label {
+                                id: preview
+                                readonly property string newName: root.assignedNames[partRow.row] || ""
+                                visible: newName !== partRow.partName
+                                text: "→ " + newName
+                                textFormat: Text.PlainText
+                                font.bold: true
+                            }
+                        }
+                        ComboBox {
+                            id: roleBox
+                            Layout.preferredWidth: Math.max(164, implicitWidth)
+                            model: root.roleLabels
+                            currentIndex: roleIndex
+                            Accessible.name: "Role for part " + (partRow.row + 1) + ": " + partRow.partName
+                            Accessible.description: preview.visible ? "New name: " + preview.newName : ""
+                            onActivated: function (choice) { partModel.setProperty(partRow.row, "roleIndex", choice); }
+                            onActiveFocusChanged: {
+                                if (!activeFocus) return;
+                                if (partRow.y < list.contentY) list.contentY = partRow.y;
+                                else if (partRow.y + partRow.height > list.contentY + list.height)
+                                    list.contentY = partRow.y + partRow.height - list.height;
+                            }
+                        }
+                    }
                 }
             }
         }
+        ToolSeparator {
+            orientation: Qt.Horizontal
+            Layout.fillWidth: true
+            verticalPadding: 0
+        }
         RowLayout {
-            Layout.alignment: Qt.AlignRight
-            Button { text: "Cancel"; onClicked: quit() }
-            Button { text: "Apply"; highlighted: true; onClicked: { apply(); quit(); } }
+            Layout.fillWidth: true
+            Label {
+                Layout.fillWidth: true
+                text: partModel.count === 1 ? "1 part" : partModel.count + " parts"
+            }
+            Button { text: "Cancel"; horizontalPadding: 12; onClicked: quit() }
+            Button {
+                id: applyButton
+                text: "Apply roles"
+                horizontalPadding: 12
+                highlighted: true
+                enabled: partModel.count > 0
+                onClicked: { apply(); quit(); }
+            }
         }
     }
 
     function apply() {
-        var melodyCount = 0, total = 0, chordStaves = [];
-        for (var i = 0; i < partModel.count; i++)
-            if (roles[partModel.get(i).roleIndex] === "melody") total++;
+        var chordStaves = [];
         curScore.startCmd("HarpScore ensemble");
         // Read parts first: replacing an instrument may rebuild the part list.
         var parts = [];
@@ -84,9 +185,7 @@ MuseScore {
             if (part.instrumentId !== instrumentFor[role]) curScore.replaceInstrument(part, instrumentFor[role]);
             // D124/D128: C H. n, Chord, DB H.; no short names, so only the
             // first system shows part names (J14).
-            var name = role === "chord" ? "Chord" : role === "bass" ? "DB H."
-                     : total > 1 ? "C H. " + (++melodyCount) : "C H.";
-            curScore.setInstrumentName(part, fraction(0, 1), name);
+            curScore.setInstrumentName(part, fraction(0, 1), assignedNames[k]);
             curScore.setInstrumentAbbreviature(part, fraction(0, 1), "");
             if (role === "chord") { formatChordStaff(staffIdx, oneLine); chordStaves.push(staffIdx); }
         }

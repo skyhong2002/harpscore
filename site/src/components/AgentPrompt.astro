@@ -12,17 +12,20 @@ const prompt = t(
 ---
 <section id="agent" class="agent" aria-labelledby="agent-title">
   <div>
-    <h2 id="agent-title">{t('給 AI agent 的 Prompt', 'Prompt for your AI agent')}</h2>
+    <h2 id="agent-title">{t('給 AI 的指令', 'Prompt for your AI agent')}</h2>
     <p>{t('把這段指令和樂譜一起交給你的 agent，讓它依 HarpScore 的規範編曲、排版與驗證。', 'Share this prompt and your score with your agent so it can arrange, engrave and verify the music using the HarpScore rules.')}</p>
     <a href={page('brief/')}>{t('產生自己的編曲需求 →', 'Build an arrangement brief →')}</a>
     {showFiles && <p class="agent-files"><a href={url('SKILL.md')}>SKILL.md</a> · <a href={url(t('llms-full.txt', 'llms-full-en.txt'))}>{t('完整規範純文字', 'Full rules in plain text')}</a></p>}
   </div>
   <div class="prompt" data-agent-prompt>
-    <button type="button" hidden data-copy
-      data-copied={t('已複製', 'Copied')}
-      data-selected={t('已選取，請手動複製', 'Selected. Copy manually.')}>
-      {t('複製 Prompt', 'Copy prompt')}
-    </button>
+    <div class="prompt-bar">
+      <code>$harpscore</code>
+      <button type="button" hidden data-copy
+        data-copied={t('已複製', 'Copied')}
+        data-selected={t('已選取，請手動複製', 'Selected. Copy manually.')}>
+        {t('複製指令', 'Copy prompt')}
+      </button>
+    </div>
     <pre>{prompt}</pre>
     <span class="sr-only" role="status"></span>
   </div>
@@ -58,10 +61,12 @@ const prompt = t(
   .agent p { margin: 0 0 .7rem; color: var(--muted); }
   .agent .agent-files { margin: .35rem 0 0; font-size: .9rem; }
   .prompt { padding: .7rem 1rem .95rem; border-radius: var(--radius); background: var(--ink); color: #eceaf4; }
-  .prompt button { margin: 0 0 .55rem auto; font: 600 .82rem var(--sans); border: 1px solid #ffffff66; background: #ffffff14; color: #fff; border-radius: 6px; padding: .38rem .7rem; cursor: pointer; }
+  .prompt-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; border-bottom: 1px solid #ffffff38; padding-bottom: .65rem; margin-bottom: .85rem; }
+  .prompt-bar code { color: var(--mark); background: none; padding: 0; }
+  .prompt button { min-height: 42px; font: 600 .82rem var(--sans); border: 1px solid #ffffff66; background: #ffffff14; color: #fff; border-radius: 6px; padding: .38rem .7rem; cursor: pointer; }
   .prompt button:not([hidden]) { display: block; }
   .prompt button:hover { background: #ffffff2a; }
   .prompt button:focus-visible { outline-color: var(--mark); }
-  .prompt pre { padding: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .prompt pre { line-height: 1.8; padding: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   @media (max-width: 690px) { .agent { grid-template-columns: minmax(0, 1fr); } }
 </style>
