@@ -18,7 +18,7 @@ const downloads = [
   <div class="wrap">
     <header class="page-head">
       <h1>{t('下載與安裝', 'Downloads and installation')}</h1>
-      <p class="lead">{t('用 HarpScore 在 MuseScore 把口琴五線譜轉成簡譜，或補排已有的簡譜。', 'Use HarpScore to turn harmonica staff notation into Jianpu or refine an existing Jianpu score in MuseScore.')}</p>
+      <p class="lead">{t('在 MuseScore 轉換或補排簡譜，只需安裝 HarpScore 外掛。', 'To convert harmonica staff notation to Jianpu or refine a Jianpu score in MuseScore, you only need the HarpScore plugin.')}</p>
       <nav class="jump" aria-label={t('下載項目', 'Downloads on this page')}>
         <a href="#install-title">{t('外掛安裝', 'Install plugin')}</a>
         <a href="#templates">{t('重奏模板', 'Templates')}</a>
@@ -32,6 +32,7 @@ const downloads = [
         <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
         <p>{t('包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。', 'Convert or rebuild Jianpu, set up a harmonica ensemble and refine the layout of an existing Jianpu score.')}</p>
         <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
+        {Astro.currentLocale !== 'en' && <p>外掛介面為英文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤處理對照</a></p>}
         <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">
@@ -44,7 +45,7 @@ const downloads = [
     <AgentPrompt showFiles />
     <section class="resources" id="resources" aria-labelledby="resources-title">
       <h2 id="resources-title">{t('其他下載', 'Other downloads')}</h2>
-      <p>{t('逐頁碰撞檢查工具收在 skill 和 Agent 文件包內。', 'The skill and agent kit include the page inspection tools.')} <a href={doc('engraving/jianpu-collisions')}>{t('查看碰撞報告與 MIDI 比對用法', 'Check collisions and compare MIDI')}</a></p>
+      <p>{t('只要轉簡譜，安裝上方的', 'For Jianpu conversion, all you need is the ')}<a href="#install-title">{t('外掛', 'plugin')}</a>{t('即可。逐頁碰撞檢查工具收在 skill 和 Agent 文件包內。', '. The skill and agent reference kit include the page inspection tools.')} <a href={doc('engraving/jianpu-collisions')}>{t('查看碰撞報告與 MIDI 比對用法', 'Check collisions and compare MIDI')}</a></p>
       <div class="grid">
         {downloads.map(({ file, title, description, action }) => (
           <a class="card" href={url(`downloads/${file}`)} download><h3>{title}</h3><p>{description}</p><span>{action} ↓</span></a>

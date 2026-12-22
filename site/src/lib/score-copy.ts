@@ -49,7 +49,7 @@ const english = new Map(Object.entries({
   '作曲與原編曲資訊見譜面': 'See the score for composer and original arrangement credits',
   '待聽奏驗收': 'Listening review pending',
   '編曲候選・待聽奏驗收': 'Arrangement draft · Listening review pending',
-  '既有範例・聽奏另計': 'Existing example, no listening review listed',
+  '既有範例・聽奏另計': 'Sample score · No listening review on record',
   '樂譜權利獨立於網站 MIT；原曲及第三方編曲權利保留，個別授權待補。': 'Score rights are separate from the website’s MIT license. Rights in the original compositions and third-party arrangements are reserved. Individual license details are pending.',
   'HarpScore 製作與重製版本；聽奏與排練驗收另計。': 'Produced or re-engraved with HarpScore. Inclusion here does not mean a score has passed a listening or rehearsal review.',
   'HarpScore 編曲候選，尚待聽奏與排練驗收。': 'HarpScore arrangement draft. Listening and rehearsal reviews are pending.',
@@ -60,7 +60,7 @@ const english = new Map(Object.entries({
 const chinese = new Map(Object.entries({
   '待聽奏驗收': '尚未完成聽奏驗收',
   '編曲候選・待聽奏驗收': '編曲候選版，尚未完成聽奏驗收',
-  '既有範例・聽奏另計': '既有範例，未列聽奏驗收結果',
+  '既有範例・聽奏另計': '範例譜，尚無聽奏驗收紀錄',
   'HarpScore 製作與重製版本；聽奏與排練驗收另計。': '由 HarpScore 製作或重製。收錄不代表已通過聽奏或排練驗收。',
   'HarpScore 編曲候選，尚待聽奏與排練驗收。': 'HarpScore 編曲候選版，尚未完成聽奏與排練驗收。',
   '影片曲式候選': '依影片曲式編配的候選版',

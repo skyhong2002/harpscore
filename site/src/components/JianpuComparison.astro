@@ -78,7 +78,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           const range = bars(`${start}-${start + 1}`);
           return <div class={continuation ? 'continuation' : 'version-panel'} data-notation={format.id}>
             <a class="excerpt" href={src}
-              style={`--src: url("${src}"); --first: ${100 * width / (middle + 1)}%; --second: ${100 * width / (width - middle + 1)}%; --ratio: ${width - middle + 1} / ${height}`}>
+              style={`--src: url("${src}"); --first: ${100 * width / (middle + 1)}%; --second: ${100 * width / (width - middle + 1)}%; --first-ratio: ${middle + 1} / ${height}; --ratio: ${width - middle + 1} / ${height}`}>
               <span class="version-label">{format.label} · <span class="range">{range}</span><span class="whole">{bars(passage)}</span></span>
               <span class="zoom-action">
                 <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -131,22 +131,40 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   <dialog aria-labelledby="detail-title">
     <div class="detail-bar">
       <strong id="detail-title"></strong>
-      <button class="fit" type="button" aria-pressed="false">{t('符合寬度', 'Fit width')}</button>
-      <a class="original">{t('開啟原圖', 'Original image')}</a>
+      <div class="scale" role="group" aria-label={t('檢視範圍', 'View')}>
+        <button class="zoom" type="button" aria-pressed="true">{t('局部放大', 'Zoom')}</button>
+        <button class="fit" type="button" aria-pressed="false">{t('符合寬度', 'Fit width')}</button>
+      </div>
+      <a class="original">{t('原圖', 'Original')}</a>
       <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
-    <div class="detail-legend">
-      <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
-      <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff notation')}></button>
+    <div class="detail-tools">
+      <div class="detail-legend">
+        <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
+        <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff notation')}>
+          <span class="switch-bar" data-label={t('第 # 小節', 'Bar #')}></span><span class="switch-label"></span>
+        </button>
+      </div>
+      <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
+        <span>{t('小節', 'Bar')}</span>
+        {[0, 1, 2, 3].map(() => <button type="button"></button>)}
+      </div>
+      <p class="pan">{t('捲動譜面或選擇小節', 'Scroll the score or select a bar')}</p>
     </div>
-    <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
-      <span>{t('小節', 'Bar')}</span>
-      {[0, 1, 2, 3].map(() => <button type="button"></button>)}
-    </div>
-    <p class="pan">{t('左右捲動或選擇小節', 'Scroll sideways or select a bar')} ↔</p>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
       <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
       <img alt="" />
+    </div>
+    <div class="overview">
+      {[0, 1].map(() => (
+        <button type="button">
+          <span class="pair-title"></span> · {t('放大', 'Zoom')}
+          <span class="fragment">
+            <span class="part-labels"></span>
+            <span class="pair-crop"></span>
+          </span>
+        </button>
+      ))}
     </div>
   </dialog>
 </figure>
@@ -188,22 +206,27 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
 
     const dialog = preview.querySelector('dialog')!;
     const detail = dialog.querySelector('img')!;
+    const zoom = dialog.querySelector<HTMLButtonElement>('.zoom')!;
     const fit = dialog.querySelector<HTMLButtonElement>('.fit')!;
     const paper = dialog.querySelector<HTMLElement>('.detail-paper')!;
     const toggle = dialog.querySelector<HTMLButtonElement>('.switch')!;
-    const labels = dialog.querySelectorAll<HTMLElement>('.part-labels span');
+    const bar = toggle.querySelector<HTMLElement>('.switch-bar')!;
+    const overview = dialog.querySelector<HTMLElement>('.overview')!;
+    const pairs = [...overview.querySelectorAll('button')];
+    const labels = paper.querySelectorAll<HTMLElement>('.part-labels span');
     const jumps = [...dialog.querySelectorAll<HTMLButtonElement>('.pan button')];
     let boundaries: number[] = [];
     let current = 0;
     let voice = 0;
     let lastTop = 0;
+    let overviewTop = 0;
     let alternate: HTMLImageElement;
     function showScore(image: HTMLImageElement) {
       const panel = image.closest<HTMLElement>('.version-panel')!;
       const passage = panel.parentElement!;
       const other = panel.dataset.notation === 'staff' ? 'numbered' : 'staff';
       alternate = passage.querySelector<HTMLImageElement>(`[data-notation="${other}"] img`)!;
-      toggle.textContent = toggle.dataset[other]!;
+      toggle.querySelector('.switch-label')!.textContent = toggle.dataset[other]!;
       toggle.disabled = !alternate.naturalWidth;
       if (!alternate.complete) alternate.loading = 'eager';
       dialog.toggleAttribute('data-clefs', panel.dataset.notation === 'staff');
@@ -213,6 +236,14 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       detail.height = image.naturalHeight;
       const rows = panel.querySelectorAll<HTMLElement>('.part-labels span');
       labels.forEach((label, i) => label.style.top = rows[i].style.top);
+      // Use the narrow comparison’s crop sizes and current image URL after a retry.
+      const excerpts = passage.querySelectorAll<HTMLElement>(`[data-notation="${panel.dataset.notation}"] .excerpt`);
+      pairs.forEach((pair, i) => {
+        const source = excerpts[i];
+        pair.style.cssText = source.style.cssText;
+        pair.querySelector('.pair-title')!.textContent = source.querySelector('.range')!.textContent;
+        pair.querySelector('.part-labels')!.replaceChildren(...Array.from(rows, row => row.cloneNode(true)));
+      });
       dialog.querySelector('strong')!.textContent = image.alt;
       dialog.querySelector('a')!.href = image.src;
       const firstBar = parseInt(passage.dataset.passagePanel!, 10);
@@ -220,13 +251,19 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       boundaries = [0, ...image.dataset.lines!.split(',').map(x => Number(x) / image.naturalWidth), 1];
     }
     function centerPart() {
+      if (overview.clientHeight) {
+        const target = pairs[Math.floor(current / 2)].querySelectorAll<HTMLElement>('.part-labels span')[voice];
+        overview.scrollTop += target.getBoundingClientRect().top - overview.getBoundingClientRect().top - overview.clientHeight / 2;
+        overviewTop = overview.scrollTop;
+        return;
+      }
       paper.scrollTop = labels[voice].offsetTop - paper.clientHeight / 2;
       lastTop = paper.scrollTop;
     }
     function rememberPart() {
       // If all four parts fit, keep the clicked part rather than inferring
       // one from the middle of the page. Only vertical scrolling changes it.
-      if (paper.scrollHeight <= paper.clientHeight || Math.abs(paper.scrollTop - lastTop) < 1) return;
+      if (!paper.clientHeight || paper.scrollHeight <= paper.clientHeight || Math.abs(paper.scrollTop - lastTop) < 1) return;
       lastTop = paper.scrollTop;
       if (lastTop <= 1) {
         voice = 0;
@@ -247,11 +284,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       if (fit.getAttribute('aria-pressed') === 'false') jump(current);
     });
     function position() {
+      paper.toggleAttribute('data-previous', paper.scrollLeft > 1);
       paper.toggleAttribute('data-more', paper.scrollLeft + paper.clientWidth < paper.scrollWidth - 1);
       const center = (paper.scrollLeft + (paper.clientWidth - detail.offsetLeft) / 2) / detail.clientWidth;
       current = paper.scrollLeft <= 1 ? 0
         : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
         : boundaries.slice(1, -1).filter(x => x <= center).length;
+      bar.textContent = bar.dataset.label!.replace('#', jumps[current].textContent!) + ' · ';
       jumps.forEach((button, i) => button.setAttribute('aria-current', String(i === current)));
     }
     function jump(index: number) {
@@ -266,18 +305,65 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       centerPart();
       if (fit.getAttribute('aria-pressed') === 'false') jump(current);
     });
+    overview.addEventListener('scroll', () => {
+      if (!overview.clientHeight || Math.abs(overview.scrollTop - overviewTop) < 1) return;
+      overviewTop = overview.scrollTop;
+      const center = overview.getBoundingClientRect().top + overview.clientHeight / 2;
+      const second = center >= pairs[1].getBoundingClientRect().top;
+      if (second !== (current >= 2)) current = second ? 2 : 0;
+      const rows = pairs[Number(second)].querySelectorAll('.part-labels span');
+      const offsets = Array.from(rows, row => Math.abs(row.getBoundingClientRect().top - center));
+      voice = offsets.indexOf(Math.min(...offsets));
+    });
     paper.addEventListener('scroll', () => {
       if (!dialog.open) return;
       rememberPart();
       if (fit.getAttribute('aria-pressed') === 'false') position();
     });
-    fit.addEventListener('click', () => {
-      rememberPart();
-      const fitting = fit.getAttribute('aria-pressed') !== 'true';
+    function setScale(fitting: boolean) {
       fit.setAttribute('aria-pressed', String(fitting));
+      zoom.setAttribute('aria-pressed', String(!fitting));
+    }
+    for (const mode of [fit, zoom]) mode.addEventListener('click', () => {
+      if (mode.getAttribute('aria-pressed') === 'true') return;
+      rememberPart();
+      setScale(mode === fit);
       centerPart();
-      if (!fitting) jump(current);
+      if (mode === zoom) jump(current);
     });
+    function selectBar(part: HTMLElement, event: MouseEvent, second: boolean, paired: boolean) {
+      // For pointer input, locate the bar in the original four-bar crop.
+      // Keyboard activation starts with the first bar of the visible pair.
+      let index = second ? 2 : 0;
+      voice = 0;
+      if (event.detail) {
+        const aligned = part.querySelector('.aligned');
+        const crop = aligned?.getClientRects().length ? aligned : part.querySelector('.first, .second, .pair-crop')!;
+        const rect = crop.getBoundingClientRect();
+        const rows = part.querySelectorAll('.part-labels span');
+        if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
+          const offsets = Array.from(rows, row => {
+            const box = row.getBoundingClientRect();
+            return Math.abs(box.top + box.height / 2 - event.clientY);
+          });
+          voice = offsets.indexOf(Math.min(...offsets));
+        }
+        if (event.clientX >= rect.left && event.clientX <= rect.right) {
+          const x = (event.clientX - rect.left) / rect.width;
+          const position = second ? boundaries[2] + x * (1 - boundaries[2])
+            : paired ? x * boundaries[2] : x;
+          index = boundaries.slice(1, -1).filter(line => line <= position).length;
+        }
+      }
+      return index;
+    }
+    pairs.forEach((pair, i) => pair.addEventListener('click', event => {
+      const index = selectBar(pair, event, i === 1, true);
+      setScale(false);
+      centerPart();
+      jump(index);
+      jumps[index].focus({ preventScroll: true });
+    }));
     for (const link of preview.querySelectorAll<HTMLAnchorElement>('.version-panel .excerpt')) {
       const image = link.querySelector('img')!;
       const error = link.nextElementSibling as HTMLElement;
@@ -317,31 +403,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       for (const part of [link, continuation]) part.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.showModal || !image.naturalWidth) return;
         event.preventDefault();
-        fit.setAttribute('aria-pressed', 'false');
+        setScale(false);
         showScore(image);
-        // For pointer input, locate the bar in the original four-bar crop.
-        // Keyboard activation starts with the first bar of the visible pair.
-        let index = part === continuation ? 2 : 0;
-        voice = 0;
-        if (event.detail) {
-          const aligned = part.querySelector('.aligned');
-          const crop = aligned?.getClientRects().length ? aligned : part.querySelector('.first, .second')!;
-          const rect = crop.getBoundingClientRect();
-          const rows = part.querySelectorAll('.part-labels span');
-          if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
-            const offsets = Array.from(rows, row => {
-              const box = row.getBoundingClientRect();
-              return Math.abs(box.top + box.height / 2 - event.clientY);
-            });
-            voice = offsets.indexOf(Math.min(...offsets));
-          }
-          if (event.clientX >= rect.left && event.clientX <= rect.right) {
-            const x = (event.clientX - rect.left) / rect.width;
-            const position = part === continuation ? boundaries[2] + x * (1 - boundaries[2])
-              : continuation.getClientRects().length ? x * boundaries[2] : x;
-            index = boundaries.slice(1, -1).filter(line => line <= position).length;
-          }
-        }
+        const index = selectBar(part, event, part === continuation, !!continuation.getClientRects().length);
         dialog.showModal();
         centerPart();
         jump(index);
@@ -383,9 +447,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   }
   button { min-height: 44px; font: 650 .88rem/1.4 var(--sans); white-space: nowrap; color: var(--muted); border: 0; padding: .45rem .6rem; cursor: pointer; border-radius: 5px; background: transparent; }
   .segmented { padding: .22rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-deep); }
-  .segmented button[aria-pressed="true"] { background: white; color: var(--accent-ink); box-shadow: 0 1px 4px #1f203015; }
+  button[aria-pressed="true"] { background: var(--accent); color: white; }
   .passages button { padding-inline: .5rem; }
-  .passages button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent-soft); }
   button:hover { color: var(--accent-ink); background: var(--accent-soft); }
   .comparison-paper { background: white; padding: clamp(.85rem, 2.2vw, 1.55rem); border-block: 1px solid var(--line); min-height: 232px; display: grid; align-items: center; }
   .versions { display: grid; min-width: 0; }
@@ -402,8 +465,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .part-labels span { position: absolute; left: 0; transform: translateY(-50%); }
   .part-labels small { display: block; font-weight: 400; font-size: .74rem; }
   dialog:not([data-clefs]) small { display: none; }
-  .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: .25rem .3rem 0; }
-  .switch { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+  .detail-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding-block: .2rem; }
+  .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: 0 .3rem; }
+  .switch { color: var(--accent); border: 1px solid currentColor; }
   .switch:disabled { color: var(--muted); text-decoration: none; cursor: default; }
   .first { display: block; overflow: hidden; }
   .first img { width: 100%; max-width: none; }
@@ -426,27 +490,31 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .load-error { padding: 1rem 0; }
   .load-error p { margin: 0 0 .65rem; font-weight: 600; }
   .load-error a { padding: .8rem; font-size: .94rem; }
-  .load-error button, .detail-bar form button { background: var(--accent); color: white; padding-inline: .9rem; }
+  .load-error button { background: var(--accent); color: white; padding-inline: .9rem; }
   .load-error button[aria-busy] { opacity: .65; cursor: progress; }
   dialog { width: min(96vw, 86rem); max-width: none; max-height: 94dvh; border: 0; padding: 0; background: white; color: var(--ink); border-radius: var(--radius); }
   dialog[open] { display: flex; flex-direction: column; }
   dialog::backdrop { background: rgb(31 32 48 / 75%); }
   .detail-bar { display: flex; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; padding: .75rem 1rem; background: var(--paper-deep); font-size: .92rem; }
   .detail-bar strong { margin-right: auto; }
-  .detail-bar a { display: inline-flex; align-items: center; min-height: 44px; }
+  .detail-bar a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
   .detail-paper .part-labels { position: sticky; left: 0; background: white; z-index: 1; }
   .detail-paper { display: grid; grid-template-columns: 3rem minmax(0, 1fr); position: relative; overflow: auto; padding: 1rem; overscroll-behavior: contain; }
-  @media (max-height: 550px) { .detail-legend span, p.pan { display: none; } }
+  @media (max-height: 550px) { .detail-legend > span, p.pan { display: none; } }
   .detail-paper:focus-visible { outline-offset: -3px; }
   .detail-paper img { width: 100%; min-width: 0; max-width: none; }
-  .fit { color: var(--accent); border: 1px solid var(--accent); }
-  .fit[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .scale { display: flex; border-radius: 6px; background: white; box-shadow: 0 0 0 1px var(--line); }
+  .detail-bar form button { color: var(--accent); }
+  p.pan::before, p.pan::after { content: ''; width: 1.3rem; color: var(--accent); }
+  dialog:has([data-previous]) p.pan::before { content: '←' / ''; }
+  dialog:has([data-more]) p.pan::after { content: '→' / ''; }
   dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: 165%; }
   dialog:has(.fit[aria-pressed="false"]) .detail-paper[data-more] { mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent); }
-  .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .3rem 1rem; color: var(--muted); font-size: .9rem; }
+  .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .15rem .75rem; color: var(--muted); font-size: .9rem; }
+  div.pan { flex: 1 1 20rem; max-width: 22rem; }
   .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
   .pan button[aria-current="true"] { background: var(--accent); color: white; }
-  dialog:has(.fit[aria-pressed="true"]) .pan { display: none; }
+  dialog:has(.fit[aria-pressed="true"]) :is(.pan, .switch-bar) { display: none; }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
     dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: clamp(46rem, 248vw, 95rem); }
@@ -455,6 +523,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (max-width: 710px) {
     .detail-bar strong { width: 100%; }
     .detail-bar a { margin-right: auto; }
+    .detail-bar button { padding-inline: .45rem; }
     .detail-bar { gap: .4rem .65rem; padding: .6rem; }
     .comparison-bar, .comparison-tools { padding: .7rem .8rem; gap: .45rem; }
     .comparison-bar { padding-bottom: 0; }
@@ -467,7 +536,19 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .comparison-paper { min-height: 135px; padding-inline: .6rem; }
     .legend { padding-inline: .85rem; }
   }
+  .overview { display: none; }
   @media (max-width: 560px) {
+    .detail-tools { row-gap: .1rem; }
+    .detail-tools .pan { margin-block: 0; }
+    .detail-tools p.pan { font-size: .82rem; }
+    dialog:has(.fit[aria-pressed="true"]) .detail-paper { display: none; }
+    dialog:has(.fit[aria-pressed="true"]) .overview { display: block; overflow: auto; overscroll-behavior: contain; }
+    .overview button { width: 100%; color: var(--accent); cursor: zoom-in; padding: .5rem; }
+    .overview button + button { border-top: 1px dashed var(--line); }
+    .overview button:focus-visible { outline-offset: -3px; }
+    .pair-crop { background: var(--src) left top / var(--first) auto no-repeat; aspect-ratio: var(--first-ratio); }
+    .overview button + button .pair-crop { background-position: right top; background-size: var(--second) auto; aspect-ratio: var(--ratio); }
+    dialog[data-clefs] .pair-crop { clip-path: inset(2% 0 0); }
     .fragment { grid-template-columns: 2.85rem minmax(0, 1fr); }
     .comparison-tools { gap: .18rem; padding-block: .25rem; }
     .legend { column-gap: .4rem; padding-bottom: .35rem; font-size: .8rem; line-height: 1.5; }

@@ -177,8 +177,9 @@ MuseScore {
         self.open_dialog()
         self.view.resize(320, 240)
         QTest.qWait(30)
-        for change, reason in [("", "Scroll down"), ('form.contentItem.contentY = form.endY', "Choose a change"),
-                               ('pages.text = "4,"; form.contentItem.contentY = pageHelp.y + pageHelp.height', "4,5"),
+        self.qml("form.contentItem.contentY = form.endY")
+        self.assertIn("Choose a change", self.qml("jumpButton.Accessible.description"))
+        for change, reason in [('pages.text = "4,"; form.contentItem.contentY = pageHelp.y + pageHelp.height', "4,5"),
                                ('pages.text = ""; gap.checked = true; distance.text = "0"', "minimum gap")]:
             if change:
                 self.qml(change)
@@ -225,7 +226,7 @@ MuseScore {
         self.assertIn("4, 5", self.qml("requestSummary"))
         self.assertTrue(self.qml("more.visible"))
         self.assertEqual(self.qml("outcomeTitle.text"), "Completed with 2 warnings")
-        self.assertLess(self.qml("more.y"), self.qml("copyRow.y"))
+        self.assertLess(self.qml("more.y"), self.qml("reuseHelp.y"))
         self.qml("more.forceActiveFocus()")
         QTest.keyClick(self.view, Qt.Key_Space)
         self.assertTrue(self.qml("more.checked"))
@@ -291,6 +292,8 @@ MuseScore {
         self.open_dialog()
         self.view.resize(320, 240)
         self.qml('move.currentIndex = 1; gap.checked = true; distance.forceActiveFocus()')
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("jumpButton.activeFocus"))
         QTest.keyClick(self.view, Qt.Key_Tab)
         QTest.keyClick(self.view, Qt.Key_Tab)
         self.assertTrue(self.qml("applyButton.activeFocus"))
@@ -439,7 +442,7 @@ MuseScore {
         self.open_dialog()
         self.assertTrue(self.qml("pasteButton.enabled && !hasChanges"))
         self.click_control("pasteButton")
-        self.assertTrue(self.qml("confirmMove.visible && confirmMove.activeFocus && !pasteButton.enabled"))
+        self.assertTrue(self.qml("confirmMove.visible && confirmMove.activeFocus && pasteButton.enabled"))
         self.assertIn("Settings pasted", self.qml("pasteHelp.text"))
         self.assertIn("system 2 to system 3", self.qml("requestSummary"))
         self.assertIn("9.5 sp above staff 3", self.qml("requestSummary"))
@@ -478,9 +481,11 @@ MuseScore {
         self.app.clipboard().setText("HarpScore layout v1\nSystems per page 4,5")
         QTest.keyClick(self.view, Qt.Key_3)
         QTest.keyClick(self.view, Qt.Key_Backspace)
-        self.assertFalse(self.qml("pasteButton.enabled"))
-        self.qml("pasteButton.clicked()")
-        self.assertTrue(self.qml("!hasChanges && received === null"))
+        self.click_control("pasteButton")
+        self.assertTrue(self.qml("replacement.visible && cancelButton.activeFocus && !applyButton.enabled"))
+        self.qml("applyButton.clicked()")
+        QTest.keyClick(self.view, Qt.Key_Escape)
+        self.assertTrue(self.qml("!closed && !pendingSettings && !hasChanges && received === null"))
 
     def test_pasted_move_must_be_confirmed_again_after_change(self):
         self.open_dialog()
@@ -504,8 +509,8 @@ MuseScore {
                              self.qml("form.availableHeight"))
         QTest.keyClick(self.view, Qt.Key_4)
         QTest.qWait(30)
-        self.assertTrue(self.qml("pasteButton.visible && !pasteButton.enabled"))
-        self.assertIn("Reopen to paste", self.qml("pasteHelp.text"))
+        self.assertTrue(self.qml("pasteButton.visible && pasteButton.enabled"))
+        self.assertEqual(self.qml("pasteHelp.text"), "Review first.")
         self.assertEqual(self.qml("pages.y"), top)
 
     def test_repeated_move_help_stays_with_the_checkbox_in_a_small_dialog(self):
@@ -531,8 +536,8 @@ MuseScore {
         self.open_dialog()
         self.qml('pages.text = "3"; report.warnings.push("Review score", "Check the page"); applyButton.clicked()')
         QTest.qWait(30)
-        self.assertGreater(self.qml("copyRow.y"), self.qml("undoStep.y"))
-        self.assertEqual(self.qml("copyRow.columns"), 2)
+        self.assertGreater(self.qml("reuseHelp.y"), self.qml("undoStep.y"))
+        self.assertEqual(self.qml("copyButton.y"), self.qml("closeButton.y"))
         self.assertIn("Paste settings", self.qml("reuseHelp.text"))
         self.assertTrue(self.qml("reuseHelp.text.startsWith('Optional') && reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
         self.assertIn("only if this rebuild changed the score and is still the latest edit", self.qml("undoStep.text"))
@@ -572,3 +577,241 @@ MuseScore {
         self.assertEqual(self.qml("intent.mapToItem(form, 0, 0).y"), 0)
         self.click_control("applyButton")
         self.assertTrue(self.qml("received === null"))
+
+    def test_replace_uses_only_the_reviewed_snapshot_and_clears_omitted_fields(self):
+        self.open_dialog()
+        self.qml('row.value = 2; move.currentIndex = 1; gap.checked = true; staff.value = 4; distance.text = "11"')
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 3,5")
+        self.click_control("pasteButton")
+        self.assertTrue(self.qml("pendingSettings && cancelButton.activeFocus && !applyButton.enabled"))
+        self.assertIn("3, 5", self.qml("copiedSummary.text"))
+        self.assertTrue(self.qml("gap.checked && staff.value === 4 && received === null"))
+        self.app.clipboard().setText("HarpScore layout v1\nSystem 3\nTake first from next system")
+        self.click_control("replaceButton")
+        self.assertTrue(self.qml("form.visible && !pendingSettings && pages.text === '3,5' && row.value === 1"))
+        self.assertTrue(self.qml("move.currentIndex === 0 && !gap.checked && staff.value === 2 && distance.text === '9'"))
+        self.assertTrue(self.qml("!pastedMove && !confirmMove.checked && received === null"))
+
+    def test_cancel_or_bad_clipboard_preserves_edits_and_never_echoes_untrusted_text(self):
+        self.open_dialog(piano=(3,))
+        self.qml('pages.text = "4,5"; row.value = 2; move.currentIndex = 2; gap.checked = true; staff.value = 4')
+        before = self.qml("requestSummary")
+        for bad in ("unrelated content", "HarpScore layout v1\nSystem 3\nMinimum gap 10 sp above staff 3",
+                    "HarpScore layout v1\nSystem 7\nSend last to next system"):
+            self.app.clipboard().setText(bad)
+            self.click_control("pasteButton")
+            self.assertTrue(self.qml("status.visible && !!pasteError && !pendingSettings && received === null"))
+            self.assertNotIn(bad, self.qml("status.text"))
+            self.assertEqual(self.qml("requestSummary"), before)
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 3")
+        self.click_control("pasteButton")
+        self.click_control("cancelButton")
+        self.assertEqual(self.qml("requestSummary"), before)
+        self.assertTrue(self.qml("pasteButton.activeFocus && !pendingSettings && !pasteError && received === null"))
+
+    def test_replace_same_move_requires_new_confirmation_and_drops_previous_page_request(self):
+        self.open_dialog()
+        move = "System 2\nTake first from next system"
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 4,5\n" + move)
+        self.click_control("pasteButton")
+        self.click_control("confirmMove")
+        self.assertTrue(self.qml("confirmMove.checked && applyButton.enabled"))
+        self.click_control("pasteButton")
+        QTest.keyClick(self.view, Qt.Key_Escape)
+        self.assertTrue(self.qml("confirmMove.checked && pages.text === '4,5' && received === null"))
+        for data in ("Systems per page 4,5\n" + move, move):
+            self.app.clipboard().setText("HarpScore layout v1\n" + data)
+            self.click_control("pasteButton")
+            self.click_control("replaceButton")
+            self.assertTrue(self.qml("confirmMove.activeFocus && !confirmMove.checked && received === null"))
+            self.assertFalse(self.qml("applyButton.enabled"))
+            self.click_control("confirmMove")
+        self.assertEqual(self.qml("pages.text"), "")
+
+    def test_narrow_keyboard_replace_and_pinned_copy(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('pages.text = "4"')
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 5")
+        self.click_control("pasteButton")
+        self.assertTrue(self.qml("cancelButton.activeFocus"))
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("replaceButton.activeFocus"))
+        QTest.keyClick(self.view, Qt.Key_Space)
+        self.assertTrue(self.qml("pages.text === '5' && received === null && !pendingSettings"))
+        self.qml('report.errors.push("Failed"); form.contentItem.contentY = form.endY')
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("scoreStatus.visible && closeButton.activeFocus"))
+        self.assertEqual(self.qml("scoreStatus.text"), "The score may have changed.")
+        for width in [320, 260]:
+            self.view.resize(width, 240)
+            QTest.qWait(30)
+            for name in ("copyButton", "closeButton"):
+                self.assertGreaterEqual(self.qml(f"{name}.mapToItem(root, 0, 0).x"), 0)
+                self.assertLessEqual(self.qml(f"{name}.mapToItem(root, {name}.width, 0).x"), width)
+                self.assertLessEqual(self.qml(f"{name}.mapToItem(root, 0, {name}.height).y"), 240)
+        QTest.keyClick(self.view, Qt.Key_Backtab)
+        self.assertTrue(self.qml("copyButton.activeFocus"))
+        QTest.keyClick(self.view, Qt.Key_Space)
+        self.assertEqual(self.app.clipboard().text(), "HarpScore layout v1\nSystems per page 5")
+
+    def test_replaced_long_page_list_still_requires_review_after_move_confirmation(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('pages.text = "2"')
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page " + "4," * 200 +
+                                     "5\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        QTest.qWait(30)
+        self.assertTrue(self.qml("reviewPasteButton.visible && !replaceButton.enabled"))
+        for _ in range(12):
+            if not self.qml("replacement.needsReview"):
+                break
+            before = self.qml("replacement.contentItem.contentY")
+            self.click_control("reviewPasteButton")
+            self.assertTrue(self.qml("pages.text === '2' && received === null && !!pendingSettings"))
+            delta = self.qml("replacement.contentItem.contentY") - before
+            self.assertGreater(delta, 0)
+            self.assertLess(delta, self.qml("replacement.availableHeight"))
+        self.assertTrue(self.qml("replaceButton.enabled"))
+        self.assertLessEqual(self.qml("copiedSummary.mapToItem(replacement, 0, copiedSummary.height).y"),
+                             self.qml("replacement.availableHeight"))
+        self.click_control("replaceButton")
+        QTest.qWait(30)
+        self.assertTrue(self.qml("confirmMove.activeFocus && !confirmMove.checked && !applyButton.enabled"))
+        QTest.keyClick(self.view, Qt.Key_Space)
+        self.assertTrue(self.qml("confirmMove.checked && form.needsReview && applyButton.activeFocus"))
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null"))
+
+    def test_replace_incomplete_pages_still_shows_the_move_and_gap_it_will_clear(self):
+        self.open_dialog()
+        self.qml('pages.text = "4,"; move.currentIndex = 1; row.value = 2; '
+                 'gap.checked = true; staff.value = 3; distance.text = "11"')
+        self.assertEqual(self.qml("requestSummary"), "")
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 5")
+        self.click_control("pasteButton")
+        self.assertTrue(self.qml("currentPages.visible && currentMove.visible && currentGap.visible"))
+        self.assertIn("4, (invalid count)", self.qml("currentPages.text"))
+        self.assertIn("system 3 into system 2", self.qml("currentMove.text"))
+        self.assertIn("11 sp above staff 3", self.qml("currentGap.text"))
+        self.assertIn("measure move and staff gap", self.qml("removalNotice.text"))
+        self.assertIn("target system to 1", self.qml("removalNotice.text"))
+        self.assertEqual(self.qml("copiedSummary.text"), "Systems per page · 5")
+        self.click_control("cancelButton")
+        self.assertTrue(self.qml("pages.text === '4,' && row.value === 2 && move.currentIndex === 1"))
+        self.assertTrue(self.qml("gap.checked && distance.text === '11' && received === null"))
+
+    def test_replace_flags_invalid_target_and_gap_without_inventing_a_system(self):
+        self.open_dialog(piano=(3,))
+        self.qml('pages.text = "4,5"; move.currentIndex = 2; row.value = 0; '
+                 'gap.checked = true; staff.value = 3; distance.text = "0"')
+        self.app.clipboard().setText("HarpScore layout v1\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        self.assertIn("system number", self.qml("currentTarget.text"))
+        self.assertIn("Send last", self.qml("currentMove.text"))
+        self.assertNotIn("system 0", self.qml("currentMove.text"))
+        self.assertIn("invalid gap", self.qml("currentGap.text"))
+        self.assertIn("ineligible staff", self.qml("currentGap.text"))
+        self.assertIn("page counts and staff gap", self.qml("removalNotice.text"))
+
+    def test_moves_and_gaps_link_scrolls_to_target_and_keeps_the_move_direction(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        QTest.qWait(30)
+        self.assertTrue(self.qml("jumpButton.visible"))
+        self.click_control("jumpButton")
+        self.assertTrue(self.qml("row.activeFocus && jumpButton.returning"))
+        self.assertGreaterEqual(self.qml("row.mapToItem(form, 0, 0).y"), 0)
+        self.assertLessEqual(self.qml("gap.mapToItem(form, 0, gap.height).y"), self.qml("form.availableHeight"))
+        self.click_control("gap")
+        self.assertTrue(self.qml("gap.checked"))
+        self.qml("move.currentIndex = 1; row.value = 2")
+        self.assertIn("3 → 2", self.qml("move.displayText"))
+        self.qml("move.currentIndex = 2; row.value = 3")
+        self.assertIn("3 → 4", self.qml("move.displayText"))
+        self.assertTrue(self.qml("received === null"))
+
+    def test_small_draft_requires_review_of_copied_value_and_removals(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.qml('pages.text = "4,"; move.currentIndex = 1; row.value = 2; '
+                 'gap.checked = true; staff.value = 3; distance.text = "11"')
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 5")
+        self.click_control("pasteButton")
+        QTest.qWait(30)
+        self.assertTrue(self.qml("cancelButton.activeFocus && reviewPasteButton.visible && !replaceButton.enabled"))
+        self.qml("replaceButton.clicked()")
+        self.assertTrue(self.qml("pendingSettings && pages.text === '4,' && gap.checked && received === null"))
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("reviewPasteButton.activeFocus"))
+        for _ in range(5):
+            if not self.qml("replacement.needsReview"):
+                break
+            QTest.keyClick(self.view, Qt.Key_Space)
+        self.assertTrue(self.qml("replaceButton.activeFocus && replaceButton.enabled && !!pendingSettings"))
+        self.assertIn("4, (incomplete) → 5", self.qml("copiedSummary.text"))
+        self.assertGreaterEqual(self.qml("copiedSummary.mapToItem(replacement, 0, 0).y"), 0)
+        self.assertLessEqual(self.qml("removalNotice.mapToItem(replacement, 0, removalNotice.height).y"),
+                             self.qml("replacement.availableHeight"))
+        self.qml("replacement.contentItem.contentY = 0")
+        self.assertFalse(self.qml("replaceButton.enabled"))
+        QTest.keyClick(self.view, Qt.Key_Escape)
+        self.assertTrue(self.qml("!pendingSettings && gap.checked && pages.text === '4,' && received === null"))
+
+    def test_compact_return_link_restores_page_focus_without_submitting(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        QTest.qWait(60)
+        self.assertGreaterEqual(self.qml("targetRow.y"), self.qml("form.availableHeight"))
+        self.click_control("jumpButton")
+        self.assertEqual(self.qml("jumpButton.text"), "↑ Page breaks")
+        self.qml("row.value = 2")
+        self.click_control("jumpButton")
+        self.assertTrue(self.qml("pages.activeFocus && form.contentItem.contentY === 0 && !jumpButton.returning"))
+        self.assertTrue(self.qml("row.value === 2 && !applyButton.enabled && received === null"))
+
+    def test_compact_navigation_after_edits_keeps_page_errors_visible(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.click_control("jumpButton")
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        QTest.keyClick(self.view, Qt.Key_Down)
+        self.assertTrue(self.qml("move.currentIndex === 1 && jumpButton.visible && jumpButton.returning"))
+        self.click_control("jumpButton")
+        QTest.keyClick(self.view, Qt.Key_4)
+        self.assertTrue(self.qml("pages.activeFocus && pages.text === '4' && jumpButton.visible && !jumpButton.returning"))
+        QTest.keyClick(self.view, Qt.Key_Comma)
+        self.click_control("jumpButton")
+        QTest.qWait(60)
+        self.assertTrue(self.qml("status.visible && jumpButton.visible && !applyButton.enabled"))
+        self.assertGreaterEqual(self.qml("row.mapToItem(form, 0, 0).y"), 0)
+        self.assertIn("page counts", self.qml("status.text"))
+        self.qml("form.contentItem.contentY = pageHelp.y + 1")
+        self.assertTrue(self.qml("status.visible && jumpButton.returning"))
+        self.click_control("jumpButton")
+        QTest.keyClick(self.view, Qt.Key_5)
+        self.assertTrue(self.qml("pages.text === '4,5' && move.currentIndex === 1 && !status.visible && form.needsReview"))
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null && !form.needsReview"))
+        self.click_control("applyButton")
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"systems": [4, 5], "moves": [[1, 1]]})
+
+    def test_compact_navigation_preserves_move_confirmation_and_review(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.app.clipboard().setText("HarpScore layout v1\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        QTest.qWait(30)
+        self.assertTrue(self.qml("confirmMove.activeFocus && jumpButton.returning && !applyButton.enabled"))
+        self.click_control("jumpButton")
+        QTest.keyClick(self.view, Qt.Key_3)
+        self.assertTrue(self.qml("pages.activeFocus && jumpButton.visible && form.needsReview"))
+        self.click_control("jumpButton")
+        self.assertTrue(self.qml("row.activeFocus && !confirmMove.checked"))
+        for _ in range(4):
+            if not self.qml("form.needsReview"):
+                break
+            self.click_control("applyButton")
+        self.assertTrue(self.qml("!applyButton.enabled && received === null"))
+        self.assertGreaterEqual(self.qml("moveHelp.mapToItem(form, 0, 0).y"), 0)

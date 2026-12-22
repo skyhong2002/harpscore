@@ -31,6 +31,7 @@
   async function exercise(prefix) {
     await load(prefix + 'docs/rules/jianpu/#J08a');
     check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');
+    check(visible('#J08a strong').length === 3 && get('#J08a code')?.textContent === '0.3', 'rule sections and exact clearance');
     const lookup = visible('.rule-search-link');
     check(lookup.length === 1 && lookup[0].href.endsWith('/' + prefix + 'rules/?q=J08a'), 'target rule leads back to the localized index');
     check(visible('.rule-context')[0]?.textContent.includes(' / '), 'target chapter and section');
@@ -48,6 +49,8 @@
     check(matches.length > 0 && matches.length === parseInt(get('#count').textContent), 'visible count');
     check(matches.every(item => item.dataset.search.includes('j08a')), 'unrelated rows hidden');
     check(visible('[data-rule] .definition').length === matches.length, 'chapter links on all rule matches');
+    fill('#filter', prefix ? '0.3 staff spaces' : '0.3 個譜距');
+    check(visible('[data-rule="j08a"] strong').length === 3, 'find a formatted clearance value');
     fill('#filter', 'Ｊ０８ａ');
     check(visible('[data-exact]').length === 1, 'full-width rule ID');
     fill('#filter', 'no-such-rule-123');
@@ -75,8 +78,8 @@
     check(visible('[data-piece]').length === 1 && visible('[data-title]')[0].textContent.includes('Summer'),
       'explicit duet with piano takes precedence over quartet metadata');
     const match = visible('.matches')[0];
-    check(match.getBoundingClientRect().top < visible('.meta')[0].getBoundingClientRect().top &&
-      !visible('[data-ensembles]').length, 'show matching edition first');
+    check(match.getBoundingClientRect().top >= visible('.meta')[0].getBoundingClientRect().bottom &&
+      !visible('[data-ensembles]').length, 'show matching edition below the composer and count');
     fill('#piece-search', 'quartet');
     check(!visible('[data-piece]').length, 'duet with piano is not indexed as a quartet');
     get('#piece-empty button').click();
@@ -105,6 +108,10 @@
       fill('#piece-notation', option.value);
       const pieces = visible('[data-piece]');
       check(pieces.length && pieces.every(p => !option.value || p.dataset.notations.split(' ').includes(option.value)), 'notation ' + option.value);
+      check(option.value ? !visible('[data-tag]').length && visible('.matches').length === pieces.length
+        && visible('[data-edition]').every(e => e.dataset.notation === option.value)
+        : visible('[data-tag]').length === pieces.reduce((total, piece) => total + piece.dataset.notations.split(' ').length, 0),
+        'edition links replace redundant notation labels');
     }
     fill('#piece-search', 'no-such-piece-123');
     check(visible('#piece-empty').length && !visible('[data-piece]').length, 'no pieces');
@@ -249,15 +256,34 @@
     const jumps = visible('.pan button');
     check(jumps.map(b => b.textContent).join() === '33,34,35,36', 'bar navigator');
     jumps[2].click();
+    check(visible('.switch-bar')[0]?.textContent.includes('35'), 'notation switch names selected bar');
     check(get('.detail-paper').scrollLeft > 0 && jumps[2].getAttribute('aria-current') === 'true', 'jump to a bar');
     check(!visible('dialog .part-labels small').length, 'Jianpu does not use staff clefs');
     get('dialog .switch').click();
     check(visible('dialog .part-labels small').length === 4, 'clefs follow zoom notation');
     check(get('dialog img').src === pair[1].href && jumps[2].getAttribute('aria-current') === 'true', 'switch notation without losing bar');
     get('.fit').click();
-    check(get('.detail-paper img').offsetWidth <= get('.detail-paper').clientWidth, 'fit to width');
+    check(!visible('.switch-bar').length, 'fit shows the whole excerpt');
+    const strips = visible('.overview .pair-crop');
+    check(strips.length === 2 && strips.every(strip => strip.clientWidth > 300 && strip.clientHeight > 300)
+      && get('.overview').scrollWidth === get('.overview').clientWidth, 'two full-width pairs in mobile staff overview');
+    check(visible('.overview .part-labels small').length === 8, 'clefs beside both pairs');
+    frame.width = 1440;
+    check(visible('.detail-paper img').length && get('.detail-paper img').offsetWidth <= get('.detail-paper').clientWidth,
+      'fit to desktop width');
+    frame.width = 390;
     get('.fit').click();
+    check(get('.fit').getAttribute('aria-pressed') === 'true' && !visible('.pan').length, 'fit remains selected');
+    get('.zoom').click();
+    check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('.detail-paper').hasAttribute('data-previous'), 'zoom shows earlier content');
     check(jumps[2].getAttribute('aria-current') === 'true', 'retain position after zoom');
+    get('.fit').click();
+    get('.switch').click();
+    const lastPair = visible('.overview button')[1];
+    const lastRect = lastPair.querySelector('.pair-crop').getBoundingClientRect();
+    lastPair.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: lastRect.right - 15,
+      clientY: lastRect.top + lastRect.height / 2 }));
+    check(jumps[3].getAttribute('aria-current') === 'true' && doc().activeElement === jumps[3], 'zoom in on last bar from overview');
     get('dialog form button').click();
     check(!get('dialog').open && doc().activeElement === link, 'return focus');
 

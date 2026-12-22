@@ -48,7 +48,7 @@ const { Content } = readme ? await render(readme) : { Content: null };
         {piece.source && <div class="source"><dt>{t('來源', 'Source')}</dt><dd><a href={piece.source.url}>{scoreCopy(piece.source.name, locale)}</a></dd></div>}
         <div class="license">
           <dt>{t('授權', 'License')}</dt>
-          <dd><span lang={sourceLanguage(license)}>{license}</span>{piece.catalogue && <> <a href={url('images/arrangements/NOTICE.md')}>{t('預覽圖授權說明', 'Preview image rights (in Chinese)')}</a></>}</dd>
+          <dd><span lang={sourceLanguage(license)}>{license}</span>{piece.catalogue && <> <a href={url('images/arrangements/NOTICE.md')}>{t('預覽圖授權說明', 'Preview image rights')}</a></>}</dd>
         </div>
       </dl>
     </header>

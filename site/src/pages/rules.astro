@@ -59,7 +59,7 @@ const anchor = (doc: string) => `chapter-${doc.replaceAll('/', '-')}`;
         <h2 id={`${anchor(doc)}-title`}><a href={chapter(doc)}>{titles[doc] ?? doc}</a></h2>
         <ol role="list">
           {items!.map((rule) => (
-            <li data-rule={rule.id.toLowerCase()} data-search={normalizeSearch(`${rule.id} ${titles[doc] ?? doc} ${rule.text}`)}>
+            <li data-rule={rule.id.toLowerCase()} data-search={normalizeSearch(`${rule.id} ${titles[doc] ?? doc} ${rule.text.replaceAll('**', '').replaceAll('`', '')}`)}>
               <a class="id" href={`${chapter(doc)}#${rule.id}`}>{rule.id}</a>
               <div>
                 <p lang={locale} set:html={inline(rule.text, rule.id)} />

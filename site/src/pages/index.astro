@@ -71,7 +71,8 @@ const { locale, t, page } = localize(Astro.currentLocale);
   .hero-score .score:hover { border-color: var(--accent); }
   .hero-score { width: min(100%, 27rem); justify-self: center; position: relative; }
   .hero-score figcaption { text-align: center; }
-  .inset { position: absolute; left: 0; top: 44%; width: 88%; padding: 1rem 1.15rem; background: white; border-radius: var(--radius); border: 1px solid var(--line); box-shadow: 0 12px 36px #1f203032; font-size: .9rem; font-weight: 650; }
+  /* Leave the first two systems visible above the enlarged passage. */
+  .inset { position: relative; display: block; margin: -74% -10% 0; padding: 1rem 1.15rem; background: white; border-radius: var(--radius); border: 1px solid var(--line); box-shadow: 0 12px 36px #1f203032; font-size: .9rem; font-weight: 650; }
   .inset > span:first-child { display: block; padding-bottom: .55rem; color: var(--accent); }
   .quartet { display: grid; grid-template-columns: 2.85rem minmax(0, 1fr); }
   .parts { position: relative; color: var(--muted); font: 600 .75rem/1.2 var(--sans); }
@@ -79,12 +80,12 @@ const { locale, t, page } = localize(Astro.currentLocale);
   .bars { display: block; overflow: hidden; }
   .bars img { width: 206.08%; max-width: none; }
   .score:has(:global([data-failed])) .inset { display: none; }
-  .hero-score .score { display: block; overflow: visible; margin-left: 18%; text-decoration: none; }
+  .hero-score .score { display: block; overflow: visible; margin-inline: 9%; text-decoration: none; }
   @media (max-width: 760px) {
     .hero-score { max-width: 22rem; }
     .hero-score .score { margin: 0; }
     .hero-score .score:has(.inset:not([hidden])) :global(.preview:not(:has([data-failed]))) { display: none; }
-    .inset { position: static; display: block; width: 100%; padding: .7rem .9rem; box-shadow: none; border: 0; }
+    .inset { position: static; margin: 0; padding: .7rem .9rem; box-shadow: none; border: 0; }
     .hero-inner { grid-template-columns: minmax(0, 1fr); padding-block: 2rem; gap: 1.5rem; }
     .hero .lead { margin-block: 1rem 1.25rem; }
     .button { padding-inline: .85rem; flex: 1 1 auto; }

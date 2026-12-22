@@ -70,6 +70,7 @@ const ruleGroups = Object.groupBy(rules(locale), (rule) => rule.doc);
   .section-label { position: sticky; top: 5rem; align-self: start; min-width: 0; }
   .section .grid { list-style: none; margin: 0; padding: 0; }
   .card { height: 100%; overflow-wrap: anywhere; }
+  .card :is(h2, h3) { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
   .card h3 { font-size: 1.05rem; }
   .card small { display: block; margin-top: 0.6rem; color: var(--muted); font-size: 0.8rem; }
   .rule-search { margin-top: 1.5rem; max-width: 34rem; }

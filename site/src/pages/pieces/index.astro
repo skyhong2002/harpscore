@@ -22,7 +22,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
   <div class="wrap">
     <header class="page-head">
       <h1>{t('曲目展示', 'Scores')}</h1>
-      <p class="lead">{splitQuantities(t(`瀏覽 HarpScore 編製的 ${all.length} 首曲目、${editions} 個可編輯樂譜版本。`, `Browse ${all.length} pieces and ${editions} editable score editions made with HarpScore.`)).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>
+      <p class="lead">{splitQuantities(t(`${all.length} 首曲目，共 ${editions} 個可編輯版本。`, `${all.length} pieces with ${editions} editable editions.`)).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>
       <FilterBar inputId="piece-search" countId="piece-count" label={t('找一首曲子', 'Find a piece')}
         placeholder={t('搜尋曲名、作曲家或編制', 'Search by title, composer or ensemble')}
         count={t(`顯示 ${all.length} 首曲目`, `Showing ${quantity(locale, all.length, '首曲目', 'piece', 'pieces')}`)}>
@@ -45,12 +45,13 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
     <ul class="grid" role="list" data-pieces>
       {all.map(piece => {
         const composer = scoreCopy(piece.composer, locale);
-        const summary = piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。'
-          ? t('編曲候選版，待聽奏與排練', 'Draft awaiting listening and rehearsal')
-          : piece.summary && !piece.summary.startsWith('HarpScore 製作與重製版本') && scoreCopy(piece.summary, locale);
+        const draft = piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。';
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
         const available = NOTATIONS.filter(id => piece.editions.some(e => e.notation === id));
-        const named = kindsOf(piece.editions).map(id => ensembleTag(id, locale));
+        const named = kindsOf(piece.editions).map(id => {
+          const label = ensembleTag(id, locale);
+          return id === 'other' ? t(`${label}的編制`, `Ensemble · ${label}`) : label;
+        });
         const pieceKeywords = [piece.title, piece.composer, scoreCopy(piece.composer, 'en')];
         const editionKeywords = (edition: Edition) => {
           const kind = ensembleKind(edition);
@@ -67,6 +68,14 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
         return <li class="card piece" data-piece data-notations={available.join(' ')} data-search={search(piece.editions.flatMap(editionKeywords))}>
           {cover && <div class="score" data-cover><ScorePreview src={pieceFile(piece, cover.image!)} alt={alt(cover)} fallback={t('暫無預覽', 'No preview')} /></div>}
           <h2 lang={sourceLanguage(piece.title)}><a href={href} data-title>{piece.title}</a></h2>
+          <p class="meta">
+            {draft && <span class="draft">{t('候選版 · 待聽奏與排練', 'Draft · Listening and rehearsal pending')}</span>}
+            <span lang={sourceLanguage(composer)}>{composer}</span>
+            {named.length > 0 && <span data-ensembles>{named.map((name, i) =>
+              <span class="ensemble-name">{name}{i < named.length - 1 && t('、', ', ')}</span>)}</span>}
+            <span data-count>{quantity(locale, piece.editions.length, '個版本', 'edition')}</span>
+            {piece.bars && <span>{quantity(locale, piece.bars, '小節', 'bar')}</span>}
+          </p>
           {/* Shown by the filter, one link per matching edition. */}
           <ul class="matches" role="list" aria-label={t(`${piece.title}：符合的版本`, `${piece.title}: matching editions`)} hidden>
             {piece.editions.map(edition => (
@@ -76,15 +85,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
               </li>
             ))}
           </ul>
-          <p class="meta">
-            <span lang={sourceLanguage(composer)}>{composer}</span>
-            {named.length > 0 && <span data-ensembles>{named.map((name, i) =>
-              <span class="ensemble-name">{name}{i < named.length - 1 && t('、', ', ')}</span>)}</span>}
-            <span data-count>{quantity(locale, piece.editions.length, '個版本', 'edition')}</span>
-            {piece.bars && <span>{quantity(locale, piece.bars, '小節', 'bar')}</span>}
-          </p>
           <ul class="notations" role="list" aria-label={t('記譜方式', 'Notation')}>{available.map(id => <li data-tag={id}>{notationTag(id, locale)}</li>)}</ul>
-          {summary && <p class="summary" lang={sourceLanguage(summary)}>{splitQuantities(summary).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>}
           <span class="open" aria-hidden="true">{t('查看版本與下載 →', 'Editions and downloads →')}</span>
         </li>;
       })}
@@ -119,7 +120,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
       editions, cover, image, title, total,
       list: find('.matches')!,
       open: find('.open')!,
-      tags: [...item.querySelectorAll<HTMLElement>('[data-tag]')],
+      tags: find('.notations')!,
       matched: editions,
       // What the page was built with, to go back to when the filter is cleared.
       initial: { src: image?.getAttribute('src'), alt: image?.alt, href: title.href, total: total.textContent },
@@ -138,11 +139,8 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
     card.total.textContent = !narrowed ? initial.total
       : english ? `${matched.length} of ${editions.length} ${editions.length === 1 ? 'edition' : 'editions'} ${matched.length === 1 ? 'matches' : 'match'}`
       : `符合 ${matched.length}／${editions.length} 個版本`;
-    for (const tag of card.tags) {
-      const matches = matched.some((e) => e.dataset.notation === tag.dataset.tag);
-      tag.toggleAttribute('data-match', narrowed && matches);
-      tag.toggleAttribute('data-other', narrowed && !matches);
-    }
+    // Each matching edition link already names its notation.
+    card.tags.hidden = narrowed;
     card.list.hidden = !narrowed;
     card.open.hidden = narrowed;
 
@@ -198,7 +196,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
 <style>
   .page-head { padding-bottom: 1.2rem; }
   .ensemble, .notation { flex: 1 1 14.5rem; max-width: 22rem; }
-  .ensemble-name { display: inline-block; white-space: pre; }
+  .ensemble-name { display: inline-block; max-width: 100%; white-space: pre-wrap; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); list-style: none; margin: 0; padding: 0; }
   .piece { position: relative; display: flex; flex-direction: column; min-width: 0; transition: border-color 0.15s, transform 0.15s; }
   .piece[hidden] { display: none; }
@@ -210,31 +208,28 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
   .piece:has(.matches:not([hidden])) [data-ensembles] { display: none; }
   .piece .meta { display: flex; flex-wrap: wrap; align-content: start; column-gap: 1.1em; overflow: hidden; }
   .meta span { min-width: 0; }
+  .meta .draft { flex-basis: 100%; margin-bottom: .3rem; border-left: 3px solid var(--mark); padding-left: .45rem; color: var(--ink); font-weight: 600; font-size: .83rem; line-height: 1.5; }
   /* Not positioned: that would lift the text above the link covering the card. */
   .meta > span + span::before { content: '·'; content: '·' / ''; display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: center; }
   @media (max-width: 575px) {
     .piece { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) 30%; column-gap: 1rem; align-content: start; padding: 1rem; }
     .piece > * { grid-column: 1; }
     .piece .score { grid-column: 2; grid-row: 1 / 4; align-self: start; margin: 0; }
-    .piece .summary, .piece .open, .piece:has(.matches:not([hidden])) .notations { grid-column: 1 / -1; }
+    .piece .open, .piece .matches { grid-column: 1 / -1; }
+    .piece:has(.matches:not([hidden])) .score { grid-row: 1 / 3; }
     .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
     .piece p { margin: 0; font-size: .9rem; }
     .piece .open { padding-top: .5rem; }
   }
   /* The whole first page stands beside the text, so neither leaves an empty band around the other. */
   @media (min-width: 576px) {
-    .grid:not([data-single]) .piece { display: grid; grid-template: auto auto 1fr auto auto / clamp(7rem, 38%, 9.25rem) minmax(0, 1fr); column-gap: 1rem; padding: 1.1rem; }
+    .grid:not([data-single]) .piece { display: grid; grid-template: auto auto 1fr auto / clamp(7rem, 38%, 9.25rem) minmax(0, 1fr); column-gap: 1rem; padding: 1.1rem; }
     .grid:not([data-single]) .piece > * { grid-column: 2; }
     .grid:not([data-single]) .piece .score { grid-area: 1 / 1 / 4 / 2; align-self: start; margin: 0; }
     .grid:not([data-single]) h2 { grid-row: 1; font-size: 1.15rem; }
     .grid:not([data-single]) .meta { grid-row: 2; font-size: .9rem; }
-    .grid:not([data-single]) .notations { grid-row: 3; }
-    .grid:not([data-single]) .piece .summary { grid-area: 4 / 1 / 5 / -1; margin-block: .5rem 0; line-height: 1.6; }
-    .grid:not([data-single]) .piece .open { grid-area: 5 / 1 / 6 / -1; padding-top: .6rem; align-self: end; }
-    .grid:not([data-single]) .piece:has(.matches:not([hidden])) .matches { grid-row: 2; }
-    .grid:not([data-single]) .piece:has(.matches:not([hidden])) .meta { grid-row: 3; }
-    .grid:not([data-single]) .piece:has(.matches:not([hidden])) .summary { grid-row: 5; }
-    .grid:not([data-single]) .piece:has(.matches:not([hidden])) .notations { grid-area: 4 / 1 / 5 / -1; }
+    .grid:not([data-single]) :is(.notations, .matches) { grid-row: 3; }
+    .grid:not([data-single]) .piece .open { grid-area: 4 / 1 / 5 / -1; padding-top: .6rem; align-self: end; }
     .grid:not([data-single]) .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
   }
   /* A lone result gets a larger page. */
@@ -253,14 +248,10 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
   .piece h2 a:focus-visible { outline: none; }
   .piece h2 a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 3px; }
   .piece p { overflow-wrap: anywhere; }
-  .piece .summary { font-size: .85rem; }
-  .notations { display: flex; align-content: start; align-items: start; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .6rem 0 .3rem; padding: 0; }
+  .notations:not([hidden]) { display: flex; align-content: start; align-items: start; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .6rem 0 .3rem; padding: 0; }
   .notations li { padding: .1rem .55rem; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font-size: .78rem; }
-  .notations [data-match] { background: var(--accent); color: #fff; }
-  .notations [data-other] { background: var(--paper-deep); color: var(--muted); }
-  @media (forced-colors: active) { .notations [data-match] { outline: 2px solid; } }
   /* Above the title link, which covers the rest of the card. */
-  .matches { position: relative; z-index: 1; list-style: none; margin: 0 0 .45rem; padding: 0; font-size: .9rem; line-height: 1.5; }
+  .matches { position: relative; z-index: 1; list-style: none; margin: .5rem 0 0; padding: 0; font-size: .9rem; line-height: 1.5; }
   .matches a { font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; padding: .35rem 0; border-bottom: 1px solid var(--line); text-decoration: none; }
   .matches a:hover span:first-child { text-decoration: underline; }
   .open { color: var(--accent); margin-top: auto; padding-top: 1rem; font-size: .9rem; }
@@ -272,7 +263,8 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
     .page-head :global(.search) { flex-basis: 100%; }
     .page-head :global(.filter-bar) { margin-top: 1rem; }
     .page-head { padding-block: 1.25rem .75rem; }
-    .page-head h1 { margin-bottom: .4rem; }
+    .page-head h1 { margin-bottom: .4rem; font-size: 1.6rem; }
+    .page-head .lead { font-size: .95rem; }
   }
   @media (min-width: 360px) and (max-width: 510px) {
     .page-head .field { flex-basis: 100%; align-items: center; grid-template-columns: 5.5rem minmax(0, 1fr); }
