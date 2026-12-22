@@ -9,6 +9,8 @@ const prompt = t(
   `請使用 $harpscore。若尚未安裝，請從 ${REPO} 讀取 SKILL.md、AGENTS.md，並使用 docs/ 的繁中規範。以我提供的實際樂譜為來源，先確認需求並試排代表段落，再完成全譜。轉簡譜時請執行 HarpScore Jianpu 外掛，核對音樂事件並檢查實際渲染的每一頁。`,
   `Use $harpscore. If it is unavailable, read SKILL.md and AGENTS.md at ${REPO}. Use the English handbook under docs-en/. Work from the score I provide. Confirm the requirements and test a representative passage before completing the piece. For Jianpu, run the HarpScore plugin, compare native musical events and inspect every rendered page.`,
 );
+const [before, after] = prompt.split(REPO);
+const name = REPO.lastIndexOf('/') + 1;
 ---
 <section id="agent" class="agent" aria-labelledby="agent-title">
   <div>
@@ -26,7 +28,7 @@ const prompt = t(
         {t('複製指令', 'Copy prompt')}
       </button>
     </div>
-    <pre>{prompt}</pre>
+    <pre>{before}{REPO.slice(0, name)}<wbr />{REPO.slice(name)}{after}</pre>
     <span class="sr-only" role="status"></span>
   </div>
 </section>

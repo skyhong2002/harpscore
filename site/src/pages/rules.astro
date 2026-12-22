@@ -124,6 +124,7 @@ const anchor = (doc: string) => `chapter-${doc.replaceAll('/', '-')}`;
   .group h2 a:hover { color: var(--accent-ink); text-decoration: underline; text-decoration-thickness: 1px; }
   ol { list-style: none; padding: 0; margin: 0; }
   ol li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.8rem; padding: 0.55rem 0; border-bottom: 1px dashed var(--line); }
+  ol li:not(:has(~ li:not([hidden]))) { border-bottom: 0; }
   ol li[hidden] { display: none; }
   /* Wider than its neighbours by its own padding, so the ID and text keep their columns. */
   ol li[data-exact] {
@@ -135,7 +136,7 @@ const anchor = (doc: string) => `chapter-${doc.replaceAll('/', '-')}`;
   li p { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
   .id { font: 600 0.82rem/1.5 var(--mono); color: var(--accent-ink); background: var(--accent-soft); padding: 0.1rem 0.4rem; border-radius: 5px; text-decoration: none; text-align: center; align-self: start; margin-top: 0.18rem; }
   .definition { display: none; }
-  [data-exact] .definition { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-size: .92rem; }
+  [data-exact] .definition { display: inline-block; padding-block: .5rem; min-height: 44px; font-size: .92rem; }
   /* Every match offers the same link as an exact one, at the end of its text to keep the list short. */
   .page-head[data-searching] ~ .group li:not([data-exact]) p { display: inline; }
   .page-head[data-searching] ~ .group li:not([data-exact]) .definition { display: inline-block; margin-left: .5rem; font-size: .86rem; }

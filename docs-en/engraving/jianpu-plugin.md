@@ -24,7 +24,9 @@ Open **HarpScore Jianpu: Adjust Layout** and enter only the settings you want to
 - **System** counts from the beginning of the score. Before moving a measure, check that its source system has at least two measures. With **No move** selected, you can still choose a system for a gap adjustment.
 - **Staff** counts from the top. **Minimum gap** sets the minimum space above that staff. One sp is the distance between adjacent staff lines.
 
-For **Completed with warnings**, check the indicated page or part. You can keep a copy of the summary with **Copy settings**. For **Rebuild failed** with **Score status unconfirmed**, use **Copy settings** to copy the summary, close the dialog and compare the score with its previous state. Use Undo only if this rebuild changed the score and is still the last edit. If unsure, check against a saved copy before moving a measure again.
+For **Completed with … warnings**, check the indicated page or part. For **Rebuild failed** with **Score status unconfirmed**, inspect the requested measure move, system breaks or staff spacing. Use Undo only if this rebuild changed the score and is still the last edit. If unsure, compare the score with a saved copy.
+
+To reuse the settings, choose **Copy settings** on the result screen. Close the dialog, check the score, reopen **Adjust Layout** and choose **Paste settings** before editing. Pasting only fills the form. Check the system, staff and move direction again. If the measure has already moved, select **No move**. Check **This move is still needed** only if you still need the move.
 
 ## Plugin commands
 

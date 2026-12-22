@@ -25,7 +25,9 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 - **System** 從全曲第一大行起算。移動小節前，確認移出的大行至少有兩小節。選 **No move** 仍可指定要調部距的大行。
 - **Staff** 從最上方譜表起算。**Minimum gap** 是所選譜表上方的最小間距。1 sp 等於五線譜相鄰兩線的距離。
 
-看到 **Completed with warnings**，先核對提示的頁面或聲部。可用 **Copy settings** 保留這次的設定摘要。看到 **Rebuild failed** 和 **Score status unconfirmed**，用 **Copy settings** 複製設定摘要，關閉視窗並與套用前的譜面核對。只有確認這次重建改了譜，而且仍是最新一筆編輯，才使用復原。無法確認時，請從先前保留的副本檢查，避免重複移動小節。
+看到 **Completed with … warnings**，先核對提示的頁面或聲部。若顯示 **Rebuild failed** 和 **Score status unconfirmed**，請檢查要求移動的小節、換行或譜表間距。只有確認這次重建改了譜，而且仍是最新一筆編輯，才使用復原。無法確認時，請與先前保留的副本比對。
+
+要沿用設定，請在結果視窗按 **Copy settings**。關閉視窗、檢查樂譜後，重開 **Adjust Layout**，在編輯前按 **Paste settings**。貼上只會填入表單。請重新核對大行、譜表和移動方向，若小節已移動，請選 **No move**。仍需移動時才勾選 **This move is still needed**。
 
 ## 外掛指令
 

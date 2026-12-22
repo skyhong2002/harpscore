@@ -11,7 +11,7 @@ HarpScoreJianpu {
     layoutDialog: true
     pluginType: "dialog"
     width: 510
-    height: 510
+    height: 560
     Keys.onEscapePressed: quit()
 
     // MuseScore exposes these counts without change notifications.
@@ -38,7 +38,11 @@ HarpScoreJianpu {
         staffNames = names;
         gapTargets = targets;
         if (targets.length) staff.value = targets[0];
+        pristine = true;
     }
+    property bool pristine: false
+    property string pasteError: ""
+    property bool pastedMove: false
     property string outcome: ""
     property var otherWarnings: []
     property bool failed: false
@@ -53,6 +57,69 @@ HarpScoreJianpu {
     readonly property bool targetsSystem: move.currentIndex > 0 || gap.checked
     readonly property bool hasChanges: counts.length > 0 || targetsSystem
     readonly property color errorInk: pages.palette.window.hslLightness < 0.5 ? "#ffb4ad" : "#a21d24"
+
+    readonly property color warningInk: pages.palette.window.hslLightness < 0.5 ? "#ffcf80" : "#805000"
+
+    // Create a plain text editor only for the user's clipboard action.
+    Component {
+        id: transfer
+        TextEdit { visible: false; textFormat: TextEdit.PlainText }
+    }
+
+    function edited() {
+        pristine = false;
+        pasteError = "";
+    }
+
+    // Do not export score names, staff names, messages or host identifiers.
+    function settingsText() {
+        var lines = ["HarpScore layout v1"];
+        if (counts) lines.push("Systems per page " + counts.replace(/\s/g, ""));
+        if (targetsSystem) lines.push("System " + row.value);
+        if (move.currentIndex === 1) lines.push("Take first from next system");
+        if (move.currentIndex === 2) lines.push("Send last to next system");
+        if (gap.checked) lines.push("Minimum gap " + distance.text.trim() + " sp above staff " + staff.value);
+        return lines.join("\n");
+    }
+
+    function parseSettings(text) {
+        if (text.length > 8192) return null;
+        var match = /^HarpScore layout v1(?:\nSystems per page ([1-9][0-9]*(?:,[1-9][0-9]*)*))?(?:\nSystem ([1-9][0-9]{0,3}))?(?:\n(Take first from next system|Send last to next system))?(?:\nMinimum gap ([0-9]+(?:\.[0-9]+)?) sp above staff ([1-9][0-9]*))?$/.exec(text);
+        if (!match || (!match[1] && !match[2]) || !!match[2] !== !!(match[3] || match[4])) return null;
+        if (match[1] && !match[1].split(",").every(function (n) { return Number.isSafeInteger(Number(n)); })) return null;
+        if (match[4] && (!isFinite(Number(match[4])) || Number(match[4]) <= 0)) return null;
+        return { pages: match[1] || "", system: Number(match[2] || 1),
+                 move: !match[3] ? 0 : match[3].startsWith("Take") ? 1 : 2,
+                 gap: match[4], staff: Number(match[5] || 0) };
+    }
+
+    function pasteSettings() {
+        if (!pristine || outcome) return;
+        var editor = transfer.createObject(root);
+        editor.paste();
+        var draft = parseSettings(editor.text);
+        editor.destroy();
+        if (!draft) {
+            pasteError = "Use settings copied from Adjust Layout.";
+            return;
+        }
+        if ((draft.gap && !gapTargets.includes(draft.staff))
+                || (measureCount && draft.system + (draft.move ? 2 : 0) > measureCount)) {
+            pasteError = "The copied system or staff does not fit this score. Enter the settings manually.";
+            return;
+        }
+        edited();
+        pages.text = draft.pages;
+        row.value = draft.system;
+        move.currentIndex = draft.move;
+        pastedMove = !!draft.move;
+        if (draft.gap) {
+            gap.checked = true;
+            staff.value = draft.staff;
+            distance.text = draft.gap;
+        }
+        pages.forceActiveFocus();
+    }
 
     // Conversion can reflow the current systems. Reject only requests that
     // cannot fit even one bar per system plus the bar being transferred.
@@ -83,6 +150,8 @@ HarpScoreJianpu {
         if (gap.checked) summary.push("System " + row.value + " · at least " + distance.text.trim() + " sp above " + staffLabel);
         return summary.join("\n");
     }
+
+    onRequestSummaryChanged: if (pastedMove) confirmMove.checked = false
 
     function explain(reason) {
         reason = reason.split("\n")[0].replace(/\s+\S*@file:.*$/, "");
@@ -157,10 +226,24 @@ HarpScoreJianpu {
             ColumnLayout {
                 id: fields
                 width: form.availableWidth
-                spacing: root.width < 425 ? 4 : 6
-                Label { text: "Systems per page"; font.bold: true }
+                spacing: root.width < 425 ? 4 : 5
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Systems per page"; font.bold: true }
+                    Button {
+                        id: pasteButton
+                        enabled: root.pristine
+                        text: "Paste settings"
+                        horizontalPadding: 10
+                        Accessible.description: enabled ? "Fill the form from copied layout settings without applying them."
+                                                        : "Only available before editing a new form."
+                        onActiveFocusChanged: form.reveal(this)
+                        onClicked: root.pasteSettings()
+                    }
+                }
                 TextField {
                     id: pages
+                    onTextChanged: root.edited()
                     Layout.fillWidth: true
                     focus: true
                     Accessible.name: "Systems per page"
@@ -186,10 +269,12 @@ HarpScoreJianpu {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "<b>System</b> for move and gap"
+                        font.bold: true
+                        text: "System for move and gap"
                     }
                     SpinBox {
                         id: row
+                        onDisplayTextChanged: root.edited()
                         Layout.preferredWidth: root.width < 425 ? 95 : 164
                         from: 0
                         value: 1
@@ -236,6 +321,7 @@ HarpScoreJianpu {
                     Label { text: "Move a measure"; font.bold: true }
                     ComboBox {
                         id: move
+                        onCurrentIndexChanged: root.edited()
                         Layout.fillWidth: true
                         Accessible.name: "Move a measure"
                         Accessible.description: systemHelp.text || "System " + row.value
@@ -246,6 +332,7 @@ HarpScoreJianpu {
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
                 CheckBox {
                     id: gap
+                    onCheckedChanged: root.edited()
                     Layout.fillWidth: true
                     text: checked && !root.systemIssue ? "System " + row.value + " · gap above " + root.staffLabel : "Set gap above staff"
                     Layout.minimumWidth: 0
@@ -260,6 +347,7 @@ HarpScoreJianpu {
                         Label { text: "Staff"; font.bold: true }
                         SpinBox {
                             id: staff
+                            onValueChanged: root.edited()
                             Layout.fillWidth: true
                             from: 2
                             to: Math.max(2, root.staffCount)
@@ -279,6 +367,7 @@ HarpScoreJianpu {
                         }
                         TextField {
                             id: distance
+                            onTextChanged: root.edited()
                             Layout.fillWidth: true
                             enabled: gap.checked
                             text: "9"
@@ -303,6 +392,7 @@ HarpScoreJianpu {
                 }
                 ColumnLayout {
                     id: preview
+                    spacing: 4
                     visible: !!root.requestSummary
                     Layout.fillWidth: true
                     ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
@@ -313,6 +403,23 @@ HarpScoreJianpu {
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
                         text: root.requestSummary
+                    }
+                    Label {
+                        id: moveHelp
+                        Layout.fillWidth: true
+                        visible: confirmMove.visible
+                        wrapMode: Text.WordWrap
+                        color: root.warningInk
+                        text: "Check the score. The measure may have moved.\nIf still needed, check the box to enable Apply."
+                    }
+                    CheckBox {
+                        id: confirmMove
+                        visible: root.pastedMove && move.currentIndex > 0
+                        text: "This move is still needed"
+                        topPadding: 0
+                        bottomPadding: 10
+                        Accessible.description: moveHelp.text
+                        onActiveFocusChanged: if (activeFocus) form.contentItem.contentY = form.endY
                     }
                 }
             }
@@ -325,7 +432,8 @@ HarpScoreJianpu {
                      && (root.validPages || form.contentItem.contentY >= pageHelp.y + pageHelp.height)
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: root.disabledReason
+            text: root.pasteError || root.disabledReason
+            color: root.pasteError ? root.errorInk : palette.windowText
         }
         ScrollView {
             id: results
@@ -347,59 +455,22 @@ HarpScoreJianpu {
             clip: true
             ColumnLayout {
                 width: results.availableWidth
-                spacing: 12
+                spacing: 9
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     font.bold: true
                     font.pixelSize: 21
-                    color: root.failed ? root.errorInk : palette.windowText
-                    text: root.failed ? "Rebuild failed" : "Completed with warnings"
+                    id: outcomeTitle
+                    color: root.failed ? root.errorInk : root.warningInk
+                    text: root.failed ? "Rebuild failed" : "Completed with " + (root.otherWarnings.length + 1)
+                          + (root.otherWarnings.length ? " warnings" : " warning")
                 }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                     text: root.outcome
-                }
-                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
-                Label { text: "Requested layout"; font.bold: true }
-                TextEdit {
-                    id: settings
-                    Layout.fillWidth: true
-                    readOnly: true
-                    selectByMouse: true
-                    wrapMode: TextEdit.Wrap
-                    textFormat: TextEdit.PlainText
-                    color: palette.windowText
-                    text: root.requestSummary
-                }
-                Button {
-                    id: copyButton
-                    text: "Copy settings"
-                    horizontalPadding: 12
-                    onActiveFocusChanged: {
-                        if (activeFocus)
-                            results.contentItem.contentY = Math.min(y, Math.max(0, results.contentHeight - results.availableHeight));
-                    }
-                    onClicked: {
-                        settings.selectAll();
-                        settings.copy();
-                        text = "Settings copied";
-                    }
-                }
-                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
-                Label { visible: root.failed; text: "Score status unconfirmed"; font.bold: true }
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    text: root.failed ? "Copy the settings to keep them. Close and check the score, then reopen Adjust Layout to make corrections."
-                                      : "Compare the score with the previous layout before saving."
-                }
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    text: "Use Undo only if this rebuild changed the score and is still the latest edit."
                 }
                 Button {
                     id: more
@@ -418,6 +489,68 @@ HarpScoreJianpu {
                     textFormat: Text.PlainText
                     text: root.otherWarnings.join("\n\n")
                 }
+                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
+                Label { text: "Requested layout"; font.bold: true }
+                TextEdit {
+                    id: settings
+                    Layout.fillWidth: true
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    color: palette.windowText
+                    text: root.requestSummary
+                }
+                GridLayout {
+                    id: copyRow
+                    Layout.fillWidth: true
+                    columns: width < 425 ? 1 : 2
+                    columnSpacing: 12
+                    Button {
+                        id: copyButton
+                        text: "Copy settings"
+                        Accessible.description: "Copy layout values without score or staff names."
+                        horizontalPadding: 12
+                        onActiveFocusChanged: {
+                            if (activeFocus)
+                                results.contentItem.contentY = Math.min(copyRow.y, Math.max(0, results.contentHeight - results.availableHeight));
+                        }
+                        onClicked: {
+                            var data = root.settingsText();
+                            if (!root.parseSettings(data)) {
+                                text = "Too large to paste";
+                                return;
+                            }
+                            var editor = transfer.createObject(root, { text: data });
+                            editor.selectAll();
+                            editor.copy();
+                            editor.destroy();
+                            text = "Settings copied";
+                        }
+                    }
+                    Label {
+                        id: reuseHelp
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "To edit these settings, reopen Adjust Layout and choose Paste settings."
+                    }
+                }
+                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
+                Label { visible: root.failed; text: "Score status unconfirmed"; font.bold: true }
+                Label {
+                    id: reviewStep
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font.bold: true
+                    text: root.failed ? "1. Close and check the score before editing."
+                                      : "1. Close and compare the score before saving."
+                }
+                Label {
+                    id: undoStep
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "2. Use Undo only if this rebuild changed the score and is still the latest edit."
+                }
             }
         }
         RowLayout {
@@ -435,8 +568,9 @@ HarpScoreJianpu {
                 text: form.reviewing ? "Review more" : form.needsReview ? "Review changes" : "Apply and rebuild"
                 highlighted: true
                 visible: !root.outcome
-                enabled: !root.outcome && !root.disabledReason
-                Accessible.description: root.disabledReason || root.requestSummary
+                enabled: !root.outcome && !root.disabledReason && (!confirmMove.visible || confirmMove.checked || form.needsReview)
+                Accessible.description: root.disabledReason || (confirmMove.visible && !confirmMove.checked
+                                        ? moveHelp.text : root.requestSummary)
                 onActiveFocusChanged: {
                     if (activeFocus && enabled && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason))
                         form.contentItem.contentY = form.previewY;

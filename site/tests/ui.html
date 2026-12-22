@@ -31,6 +31,8 @@
   async function exercise(prefix) {
     await load(prefix + 'docs/rules/jianpu/#J08a');
     check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');
+    const lookup = visible('.rule-search-link');
+    check(lookup.length === 1 && lookup[0].href.endsWith('/' + prefix + 'rules/?q=J08a'), 'target rule leads back to the localized index');
     await load(prefix + 'rules/?q=J08a');
     const matches = visible('[data-rule]');
     check(matches.length > 0 && matches.length === parseInt(get('#count').textContent), 'visible count');
@@ -62,10 +64,17 @@
     fill('#piece-ensemble', 'duet-piano');
     check(visible('[data-piece]').length === 1 && visible('[data-title]')[0].textContent.includes('Summer'),
       'explicit duet with piano takes precedence over quartet metadata');
+    const match = visible('.matches')[0];
+    check(match.getBoundingClientRect().top < visible('.meta')[0].getBoundingClientRect().top &&
+      !visible('[data-ensembles]').length, 'show matching edition first');
     fill('#piece-search', 'quartet');
     check(!visible('[data-piece]').length, 'duet with piano is not indexed as a quartet');
     get('#piece-empty button').click();
     check(get('#piece-notation').value === '', 'invalid URL');
+    frame.width = 1440;
+    const tagHeights = visible('[data-tag]').map(tag => tag.offsetHeight);
+    check(Math.max(...tagHeights) - Math.min(...tagHeights) < 2, 'catalog tags keep their intrinsic height');
+    frame.width = 390;
     fill('#piece-search', 'saens');
     check(visible('[data-piece]').length === 1, 'accent folding');
     get('[data-clear-filter]').click();
@@ -135,6 +144,15 @@
           el.querySelector('.range').getClientRects().length), 'paired mobile bars ' + passage + ' ' + mode);
       }
     }
+    get('[data-passage-option="9-12"]').click();
+    const first = visible('.excerpt')[0];
+    await first.querySelector('img').decode();
+    first.click();
+    const crop = get('dialog img').getBoundingClientRect();
+    check(crop.left + crop.width * 335 / 1152 <= get('.detail-paper').getBoundingClientRect().right,
+      'first slur into bar 10 fits at initial zoom');
+    get('dialog form button').click();
+    get('[data-passage-option="33-36"]').click();
     const pair = visible('.excerpt');
     check(pair[1].getBoundingClientRect().bottom <= frame.contentWindow.innerHeight, 'first mobile pair in view');
     await pair[1].querySelector('img').decode();

@@ -222,6 +222,8 @@ MuseScore {
         self.assertNotIn("pageStarts", self.qml("outcome"))
         self.assertIn("4, 5", self.qml("requestSummary"))
         self.assertTrue(self.qml("more.visible"))
+        self.assertEqual(self.qml("outcomeTitle.text"), "Completed with 2 warnings")
+        self.assertLess(self.qml("more.y"), self.qml("copyRow.y"))
         self.qml("more.forceActiveFocus()")
         QTest.keyClick(self.view, Qt.Key_Space)
         self.assertTrue(self.qml("more.checked"))
@@ -255,6 +257,8 @@ MuseScore {
                 QTest.keyClick(self.view, Qt.Key_Space)
                 self.assertEqual(self.qml("more.checked"), checked)
                 assert_visible()
+            QTest.keyClick(self.view, Qt.Key_Tab)
+            self.assertTrue(self.qml("copyButton.activeFocus"))
             QTest.keyClick(self.view, Qt.Key_Tab)
             self.assertTrue(self.qml("closeButton.activeFocus"))
 
@@ -355,7 +359,7 @@ MuseScore {
         self.assertNotIn("source system", self.qml("outcome"))
         self.assertFalse(self.qml("applyButton.enabled"))
         self.click_control("copyButton")
-        self.assertEqual(self.app.clipboard().text(), self.qml("requestSummary"))
+        self.assertEqual(self.app.clipboard().text(), self.qml("settingsText()"))
 
     def test_incomplete_system_survives_focus_changes_until_corrected(self):
         self.open_dialog()
@@ -404,7 +408,7 @@ MuseScore {
         self.assertTrue(self.qml("copyButton.visible"))
         self.qml("received = null")
         self.click_control("copyButton")
-        self.assertEqual(self.app.clipboard().text(), self.qml("requestSummary"))
+        self.assertEqual(self.app.clipboard().text(), self.qml("settingsText()"))
         self.assertTrue(self.qml("received === null && !applyButton.enabled"))
 
     def test_unused_invalid_system_does_not_block_page_counts(self):
@@ -418,3 +422,111 @@ MuseScore {
         self.qml("gap.checked = false")
         self.click_control("applyButton")
         self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"systems": [4, 5]})
+
+    def test_copy_reopen_paste_and_confirm_before_repeating_move(self):
+        self.open_dialog()
+        self.qml('pages.text = "4, 5"; row.value = 2; move.currentIndex = 2; '
+                 'gap.checked = true; staff.value = 3; distance.text = "9.5"; '
+                 'report.warnings.push("Check staff"); applyButton.clicked()')
+        self.assertEqual(self.qml("outcomeTitle.text"), "Completed with 1 warning")
+        self.click_control("copyButton")
+        self.assertEqual(self.app.clipboard().text(), "HarpScore layout v1\nSystems per page 4,5\nSystem 2\n"
+                         "Send last to next system\nMinimum gap 9.5 sp above staff 3")
+        self.view.close()
+        self.open_dialog()
+        self.assertTrue(self.qml("pasteButton.enabled && !hasChanges"))
+        self.click_control("pasteButton")
+        self.assertTrue(self.qml("confirmMove.visible && !pasteButton.enabled"))
+        self.assertIn("system 2 to system 3", self.qml("requestSummary"))
+        self.assertIn("9.5 sp above staff 3", self.qml("requestSummary"))
+        self.assertTrue(self.qml("received === null"))
+        if self.qml("form.needsReview"):
+            self.click_control("applyButton")
+        self.assertFalse(self.qml("applyButton.enabled"))
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("received === null"))
+        self.click_control("confirmMove")
+        self.assertTrue(self.qml("applyButton.enabled && received === null"))
+        self.click_control("applyButton")
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")),
+                         {"systems": [4, 5], "moves": [[2, -1]], "gaps": [[2, 3, 9.5]]})
+
+    def test_paste_rejects_invalid_or_incompatible_settings_as_a_unit(self):
+        self.open_dialog(piano=(3,))
+        prefix = "HarpScore layout v1\nSystems per page 4,5\n"
+        for bad in ["", "plain text", prefix + "System 2", prefix + "System 9\nTake first from next system",
+                    prefix + "System 2\nMinimum gap 9 sp above staff 3",
+                    prefix + "System 1\nMinimum gap 0 sp above staff 2",
+                    prefix + "System 1\nMinimum gap 10 sp above staff 6",
+                    prefix + "System 1\nSend last to next system\nUnrecognized",
+                    prefix + "System 1\nTake first from next system\n" + "4" * 8192]:
+            self.app.clipboard().setText(bad)
+            self.click_control("pasteButton")
+            self.assertTrue(self.qml("!!pasteError && pasteButton.enabled && !hasChanges"))
+            self.assertTrue(self.qml("row.value === 1 && received === null && !applyButton.enabled"))
+        self.app.clipboard().setText(prefix.rstrip())
+        self.click_control("pasteButton")
+        self.assertEqual(self.qml("pages.text"), "4,5")
+        self.assertTrue(self.qml("!pasteError && received === null && !confirmMove.visible"))
+
+    def test_paste_cannot_overwrite_even_reverted_user_edits(self):
+        self.open_dialog()
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 4,5")
+        QTest.keyClick(self.view, Qt.Key_3)
+        QTest.keyClick(self.view, Qt.Key_Backspace)
+        self.assertFalse(self.qml("pasteButton.enabled"))
+        self.qml("pasteButton.clicked()")
+        self.assertTrue(self.qml("!hasChanges && received === null"))
+
+    def test_pasted_move_must_be_confirmed_again_after_change(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.app.clipboard().setText("HarpScore layout v1\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        self.click_control("applyButton")
+        self.assertFalse(self.qml("applyButton.enabled"))
+        self.click_control("confirmMove")
+        self.assertTrue(self.qml("applyButton.enabled"))
+        self.qml("row.value = 3")
+        self.assertFalse(self.qml("confirmMove.checked"))
+        self.assertTrue(self.qml("received === null"))
+
+    def test_paste_button_keeps_the_page_field_in_place(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        QTest.qWait(30)
+        top = self.qml("pages.y")
+        QTest.keyClick(self.view, Qt.Key_4)
+        QTest.qWait(30)
+        self.assertTrue(self.qml("pasteButton.visible && !pasteButton.enabled"))
+        self.assertEqual(self.qml("pages.y"), top)
+
+    def test_repeated_move_help_stays_with_the_checkbox_in_a_small_dialog(self):
+        self.open_dialog()
+        self.view.resize(320, 240)
+        self.app.clipboard().setText("HarpScore layout v1\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        QTest.qWait(30)
+        self.qml("gap.forceActiveFocus()")
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        self.assertTrue(self.qml("confirmMove.activeFocus && moveHelp.visible && !applyButton.enabled"))
+        self.assertGreaterEqual(self.qml("moveHelp.mapToItem(form, 0, 0).y"), 0)
+        self.assertLessEqual(self.qml("confirmMove.mapToItem(form, 0, confirmMove.height).y"),
+                             self.qml("form.availableHeight"))
+        self.assertIn("may have moved", self.qml("moveHelp.text"))
+        self.assertIn("enable Apply", self.qml("moveHelp.text"))
+        for name in ("confirmMove", "applyButton"):
+            self.assertEqual(self.qml(f"{name}.Accessible.description"), self.qml("moveHelp.text"))
+        QTest.keyClick(self.view, Qt.Key_Space)
+        self.assertTrue(self.qml("applyButton.enabled && received === null"))
+
+    def test_result_shows_copy_and_paste_together_and_conditional_undo(self):
+        self.open_dialog()
+        self.qml('pages.text = "3"; report.warnings.push("Review score", "Check the page"); applyButton.clicked()')
+        QTest.qWait(30)
+        self.assertLess(self.qml("copyRow.y"), self.qml("reviewStep.y"))
+        self.assertEqual(self.qml("copyRow.columns"), 2)
+        self.assertIn("Paste settings", self.qml("reuseHelp.text"))
+        self.assertTrue(self.qml("reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
+        self.assertIn("only if this rebuild changed the score and is still the latest edit", self.qml("undoStep.text"))
+        self.assertLessEqual(self.qml("undoStep.y + undoStep.height"), self.qml("results.availableHeight"))

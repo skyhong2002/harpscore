@@ -52,7 +52,11 @@ export default function rehypeHarpScore({ base, rules }) {
       node.properties.className = [...(node.properties.className ?? []), 'rule'];
       first.value = first.value.slice(match[1].length + 3);
       holder.children.unshift(
-        element('a', { className: ['rule-id'], href: `#${id}`, ariaLabel: english ? `Link to rule ${id}` : `規則 ${id} 的連結` }, [text(id)]),
+        element('span', { className: ['rule-links'] }, [
+          element('a', { className: ['rule-id'], href: `#${id}`, ariaLabel: english ? `Link to rule ${id}` : `規則 ${id} 的連結` }, [text(id)]),
+          element('a', { className: ['rule-search-link'], href: `${pageBase}/rules/?q=${id}` },
+            [text(english ? `Find ${id} in the index` : `在索引查找 ${id}`)]),
+        ]),
         text(' '),
       );
       return true;

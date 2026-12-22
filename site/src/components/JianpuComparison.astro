@@ -53,8 +53,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     </div>
   </div>
   <div class="legend">
-    <span>2/2</span>
-    <span class="zoom-hint">{t('點選小節，放大或切換記譜', 'Select a bar to zoom or switch notation')}</span>
+    <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
+    <span class="zoom-hint">{t('點選小節放大', 'Select a bar to zoom')}</span>
   </div>
   <div class="comparison-paper">
     {passages.map((passage) => (
@@ -80,7 +80,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
             <a class="excerpt" href={src}
               style={`--src: url("${src}"); --first: ${100 * width / (middle + 1)}%; --second: ${100 * width / (width - middle + 1)}%; --ratio: ${width - middle + 1} / ${height}`}>
               <span class="version-label">{format.label} · <span class="range">{range}</span><span class="whole">{bars(passage)}</span></span>
-              <span class="sr-only">{t('放大譜例', 'Enlarge score')}</span>
+              <span class="zoom-action">
+                <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <circle cx="8" cy="8" r="6" /><path d="m12.5 12.5 5 5M5 8h6M8 5v6" />
+                </svg>
+                {t('放大', 'Zoom')}
+              </span>
               <span class="fragment">
                 <span class="part-labels">{parts.map((name, i) =>
                   <span style={`--paired: ${staffCenters[i] / staff.height * 100}%; top: ${centers[i] / height * 100}%`}>{name}{format.id === 'staff' && <small>{clefs[i]}</small>}</span>
@@ -131,7 +136,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
     <div class="detail-legend">
-      <span>2/2</span>
+      <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
       <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff notation')}></button>
     </div>
     <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
@@ -347,6 +352,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   [data-interactive][data-format="numbered"] [data-notation="staff"], [data-interactive][data-format="staff"] [data-notation="numbered"] { display: none; }
   .version-panel { min-width: 0; text-align: center; }
   .excerpt { text-decoration: none; display: block; cursor: zoom-in; margin-inline: auto; max-width: 72rem; }
+  .zoom-action { display: inline-flex; vertical-align: middle; align-items: center; gap: .25rem; font: 600 .83rem/1.6 var(--sans); }
+  .excerpt:is(:hover, :focus-visible) .zoom-action { text-decoration: underline; }
   .fragment { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); }
   .part-labels { position: relative; font: 600 .81rem/1.2 var(--sans); text-align: left; color: var(--muted); }
   .part-labels span { position: absolute; left: 0; transform: translateY(-50%); }
@@ -366,7 +373,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .second { background-image: var(--src); display: block; aspect-ratio: var(--ratio); background-position: right top; background-size: var(--second) auto; background-repeat: no-repeat; }
   /* The staff render includes the edge of the preceding system in the top margin. */
   [data-notation="staff"] .first img, [data-notation="staff"] .second { clip-path: inset(2% 0 0); }
-  .version-label { display: block; font-size: .87rem; font-weight: 650; color: var(--accent); margin-bottom: .4rem; }
+  .version-label { display: inline; vertical-align: middle; margin-right: .65rem; font-size: .87rem; font-weight: 650; color: var(--accent); margin-bottom: .4rem; }
   [data-format="both"] .versions { gap: 1.25rem; }
   [data-format="both"] .version-panel + .version-panel { padding-top: 1rem; border-top: 1px dashed var(--line); }
   @media (min-width: 561px) { [data-interactive]:not([data-format="both"]) .version-label { display: none; } }
@@ -394,7 +401,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (max-width: 870px) {
     .fit { display: block; color: var(--accent); border: 1px solid var(--accent); }
     .fit[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-    .detail-paper img { min-width: clamp(52rem, 288vw, 95rem); }
+    .detail-paper img { /* Keep the arc into the next bar visible at the initial zoom. */
+      min-width: clamp(46rem, 248vw, 95rem); }
     .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .3rem 1rem; color: var(--muted); font-size: .9rem; }
     .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
     .pan button[aria-current="true"] { background: var(--accent); color: white; }
@@ -420,7 +428,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (max-width: 560px) {
     .fragment { grid-template-columns: 2.85rem minmax(0, 1fr); }
     .comparison-tools { gap: .18rem; padding-block: .25rem; }
-    .legend { padding-bottom: .35rem; font-size: .8rem; line-height: 1.5; }
+    .legend { column-gap: .4rem; padding-bottom: .35rem; font-size: .8rem; line-height: 1.5; }
     .comparison-paper { padding-block: .45rem; }
     .version-label { margin-bottom: 0; }
     .comparison .versions { gap: .5rem; }

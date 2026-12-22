@@ -126,7 +126,11 @@ test('downloads and homepage prompts point readers to their language', { skip: !
     const home = readFileSync(join(DIST, prefix, 'index.html'), 'utf8');
     const downloads = readFileSync(join(DIST, prefix, 'download/index.html'), 'utf8');
     assert.ok(home.includes(`href="${BASE}llms${suffix}.txt"`));
-    assert.ok(home.match(/<pre\b[^>]*>([^<]+)<\/pre>/)?.[1].includes(docs));
+    for (const page of [home, downloads]) {
+      const prompt = page.replace(/<wbr\b[^>]*>/g, '').match(/<pre\b[^>]*>([^<]+)<\/pre>/)?.[1];
+      assert.ok(prompt?.includes(docs));
+      assert.ok(prompt.includes('https://github.com/skyhong2002/harpscore'));
+    }
     assert.ok(downloads.includes(`href="${BASE}llms-full${suffix}.txt"`));
   }
 });
