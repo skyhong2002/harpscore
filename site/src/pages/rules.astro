@@ -96,15 +96,21 @@ const anchor = (doc: string) => `chapter-${doc.replaceAll('/', '-')}`;
     empty: document.getElementById('empty')!,
     update({ shown, active, query }) {
       head.toggleAttribute('data-searching', active);
-      for (const item of items) item.toggleAttribute('data-exact', item.dataset.rule === query);
+      let exact = 0;
+      for (const item of items) {
+        if (item.toggleAttribute('data-exact', item.dataset.rule === query)) exact++;
+      }
       for (const chapter of chapters) {
         const matches = chapter.group.querySelectorAll('[data-rule]:not([hidden])').length;
         chapter.group.hidden = chapter.link.hidden = !matches;
         chapter.count.textContent = String(matches);
       }
-      count.textContent = active
+      const total = active
         ? english ? `${shown} of ${items.length} rules match` : `${shown}／${items.length} 條符合`
         : english ? `${items.length} rules` : `共 ${items.length} 條`;
+      count.textContent = exact && shown > exact
+        ? english ? `${shown} matches · ${exact} exact ID${exact === 1 ? '' : 's'}` : `${shown} 條符合，${exact} 條編號完全符合`
+        : total;
     },
   });
 </script>

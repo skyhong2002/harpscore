@@ -52,9 +52,14 @@ HarpScoreJianpu {
     property var otherWarnings: []
     property bool failed: false
     readonly property string counts: pages.text.trim()
-    readonly property bool validPages: !counts || (/^[1-9][0-9]*(\s*,\s*[1-9][0-9]*)*$/.test(counts)
-                                                 && counts.split(",").every(function (n) { return isFinite(Number(n)); }))
-    readonly property bool addingCount: pages.activeFocus && /^[1-9][0-9]*(\s*,\s*[1-9][0-9]*)*\s*,$/.test(counts)
+    function validCounts(text) {
+        return /^[1-9][0-9]*(\s*,\s*[1-9][0-9]*)*$/.test(text)
+            && text.split(",").every(function (n) { return isFinite(Number(n)); });
+    }
+    readonly property bool validPages: !counts || validCounts(counts)
+    readonly property bool incompleteCount: counts.endsWith(",") && validCounts(counts.slice(0, -1).trim())
+    readonly property bool addingCount: pages.activeFocus && incompleteCount
+    readonly property string countDraft: counts + (validPages ? "" : incompleteCount ? " (incomplete)" : " (invalid)")
     readonly property bool validGap: !gap.checked || (/^[0-9]+(\.[0-9]+)?$/.test(distance.text.trim())
                                                     && isFinite(Number(distance.text)) && Number(distance.text) > 0)
     readonly property bool validStaff: !gap.checked || gapTargets.includes(staff.value)
@@ -172,7 +177,7 @@ HarpScoreJianpu {
 
     function describeLayout(pageCounts, system, direction, gapSize, staffNumber, previousCount) {
         var summary = [];
-        if (pageCounts) summary.push("Systems per page · " + (previousCount || "") + pageCounts.split(",").map(Number).join(", "));
+        if (pageCounts) summary.push("Systems per page" + (previousCount || " · ") + pageCounts.split(",").map(Number).join(", "));
         if (direction === 1) summary.push("Take the first measure of system " + (system + 1) + " into system " + system + ".");
         if (direction === 2) summary.push("Send the last measure of system " + system + " to system " + (system + 1) + ".");
         if (gapSize) summary.push("System " + system + " · at least " + gapSize + " sp above " + labelForStaff(staffNumber));
@@ -258,11 +263,9 @@ HarpScoreJianpu {
             activeFocusOnTab: visible && contentHeight > availableHeight
             readonly property real endY: Math.max(0, contentHeight - availableHeight)
             readonly property bool needsReview: visible && contentItem.contentY + 1 < endY
-            // Manual scrolling can hide the focused footer action.
-            onNeedsReviewChanged: Qt.callLater(function () {
-                if (visible && !activeFocus && !reviewPasteButton.activeFocus && !replaceButton.activeFocus)
-                    cancelButton.forceActiveFocus(Qt.TabFocusReason);
-            })
+            // A footer action can disappear while focused. Leave scrolling focus
+            // alone, but never advance from Review more directly to Replace.
+            onNeedsReviewChanged: if (visible && !activeFocus) cancelButton.forceActiveFocus(Qt.TabFocusReason)
 
             function reviewNext() {
                 var overlap = Math.ceil(copiedSummary.height / Math.max(1, copiedSummary.lineCount));
@@ -297,7 +300,7 @@ HarpScoreJianpu {
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
                         color: root.validPages ? palette.windowText : root.errorInk
-                        text: "Systems per page · " + root.counts + (root.validPages ? "" : " (invalid count)")
+                        text: "Systems per page · " + root.countDraft
                     }
                     Label {
                         id: currentTarget
@@ -335,22 +338,24 @@ HarpScoreJianpu {
                     }
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
-                Label { text: "Copied settings"; font.bold: true }
+                Label {
+                    id: copiedHeading
+                    text: copiedSummary.comparePages ? "Current → New" : "Copied settings"
+                    font.bold: true
+                }
                 Label {
                     id: copiedSummary
+                    // Repeat short drafts alongside the new count when the original is offscreen.
+                    readonly property bool comparePages: root.width < 425 && !!root.pendingSettings
+                        && !!root.pendingSettings.pages && !!root.counts && root.pendingSettings.pages !== root.counts
+                        && root.counts.length + root.pendingSettings.pages.length <= 16 && /^[0-9, ]+$/.test(root.counts)
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                     text: {
                         var draft = root.pendingSettings;
                         if (!draft) return "";
-                        // Keep a short comparison with the incoming value when the original is offscreen.
-                        var previous = "";
-                        if (root.width < 425 && draft.pages && root.counts && draft.pages !== root.counts
-                                && root.counts.length + draft.pages.length <= 16 && /^[0-9, ]+$/.test(root.counts)) {
-                            var note = root.validPages ? "" : root.counts.endsWith(",") ? " (incomplete)" : " (invalid)";
-                            previous = root.counts + note + " → ";
-                        }
+                        var previous = comparePages ? (root.validPages ? " · " : "\n") + root.countDraft + " → " : "";
                         return root.describeLayout(draft.pages, draft.system, draft.move, draft.gap, draft.staff, previous);
                     }
                 }
@@ -358,6 +363,7 @@ HarpScoreJianpu {
                     id: removalNotice
                     visible: !!text
                     Layout.fillWidth: true
+                    Layout.topMargin: root.height < 350 ? 12 : 0
                     wrapMode: Text.WordWrap
                     font.bold: true
                     color: root.warningInk
@@ -377,6 +383,7 @@ HarpScoreJianpu {
             clip: true
             contentWidth: availableWidth
 
+            readonly property bool compact: root.width < 425 || root.height < 350
             readonly property real endY: Math.max(0, contentHeight - availableHeight)
             onEndYChanged: if (confirmMove.activeFocus) contentItem.contentY = endY
             readonly property real previewY: Math.min(preview.y + intent.y, endY)
@@ -423,7 +430,7 @@ HarpScoreJianpu {
                         wrapMode: Text.WordWrap
                         text: root.pristine ? "Fills all fields."
                               : root.justPasted ? "Settings pasted."
-                              : root.width < 360 ? "Review first." : "Review before replacing."
+                              : root.width < 360 ? "Asks first." : "Asks before replacing."
                     }
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
@@ -636,8 +643,16 @@ HarpScoreJianpu {
         Button {
             id: jumpButton
             readonly property bool returning: form.contentItem.contentY + 1 >= Math.min(form.endY, pages.y + pages.height)
-            visible: form.visible && form.endY > 0 && (root.width < 425 || root.height < 350 || !root.hasChanges)
-            text: returning ? "↑ Page breaks" : "Moves and gaps ↓"
+            visible: form.visible && form.endY > 0 && (form.compact || !root.hasChanges)
+            readonly property bool fixPages: returning && !root.validPages
+            readonly property int selections: (move.currentIndex > 0 ? 1 : 0) + (gap.checked ? 1 : 0)
+            text: {
+                if (fixPages) return "↑ Fix systems per page";
+                if (!returning) return "Moves and gaps" + (selections ? " (" + selections + ")" : "") + " ↓";
+                var shortCount = root.width >= 320 && root.counts && root.counts.length <= 3;
+                return "↑ Systems per page" + (shortCount ? " · " + root.counts : "");
+            }
+            palette.buttonText: fixPages ? root.errorInk : pages.palette.buttonText
             flat: true
             verticalPadding: 0
             horizontalPadding: 0
@@ -658,10 +673,10 @@ HarpScoreJianpu {
             id: status
             // Keep the reason in sight if the inline hint has scrolled away.
             visible: form.visible && (!!root.pasteError || (!!root.disabledReason && (root.hasChanges || !jumpButton.visible)
-                     && (root.validPages || form.contentItem.contentY > pageHelp.y)))
+                     && (root.validPages || (form.contentItem.contentY > pageHelp.y && !jumpButton.visible))))
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: root.pasteError || (!root.validPages ? "Fix page counts, e.g. 4,5." : root.disabledReason)
+            text: root.pasteError || (root.validPages ? "" : "Systems per page · ") + root.disabledReason
             color: root.pasteError || root.hasChanges ? root.errorInk : palette.windowText
         }
         ScrollView {
@@ -792,17 +807,14 @@ HarpScoreJianpu {
                 text: "Review more"
                 Accessible.description: "Read the copied settings and any options that will be cleared before replacing."
                 horizontalPadding: 12
-                onClicked: {
-                    replacement.reviewNext();
-                    if (!replacement.needsReview) replaceButton.forceActiveFocus(Qt.TabFocusReason);
-                }
+                onClicked: replacement.reviewNext()
             }
             Button {
                 id: replaceButton
                 enabled: !!root.pendingSettings && !replacement.needsReview
                 visible: enabled
                 text: "Replace settings"
-                Accessible.description: replaceHelp.text + " " + copiedSummary.text + " " + root.clearedSettings
+                Accessible.description: replaceHelp.text + " " + copiedHeading.text + " " + copiedSummary.text + " " + root.clearedSettings
                 horizontalPadding: 12
                 onClicked: if (enabled) root.fillForm(root.pendingSettings)
             }
@@ -839,7 +851,10 @@ HarpScoreJianpu {
             Button {
                 id: applyButton
                 horizontalPadding: 12
-                text: form.reviewing ? "Review more" : form.needsReview ? "Review changes" : "Apply and rebuild"
+                // Keep the last action label while invalid counts hide the preview.
+                readonly property string validAction: !root.validPages ? "" : form.reviewing ? "Review more"
+                                                      : form.needsReview ? "Review changes" : "Apply and rebuild"
+                onValidActionChanged: if (validAction) text = validAction
                 highlighted: true
                 visible: !root.outcome && !root.pendingSettings
                 enabled: !root.outcome && !root.pendingSettings && !root.disabledReason && (!confirmMove.visible || confirmMove.checked || form.needsReview)

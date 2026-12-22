@@ -18,7 +18,7 @@ After enabling it in Plugins › Manage Plugins:
 
 ## Adjusting the layout
 
-Open **HarpScore Jianpu: Adjust Layout** and enter only the settings you want to change. Check the **On apply** summary before applying them. In compact windows, **Moves and gaps ↓** jumps to the target system. **↑ Page breaks** returns to **Systems per page**. Choose **Review changes** to see the summary. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
+Open **HarpScore Jianpu: Adjust Layout** and enter only the settings you want to change. Check the **On apply** summary before applying them. In compact windows, **Moves and gaps ↓** jumps to the target system. **↑ Systems per page** returns to the page count field. If you see **↑ Fix systems per page**, select it to return to the field and read the correction hint. Choose **Review changes** to see the summary. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
 
 - **Systems per page** accepts a sequence such as `4,5` for four systems on page one and five on each subsequent page. Leave it blank to skip the page count request.
 - **Target system** applies to both the measure move and the staff gap. Count from the beginning of the score. The arrow points from the source system to the destination. Before moving a measure, check that its source system has at least two measures. Select **No move** to adjust just the gap.
@@ -28,7 +28,9 @@ For **Completed with … warnings**, check the listed pages or parts. A short fi
 
 If you see **Rebuild failed**, the score may have changed. Close the dialog and check both systems involved in a move, any requested staff gap and the page breaks. Look for missing or duplicate numbers in the Jianpu overlay. Compare with a saved copy if unsure. Use Undo only if this rebuild changed the score and is still the latest edit.
 
-To reuse settings, choose **Copy settings** at the bottom of the result before closing it. After checking the score, reopen **Adjust Layout** and choose **Paste settings**. If you have already edited the form, compare **Current settings** and **Copied settings**. Check the fields marked invalid and the list of settings that will be cleared. If the comparison extends below the window, scroll to the end or choose **Review more** until **Replace settings** appears. Choose **Cancel** or press Esc to keep your edits. **Replace settings** fills the entire form with the values shown, clearing any omitted options. An invalid or incompatible paste leaves the form intact.
+To reuse settings, choose **Copy settings** at the bottom of the result before closing it. After checking the score, reopen **Adjust Layout** and choose **Paste settings**. If you have already edited the form, compare **Current settings** and **Copied settings**. In narrow windows, **Current → New** shows short page counts side by side, with the current entry on the left and the incoming value on the right. Check any entries marked incomplete (such as `4,`) or invalid (such as `0,` or `4,,`) and the list of settings that will be cleared.
+
+If the comparison extends below the window, scroll to the end or choose **Review more** until **Replace settings** appears. Choose **Cancel** or press Esc to keep your edits. **Replace settings** fills the entire form with the values shown, clearing any omitted options. An invalid or incompatible paste leaves the form intact.
 
 Pasting never applies changes to the score. Check the system and staff numbers against the current score. If the settings include a move, the confirmation box receives focus. Select **No move** if the measure has already moved. Select **This move is still needed** only after checking the move direction and the score. Each replacement requires a fresh confirmation for a copied move. Review the summary before applying.
 

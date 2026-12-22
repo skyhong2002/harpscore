@@ -4,6 +4,7 @@ import { url } from '../lib/site';
 import assets from '../data/jianpu-demo.json';
 
 const { t, page } = localize(Astro.currentLocale);
+const piece = 'The Entertainer';
 const formats = [
   { id: 'numbered', label: t('簡譜', 'Jianpu') },
   { id: 'staff', label: t('五線譜', 'Staff notation') },
@@ -38,7 +39,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
 <figure class="comparison" id="comparison" data-comparison data-format="numbered" data-passage="9-12" aria-labelledby="comparison-title">
   <figcaption class="comparison-bar">
     <div class="comparison-title">
-      <strong id="comparison-title">The Entertainer</strong>
+      <strong id="comparison-title">{piece}</strong>
       <span>Scott Joplin · {t('口琴四重奏', 'Harmonica quartet')}</span>
     </div>
     <a href={page('pieces/entertainer/')}>{t('看完整譜', 'Full score')} <span aria-hidden="true">↗</span></a>
@@ -115,7 +116,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
                   ? <span class="second"></span>
                   : <span class="first"><img data-lines={lines.map(x => x * scale).join(',')} src={src} width={width} height={height}
                     loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
-                    alt={t(`The Entertainer 四重奏${format.label}${bars(passage)}`, `The Entertainer quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} /></span>}
+                    alt={t(`${piece} 四重奏${format.label}${bars(passage)}`, `${piece} quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} /></span>}
               </span>
             </a>
             {!continuation && <div class="load-error" hidden>
@@ -140,13 +141,17 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     </div>
     <div class="detail-tools">
       <div class="detail-legend">
-        <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
-        <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff notation')}>
+        <span class="meter">{t('拍號 2/2', 'Time signature 2/2')}</span>
+        <span class="reading">
+          <b aria-hidden="true">{piece}</b>
+          <span>{t('簡譜', 'Jianpu')}</span><span>{t('五線譜', 'Staff')}</span> · {t('拍號 2/2', 'Meter 2/2')}
+        </span>
+        <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff')}>
           <span class="switch-bar" data-label={t('第 # 小節', 'Bar #')}></span><span class="switch-label"></span>
         </button>
       </div>
       <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
-        <span>{t('小節', 'Bar')}</span>
+        <span><span class="swipe">{t('滑動或選小節', 'Swipe or pick a bar')}</span><span class="bar-name">{t('小節', 'Bar')}</span></span>
         {[0, 1, 2, 3].map(() => <button type="button"></button>)}
       </div>
       <p class="pan">{t('捲動譜面或選擇小節', 'Scroll the score or select a bar')}</p>
@@ -158,7 +163,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     <div class="overview">
       {[0, 1].map(() => (
         <button type="button">
-          <span class="pair-title"></span> · {t('放大', 'Zoom')}
+          <span class="pair-title"></span> · {t('點選小節放大', 'Select a bar to zoom')}
           <span class="fragment">
             <span class="part-labels"></span>
             <span class="pair-crop"></span>
@@ -493,10 +498,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .load-error button { background: var(--accent); color: white; padding-inline: .9rem; }
   .load-error button[aria-busy] { opacity: .65; cursor: progress; }
   dialog { width: min(96vw, 86rem); max-width: none; max-height: 94dvh; border: 0; padding: 0; background: white; color: var(--ink); border-radius: var(--radius); }
-  dialog[open] { display: flex; flex-direction: column; }
+  /* Anchor the toolbar even when a shorter score fits without scrolling. */
+  dialog[open] { display: flex; flex-direction: column; margin-block: 3dvh auto; }
   dialog::backdrop { background: rgb(31 32 48 / 75%); }
   .detail-bar { display: flex; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; padding: .75rem 1rem; background: var(--paper-deep); font-size: .92rem; }
-  .detail-bar strong { margin-right: auto; }
+  .detail-bar strong { flex: 1 1 0; min-width: 0; line-height: 1.4; }
   .detail-bar a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
   .detail-paper .part-labels { position: sticky; left: 0; background: white; z-index: 1; }
   .detail-paper { display: grid; grid-template-columns: 3rem minmax(0, 1fr); position: relative; overflow: auto; padding: 1rem; overscroll-behavior: contain; }
@@ -521,7 +527,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .detail-paper { padding: .5rem; grid-template-columns: 2.85rem minmax(0, 1fr); }
   }
   @media (max-width: 710px) {
-    .detail-bar strong { width: 100%; }
+    .detail-bar strong { flex-basis: 100%; }
     .detail-bar a { margin-right: auto; }
     .detail-bar button { padding-inline: .45rem; }
     .detail-bar { gap: .4rem .65rem; padding: .6rem; }
@@ -536,11 +542,27 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .comparison-paper { min-height: 135px; padding-inline: .6rem; }
     .legend { padding-inline: .85rem; }
   }
-  .overview { display: none; }
+  .overview, .reading, .swipe { display: none; }
   @media (max-width: 560px) {
-    .detail-tools { row-gap: .1rem; }
+    /* Keep the full title for assistive technology. The current notation,
+       meter and bar are visible in the compact zoom toolbar. */
+    .detail-bar strong {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    .detail-bar { padding-block: .4rem; }
+    .detail-tools { row-gap: .25rem; }
+    .detail-tools :is(.meter, p.pan), dialog[data-clefs] .reading span:first-of-type,
+    dialog:not([data-clefs]) .reading span:last-child { display: none; }
+    .detail-tools .reading { display: inline; line-height: 1.4; }
+    .reading b { display: block; color: var(--ink); }
+    .detail-legend { flex: 1 1 100%; max-width: 22rem; justify-content: space-between; margin-inline: .75rem; }
+    .detail-tools .switch { padding-inline: .5rem; }
     .detail-tools .pan { margin-block: 0; }
-    .detail-tools p.pan { font-size: .82rem; }
+    @media (min-width: 360px) {
+      .swipe { display: inline; }
+      .bar-name { display: none; }
+      .pan > span { font-size: .82rem; }
+    }
     dialog:has(.fit[aria-pressed="true"]) .detail-paper { display: none; }
     dialog:has(.fit[aria-pressed="true"]) .overview { display: block; overflow: auto; overscroll-behavior: contain; }
     .overview button { width: 100%; color: var(--accent); cursor: zoom-in; padding: .5rem; }
