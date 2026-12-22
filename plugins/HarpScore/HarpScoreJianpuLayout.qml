@@ -189,6 +189,22 @@ HarpScoreJianpu {
     readonly property string clearedSettings: {
         var draft = pendingSettings;
         if (!draft) return "";
+        // Repeat the cleared values beside a page-only paste when the original
+        // move and gap are offscreen and each warning fits on one line.
+        if (width < 425 && draft.pages && !draft.move && !draft.gap && targetsSystem && !systemIssue
+                && (!gapEdited || (gap.checked && validGap && validStaff && distance.text.trim().length <= 6))) {
+            var details = [];
+            var system = row.value;
+            if (move.currentIndex) {
+                var take = move.currentIndex === 1;
+                details.push("Clears move " + (take ? system + 1 : system) + " → " + (take ? system : system + 1) + ".");
+            }
+            if (gap.checked) details.push("Clears gap " + distance.text.trim() + " sp, staff " + staff.value + ".");
+            if (system !== 1) details.push("Target system " + system + " → 1.");
+            // Allow for the scrollbar even when swapping the text changes its visibility.
+            if (details.every(function (line) { return noticeMetrics.advanceWidth(line) <= replacement.parent.width - 14; }))
+                return details.join("\n");
+        }
         var changes = [];
         if (counts && !draft.pages) changes.push("page counts");
         if (move.currentIndex && !draft.move) changes.push("measure move");
@@ -361,6 +377,7 @@ HarpScoreJianpu {
                 }
                 Label {
                     id: removalNotice
+                    FontMetrics { id: noticeMetrics; font: removalNotice.font }
                     visible: !!text
                     Layout.fillWidth: true
                     Layout.topMargin: root.height < 350 ? 12 : 0
@@ -375,7 +392,8 @@ HarpScoreJianpu {
         ScrollView {
             id: form
             ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-            rightPadding: contentHeight > availableHeight ? 14 : 0
+            // Reserve the scrollbar gutter while an incomplete entry hides the preview.
+            rightPadding: 14
             focus: true
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -452,9 +470,19 @@ HarpScoreJianpu {
                     font.bold: !root.validPages
                     onHeightChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
                     color: root.validPages ? palette.windowText : root.errorInk
-                    text: root.addingCount ? "Add the next count, e.g. 4,5."
-                          : root.validPages ? "4,5 = 4 on page 1, then 5 each."
-                          : root.width < 360 ? "Whole counts ≥ 1, like 4,5." : "Use whole numbers ≥ 1, like 4,5."
+                    text: {
+                        if (root.addingCount) return "Add the next count, e.g. 4,5.";
+                        if (!root.validPages)
+                            return root.width < 360 ? "Whole counts ≥ 1, like 4,5." : "Use whole numbers ≥ 1, like 4,5.";
+                        if (!root.counts) return "Example · 4,5 means 4 then 5.";
+                        var values = root.counts.replace(/\s/g, "").split(",");
+                        if (values.length === 1)
+                            return values[0].length > 4 ? "Same count on every page."
+                                 : values[0] + (values[0] === "1" ? " system" : " systems") + " on every page.";
+                        if (values.length === 2 && values[0].length + values[1].length <= 6)
+                            return values[0] + " on page 1, then " + values[1] + " each.";
+                        return "The last count repeats.";
+                    }
                 }
                 ToolSeparator {
                     orientation: Qt.Horizontal
@@ -512,7 +540,8 @@ HarpScoreJianpu {
                     font.bold: !!root.systemIssue
                     color: font.bold ? root.errorInk : palette.windowText
                     text: root.targetsSystem ? root.systemIssue
-                          : root.counts && root.validPages ? "Only systems per page will change."
+                          : !root.validPages ? "No move or gap selected."
+                          : root.counts ? "Only systems per page will change."
                           : row.value !== 1 ? "Choose a move or gap to use this system." : ""
                     onVisibleChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
                 }
@@ -540,8 +569,11 @@ HarpScoreJianpu {
                     id: gap
                     onCheckedChanged: root.edited()
                     Layout.fillWidth: true
-                    text: checked && !root.systemIssue ? "System " + row.value + " · gap above " + root.labelForStaff(staff.value)
+                    readonly property string selectedGap: checked && !root.systemIssue
+                        ? "System " + row.value + " · gap above " + root.labelForStaff(staff.value) : ""
+                    text: selectedGap ? (root.width < 360 ? "Gap above staff " + staff.value : selectedGap)
                           : root.width < 360 && row.value > 0 ? "Set gap on system " + row.value : "Set gap above staff"
+                    Accessible.name: selectedGap || text
                     Layout.minimumWidth: 0
                     enabled: root.gapTargets.length > 0
                     onActiveFocusChanged: form.reveal(this)
@@ -599,6 +631,11 @@ HarpScoreJianpu {
                 }
                 ColumnLayout {
                     id: preview
+                    // Avoid a partial heading at the bottom of the initial view.
+                    Layout.topMargin: {
+                        var room = form.availableHeight - gapHelp.y - gapHelp.height - fields.spacing;
+                        return room > 0 && room < intent.y ? room : 0;
+                    }
                     spacing: root.width < 360 && confirmMove.visible ? 0 : root.width < 425 ? 2 : 4
                     visible: !!root.requestSummary
                     Layout.fillWidth: true

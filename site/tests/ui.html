@@ -267,8 +267,21 @@
     check(get('.detail-paper').getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 165
       && visible('.reading span')[0]?.textContent === (prefix ? 'Jianpu' : '簡譜'), 'compact mobile toolbar keeps notation visible');
     const jumps = visible('.pan button');
+    function checkBarMarker(index) {
+      const image = get('.detail-paper img').getBoundingClientRect();
+      const paper = get('.detail-paper').getBoundingClientRect();
+      const marker = get('.bar-marker')?.getBoundingClientRect();
+      const staff = get('dialog').hasAttribute('data-clefs');
+      const lines = staff ? [0, 192, 377, 551, 747] : [0, 307, 608, 880, 1152];
+      const x = i => image.left + lines[i] * image.width / lines[4];
+      check(marker && Math.abs(marker.left - Math.max(paper.left + get('.detail-paper img').offsetLeft, x(index))) < 1
+        && Math.abs(marker.right - Math.min(paper.right, x(index + 1))) < 1 && marker.bottom <= paper.top + 1,
+        'selected measure marked above the original score');
+    }
+    checkBarMarker(0);
     check(jumps.map(b => b.textContent).join() === '33,34,35,36', 'bar navigator');
     jumps[2].click();
+    checkBarMarker(2);
     check(visible('.switch-bar')[0]?.textContent.includes('35'), 'notation switch names selected bar');
     check(get('.detail-paper').scrollLeft > 0 && jumps[2].getAttribute('aria-current') === 'true', 'jump to a bar');
     check(!visible('dialog .part-labels small').length, 'Jianpu does not use staff clefs');
@@ -276,6 +289,7 @@
     check(visible('dialog .part-labels small').length === 4 && visible('.reading span')[0]?.textContent === (prefix ? 'Staff' : '五線譜'),
       'clefs and compact label follow zoom notation');
     check(get('dialog img').src === pair[1].href && jumps[2].getAttribute('aria-current') === 'true', 'switch notation without losing bar');
+    checkBarMarker(2);
     const controls = () => ['.scale', '.original', 'dialog form button'].flatMap(selector => {
       const { x, y } = get(selector).getBoundingClientRect();
       return [x, y];
@@ -284,6 +298,7 @@
     get('.fit').click();
     check(controls().every((v, i) => Math.abs(v - toolbar[i]) < 1), 'phone controls stay put when fitting');
     check(!visible('.switch-bar').length, 'fit shows the whole excerpt');
+    check(!visible('.bar-marker').length, 'no selection marker in the full excerpt');
     const strips = visible('.overview .pair-crop');
     check(strips.length === 2 && strips.every(strip => strip.clientWidth > 300 && strip.clientHeight > 300)
       && get('.overview').scrollWidth === get('.overview').clientWidth, 'two full-width pairs in mobile staff overview');

@@ -155,6 +155,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         {[0, 1, 2, 3].map(() => <button type="button"></button>)}
       </div>
       <p class="pan">{t('捲動譜面或選擇小節', 'Scroll the score or select a bar')}</p>
+      <span class="bar-marker" aria-hidden="true"></span>
     </div>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
       <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
@@ -214,6 +215,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const zoom = dialog.querySelector<HTMLButtonElement>('.zoom')!;
     const fit = dialog.querySelector<HTMLButtonElement>('.fit')!;
     const paper = dialog.querySelector<HTMLElement>('.detail-paper')!;
+    const marker = dialog.querySelector<HTMLElement>('.bar-marker')!;
     const toggle = dialog.querySelector<HTMLButtonElement>('.switch')!;
     const bar = toggle.querySelector<HTMLElement>('.switch-bar')!;
     const overview = dialog.querySelector<HTMLElement>('.overview')!;
@@ -296,6 +298,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
         : boundaries.slice(1, -1).filter(x => x <= center).length;
       bar.textContent = bar.dataset.label!.replace('#', jumps[current].textContent!) + ' · ';
+      // Keep the marker outside the music and clear of the sticky part labels.
+      const edge = (index: number) => detail.offsetLeft + boundaries[index] * detail.clientWidth - paper.scrollLeft;
+      const left = Math.max(detail.offsetLeft, edge(current));
+      const right = Math.min(paper.clientWidth, edge(current + 1));
+      marker.style.left = left + 'px';
+      marker.style.width = Math.max(0, right - left) + 'px';
       jumps.forEach((button, i) => button.setAttribute('aria-current', String(i === current)));
     }
     function jump(index: number) {
@@ -470,7 +478,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .part-labels span { position: absolute; left: 0; transform: translateY(-50%); }
   .part-labels small { display: block; font-weight: 400; font-size: .74rem; }
   dialog:not([data-clefs]) small { display: none; }
-  .detail-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding-block: .2rem; }
+  .detail-tools { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding-block: .2rem; }
+  .bar-marker { position: absolute; bottom: 0; border-top: 3px solid var(--accent); pointer-events: none; }
+  dialog:has(.zoom[aria-pressed="true"]) .detail-tools { padding-bottom: .65rem; }
   .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: 0 .3rem; }
   .switch { color: var(--accent); border: 1px solid currentColor; }
   .switch:disabled { color: var(--muted); text-decoration: none; cursor: default; }
@@ -520,7 +530,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   div.pan { flex: 1 1 20rem; max-width: 22rem; }
   .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
   .pan button[aria-current="true"] { background: var(--accent); color: white; }
-  dialog:has(.fit[aria-pressed="true"]) :is(.pan, .switch-bar) { display: none; }
+  dialog:has(.fit[aria-pressed="true"]) :is(.pan, .switch-bar, .bar-marker) { display: none; }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
     dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: clamp(46rem, 248vw, 95rem); }

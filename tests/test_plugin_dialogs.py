@@ -143,6 +143,36 @@ MuseScore {
         self.assertFalse(self.qml("addingCount"))
         self.assertIn("whole numbers", self.qml("pageHelp.text"))
 
+    def test_invalid_count_does_not_promise_to_change_the_score_on_tab(self):
+        self.open_dialog()
+        self.view.resize(425, 380)
+        QTest.keyClick(self.view, Qt.Key_4)
+        QTest.qWait(50)
+        top = self.qml("systemHelp.y")
+        self.assertIn("Only systems per page", self.qml("systemHelp.text"))
+        QTest.keyClick(self.view, Qt.Key_Comma)
+        QTest.keyClick(self.view, Qt.Key_Tab)
+        QTest.qWait(50)
+        self.assertTrue(self.qml("row.activeFocus && systemHelp.visible && !applyButton.enabled"))
+        self.assertEqual(self.qml("systemHelp.y"), top)
+        for field in ("systemHelp.text", "row.Accessible.description", "move.Accessible.description"):
+            self.assertEqual(self.qml(field), "No move or gap selected.")
+        self.assertIn("whole numbers", self.qml("pageHelp.text"))
+        self.assertTrue(self.qml("received === null"))
+
+    def test_page_hint_describes_the_entry_in_one_line(self):
+        self.open_dialog()
+        for width, height in [(320, 240), (425, 380)]:
+            self.view.resize(width, height)
+            for counts, hint in [("", "Example"), ("1", "1 system on every page."),
+                                 ("4", "4 systems on every page."), ("3, 7", "3 on page 1, then 7 each."),
+                                 ("3,7,8", "The last count repeats."), ("123456789", "Same count on every page.")]:
+                with self.subTest(width=width, counts=counts):
+                    self.qml(f'pages.text = "{counts}"')
+                    self.assertIn(hint, self.qml("pageHelp.text"))
+                    self.assertEqual(self.qml("pages.Accessible.description"), self.qml("pageHelp.text"))
+                    self.assertEqual(self.qml("pageHelp.lineCount"), 1)
+
     def test_validate_and_apply(self):
         self.open_dialog()
         self.qml('pages.text = "4,"; move.currentIndex = 2')
@@ -779,6 +809,9 @@ MuseScore {
         self.assertGreaterEqual(self.qml("copiedHeading.mapToItem(replacement, 0, 0).y"), 0)
         self.assertEqual(self.qml("copiedHeading.text"), "Current → New")
         self.assertIn("4, (incomplete) → 5", self.qml("copiedSummary.text"))
+        self.assertEqual(self.qml("removalNotice.text"),
+                         "Clears move 3 → 2.\nClears gap 11 sp, staff 3.\nTarget system 2 → 1.")
+        self.assertIn(self.qml("removalNotice.text"), self.qml("replaceButton.Accessible.description"))
         self.assertGreaterEqual(self.qml("copiedSummary.mapToItem(replacement, 0, 0).y"), 0)
         self.assertLessEqual(self.qml("removalNotice.mapToItem(replacement, 0, removalNotice.height).y"),
                              self.qml("replacement.availableHeight"))
@@ -789,6 +822,24 @@ MuseScore {
         self.assertTrue(self.qml("!replaceButton.enabled && cancelButton.activeFocus"))
         QTest.keyClick(self.view, Qt.Key_Escape)
         self.assertTrue(self.qml("!pendingSettings && gap.checked && pages.text === '4,' && received === null"))
+
+    def test_narrow_removal_details_only_repeat_usable_values(self):
+        self.open_dialog(piano=(3,))
+        self.view.resize(320, 240)
+        self.app.clipboard().setText("HarpScore layout v1\nSystems per page 5")
+        for change in ("", 'distance.text = "0"', 'distance.text = "12.3456789"', "staff.value = 3",
+                       "gap.checked = false", "row.value = 0"):
+            with self.subTest(change=change):
+                self.qml('move.currentIndex = 2; row.value = 3; gap.checked = true; staff.value = 4; '
+                         'distance.text = "9.5"; ' + change)
+                self.click_control("pasteButton")
+                self.assertTrue(self.qml("currentMove.visible && currentGap.visible && received === null"))
+                if change:
+                    self.assertIn("Clears the measure move and staff gap.", self.qml("removalNotice.text"))
+                else:
+                    self.assertIn("Clears move 3 → 4.", self.qml("removalNotice.text"))
+                    self.assertIn("Clears gap 9.5 sp, staff 4.", self.qml("removalNotice.text"))
+                self.click_control("cancelButton")
 
     def test_finishing_replacement_review_never_arms_replace_on_space(self):
         self.open_dialog()
@@ -868,6 +919,43 @@ MuseScore {
                 QTest.qWait(50)
                 self.assertTrue(self.qml("applyButton.enabled && pages.text === '4,5' && received === null"))
                 self.assertEqual(self.qml("applyButton.text"), action)
+
+    def test_count_edits_keep_fields_aligned_and_review_reveals_the_summary(self):
+        self.open_dialog()
+        self.view.resize(425, 380)
+        geometry = None
+        for key in (Qt.Key_4, Qt.Key_Comma, Qt.Key_5):
+            QTest.keyClick(self.view, key)
+            QTest.qWait(50)
+            positions = self.qml("""JSON.stringify([pages, pageHelp, row, systemHelp, move, gap, staff, distance, gapHelp]
+                .map(function (item) {
+                    var p = item.mapToItem(form, 0, 0);
+                    return [p.x, p.y, item.width, item.height];
+                }))""")
+            if geometry is None:
+                geometry = positions
+            self.assertEqual(positions, geometry)
+            self.assertTrue(self.qml("systemHelp.visible && form.contentItem.contentY === 0"))
+            if key == Qt.Key_Comma:
+                self.assertTrue(self.qml("!preview.visible && !applyButton.enabled && addingCount"))
+            else:
+                self.assertTrue(self.qml("preview.visible && form.needsReview && applyButton.enabled"))
+                self.assertTrue(self.qml("preview.y >= form.availableHeight || preview.y + intent.y <= form.availableHeight"))
+        self.click_control("applyButton")
+        self.assertTrue(self.qml("!form.needsReview && received === null"))
+        self.assertGreaterEqual(self.qml("preview.mapToItem(form, 0, 0).y"), 0)
+        self.assertLessEqual(self.qml("intent.mapToItem(form, 0, intent.height).y"), self.qml("form.availableHeight"))
+        self.assertEqual(self.qml("intent.text"), "Systems per page · 4, 5")
+
+    def test_narrow_gap_keeps_staff_number_and_full_accessible_target(self):
+        self.open_dialog(count=12)
+        self.view.resize(320, 240)
+        self.qml("gap.checked = true; row.value = 3; staff.value = 12")
+        QTest.qWait(50)
+        self.assertEqual(self.qml("gap.text"), "Gap above staff 12")
+        self.assertLessEqual(self.qml("gap.implicitWidth"), self.qml("gap.width"))
+        self.assertEqual(self.qml("gap.Accessible.name"), "System 3 · gap above staff 12 (Chromatic)")
+        self.assertIn("System 3 · at least 9 sp above staff 12 (Chromatic)", self.qml("requestSummary"))
 
     def test_correcting_count_after_resize_restores_the_visible_preview_action(self):
         self.open_dialog()
