@@ -132,6 +132,7 @@ MuseScore {
         before = self.qml("pageHelp.height")
         self.qml('pages.text = "4,"')
         self.assertTrue(self.qml("addingCount"))
+        self.assertTrue(self.qml("!pageHelp.font.bold && pageHelp.color === pageHelp.palette.windowText"))
         self.assertFalse(self.qml("applyButton.enabled"))
         self.assertEqual(self.qml("applyButton.text"), "Apply and rebuild")
         self.assertEqual(self.qml("pageHelp.height"), before)
@@ -141,7 +142,19 @@ MuseScore {
         QTest.keyClick(self.view, Qt.Key_Tab)
         self.assertTrue(self.qml("row.activeFocus"))
         self.assertFalse(self.qml("addingCount"))
+        self.assertTrue(self.qml("pageHelp.font.bold && pageHelp.color === errorInk && !applyButton.enabled"))
         self.assertIn("whole numbers", self.qml("pageHelp.text"))
+
+    def test_only_a_valid_count_prefix_gets_neutral_guidance_while_typing(self):
+        self.open_dialog()
+        for draft in ("0,", "4,,", "4,0", "4,x"):
+            with self.subTest(draft=draft):
+                self.qml(f'pages.text = "{draft}"')
+                self.assertTrue(self.qml("pages.activeFocus && !addingCount && !applyButton.enabled"))
+                self.assertTrue(self.qml("pageHelp.font.bold && pageHelp.color === errorInk"))
+        self.qml('pages.text = "4, 5,"')
+        self.assertTrue(self.qml("addingCount && !applyButton.enabled && !pageHelp.font.bold"))
+        self.assertEqual(self.qml("pageHelp.color"), self.qml("pageHelp.palette.windowText"))
 
     def test_invalid_count_does_not_promise_to_change_the_score_on_tab(self):
         self.open_dialog()
@@ -810,7 +823,7 @@ MuseScore {
         self.assertEqual(self.qml("copiedHeading.text"), "Current → New")
         self.assertIn("4, (incomplete) → 5", self.qml("copiedSummary.text"))
         self.assertEqual(self.qml("removalNotice.text"),
-                         "Clears move 3 → 2.\nClears gap 11 sp, staff 3.\nTarget system 2 → 1.")
+                         "Clears move 3 → 2.\nClears gap 11 sp, staff 3.\nResets target 2 to 1.")
         self.assertIn(self.qml("removalNotice.text"), self.qml("replaceButton.Accessible.description"))
         self.assertGreaterEqual(self.qml("copiedSummary.mapToItem(replacement, 0, 0).y"), 0)
         self.assertLessEqual(self.qml("removalNotice.mapToItem(replacement, 0, removalNotice.height).y"),

@@ -480,7 +480,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   dialog:not([data-clefs]) small { display: none; }
   .detail-tools { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding-block: .2rem; }
   .bar-marker { position: absolute; bottom: 0; border-top: 3px solid var(--accent); pointer-events: none; }
-  dialog:has(.zoom[aria-pressed="true"]) .detail-tools { padding-bottom: .65rem; }
+  dialog:has(.zoom[aria-pressed="true"]) .detail-tools {
+    padding-bottom: .65rem;
+    box-shadow: inset 0 -3px var(--line);
+  }
   .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: 0 .3rem; }
   .switch { color: var(--accent); border: 1px solid currentColor; }
   .switch:disabled { color: var(--muted); text-decoration: none; cursor: default; }
@@ -510,7 +513,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   dialog { width: min(96vw, 86rem); max-width: none; max-height: 94dvh; border: 0; padding: 0; background: white; color: var(--ink); border-radius: var(--radius); }
   /* Anchor the toolbar even when a shorter score fits without scrolling. */
   dialog[open] { display: flex; flex-direction: column; margin-block: 3dvh auto; }
-  dialog::backdrop { background: rgb(31 32 48 / 75%); }
+  dialog::backdrop { background: rgb(31 32 48 / 88%); }
   .detail-bar { display: flex; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; padding: .75rem 1rem; background: var(--paper-deep); font-size: .92rem; }
   .detail-bar strong { flex: 1 1 0; min-width: 0; line-height: 1.4; }
   .detail-bar a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }

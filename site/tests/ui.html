@@ -66,6 +66,12 @@
 
     await load(prefix + 'pieces/?notation=invalid&ensemble=invalid');
     check(!get('#piece-ensemble').value, 'invalid ensemble URL');
+    const statuses = visible('[data-piece] .review-status').map(node => node.textContent);
+    check(statuses.length === visible('[data-piece]').length && statuses.every(Boolean), 'listening status on every card');
+    check(get('[data-title][href$="/entertainer/"]').closest('[data-piece]').querySelector('.review-status')?.textContent ===
+      (prefix ? 'Sample score · No listening review on record' : '範例譜，尚無聽奏驗收紀錄'), 'sample score has no recorded listening review');
+    check(statuses.includes(prefix ? 'Listening review pending' : '尚未完成聽奏驗收') &&
+      statuses.includes(prefix ? 'Draft · Listening and rehearsal pending' : '候選版 · 待聽奏與排練'), 'distinguish pending editions from drafts');
     await doc().fonts.ready;
     const ctx = doc().createElement('canvas').getContext('2d');
     for (const width of [320, 390, 575, 576, 900, 1440]) {

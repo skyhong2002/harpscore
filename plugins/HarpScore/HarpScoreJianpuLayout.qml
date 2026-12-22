@@ -200,7 +200,7 @@ HarpScoreJianpu {
                 details.push("Clears move " + (take ? system + 1 : system) + " → " + (take ? system : system + 1) + ".");
             }
             if (gap.checked) details.push("Clears gap " + distance.text.trim() + " sp, staff " + staff.value + ".");
-            if (system !== 1) details.push("Target system " + system + " → 1.");
+            if (system !== 1) details.push("Resets target " + system + " to 1.");
             // Allow for the scrollbar even when swapping the text changes its visibility.
             if (details.every(function (line) { return noticeMetrics.advanceWidth(line) <= replacement.parent.width - 14; }))
                 return details.join("\n");
@@ -467,9 +467,9 @@ HarpScoreJianpu {
                     id: pageHelp
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    font.bold: !root.validPages
+                    font.bold: !root.validPages && !root.addingCount
                     onHeightChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
-                    color: root.validPages ? palette.windowText : root.errorInk
+                    color: font.bold ? root.errorInk : palette.windowText
                     text: {
                         if (root.addingCount) return "Add the next count, e.g. 4,5.";
                         if (!root.validPages)

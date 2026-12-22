@@ -45,7 +45,12 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
     <ul class="grid" role="list" data-pieces>
       {all.map(piece => {
         const composer = scoreCopy(piece.composer, locale);
-        const draft = piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。';
+        const status = piece.editions[0]?.status;
+        const sharedStatus = status && piece.editions.every(edition => edition.status === status);
+        const review = !sharedStatus ? t('各版本的驗收狀態見詳頁', 'See individual editions for review status')
+          : status === '編曲候選・待聽奏驗收' && piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。'
+            ? t('候選版 · 待聽奏與排練', 'Draft · Listening and rehearsal pending')
+            : scoreCopy(status, locale);
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
         const available = NOTATIONS.filter(id => piece.editions.some(e => e.notation === id));
         const named = kindsOf(piece.editions).map(id => {
@@ -69,7 +74,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
           {cover && <div class="score" data-cover><ScorePreview src={pieceFile(piece, cover.image!)} alt={alt(cover)} fallback={t('暫無預覽', 'No preview')} /></div>}
           <h2 lang={sourceLanguage(piece.title)}><a href={href} data-title>{piece.title}</a></h2>
           <p class="meta">
-            {draft && <span class="draft">{t('候選版 · 待聽奏與排練', 'Draft · Listening and rehearsal pending')}</span>}
+            <span class="review-status">{review}</span>
             <span lang={sourceLanguage(composer)}>{composer}</span>
             {named.length > 0 && <span data-ensembles>{named.map((name, i) =>
               <span class="ensemble-name">{name}{i < named.length - 1 && t('、', ', ')}</span>)}</span>}
@@ -208,7 +213,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
   .piece:has(.matches:not([hidden])) [data-ensembles] { display: none; }
   .piece .meta { display: flex; flex-wrap: wrap; align-content: start; column-gap: 1.1em; overflow: hidden; }
   .meta span { min-width: 0; }
-  .meta .draft { flex-basis: 100%; margin-bottom: .3rem; border-left: 3px solid var(--mark); padding-left: .45rem; color: var(--ink); font-weight: 600; font-size: .83rem; line-height: 1.5; }
+  .meta .review-status { flex-basis: 100%; margin-bottom: .3rem; border-left: 3px solid var(--mark); padding-left: .45rem; color: var(--ink); font-weight: 600; font-size: .83rem; line-height: 1.5; }
   /* Not positioned: that would lift the text above the link covering the card. */
   .meta > span + span::before { content: '·'; content: '·' / ''; display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: center; }
   @media (max-width: 575px) {
