@@ -54,15 +54,16 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     <div class="segmented" role="group" aria-label={t('記譜方式', 'Notation mode')}>
       {formats.map((format) => <button type="button" data-format-option={format.id} aria-pressed={format.id === 'numbered'}>{format.label}</button>)}
     </div>
-  </div>
-  <div class="legend">
-    <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
-    <label class="by-part"><input type="checkbox" checked />{t('逐聲部', 'By part')}</label>
     <div class="arrangement" role="group" aria-label={t('對照排法', 'Comparison layout')}>
+      <span>{t('對照排列', 'Layout')}</span>
       <button type="button" data-layout="parts" aria-pressed="true">{t('逐聲部', 'By part')}</button>
       <button type="button" data-layout="columns" aria-pressed="false">{t('左右並排', 'Side by side')}</button>
       <button type="button" data-layout="stack" aria-pressed="false">{t('上下排列', 'Stacked')}</button>
     </div>
+  </div>
+  <div class="legend">
+    <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
+    <label class="by-part"><input type="checkbox" checked />{t('逐聲部', 'By part')}</label>
     <span class="zoom-hint">{t('點選小節放大', 'Select a bar to zoom')}</span>
   </div>
   <div class="comparison-paper">
@@ -151,7 +152,14 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           };
           return <div class={full ? 'duo-source' : 'duo'} data-half={half}>
             {full && ruler('numbered')}
-            {!full && <strong>{title} · {t('簡譜與五線譜', 'Jianpu & staff')}</strong>}
+            {!full && <strong>{title} · {t('簡譜與五線譜', 'Jianpu & staff')}
+              <button type="button" class="zoom-action" aria-label={t(`放大${title}`, `Zoom ${title}`)}>
+                <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <circle cx="8" cy="8" r="6" /><path d="m12.5 12.5 5 5M5 8h6M8 5v6" />
+                </svg>
+                {t('放大', 'Zoom')}
+              </button>
+            </strong>}
             {parts.map((name, i) => (
               <Row class="voice" data-voice={i} type={full ? undefined : 'button'}>
                 <span class="part-name">{name}<span>{clefs[i]}</span></span>
@@ -164,12 +172,21 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
                     const [a,b] = edges[i], [c,d] = edges[i+1];
                     const h = d - a;
                     const y = (n: number) => 100 * n / height + '%';
-                    return <span class="strip" data-source={id} style={`aspect-ratio: ${span}/${h}`}>
+                    const [one, two, three] = barlines[passage][id].map(x => 100 * x / width);
+                    return <span class="lane" data-name={name} data-clef={clefs[i]}><span class="strip" data-source={id}
+                      style={`aspect-ratio: ${span}/${h}; --one: ${one}%; --two: ${two}%; --three: ${three}%`}>
                       <span style={`width: ${100 * width / span}%; aspect-ratio: ${width}/${height};
                         ${half === 1 ? 'right' : 'left'}: 0; top: ${-100 * a / h}%;
                         clip-path: polygon(0 ${y(a)},80% ${y(a)},80% ${y(b)},100% ${y(b)},100% ${y(d)},80% ${y(d)},80% ${y(c)},0 ${y(c)})`} />
-                    </span>;
+                    </span></span>;
                   })}
+                  {full && <span class="bridge" aria-hidden="true">
+                    {[1, 3].map(bar => {
+                      const x = (id: 'staff' | 'numbered', boundary: number) =>
+                        boundary === 4 ? '100%' : 100 * barlines[passage][id][boundary - 1] / viewport(`entertainer-${id}-${passage}.webp`).width + '%';
+                      return <span style={`clip-path: polygon(${x('numbered',bar)} 0, ${x('numbered',bar+1)} 0, ${x('staff',bar+1)} 100%, ${x('staff',bar)} 100%)`} />;
+                    })}
+                  </span>}
                 </span>
                 {!full && <span class="sr-only">{title} · {t('放大對照', 'Zoom comparison')}</span>}
               </Row>
@@ -187,7 +204,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         <button class="zoom" type="button" aria-pressed="true">{t('放大', 'Zoom')}</button>
         <button class="fit" type="button" aria-pressed="false">{t('全段', 'Fit width')}</button>
       </div>
-      <a class="original">{t('開啟原圖', 'Open image')}</a>
+      <span class="phone-piece"><b>{piece}</b>{t('拍號 2/2', 'Meter 2/2')}</span>
+      <a class="original" aria-label={t('開啟原圖', 'Open image')}><span>{t('開啟原圖', 'Open image')}</span><span>{t('原圖', 'Image')}</span></a>
       <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
     <div class="detail-tools">
@@ -203,15 +221,27 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         <span><span class="swipe">{t('滑動或選小節', 'Swipe or pick a bar')}</span><span class="bar-name">{t('小節', 'Bar')}</span></span>
         {[0, 1, 2, 3].map(() => <button type="button"></button>)}
       </div>
+      <label class="compact-reader">
+        <input type="checkbox" />
+        {t('顯示定位圖', 'Show map')}
+      </label>
+      <label class="larger-reader" title={t('加大譜面', 'Larger score')}>
+        <input type="checkbox" />
+        <span>{t('加大譜面', 'Larger')}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="8" cy="8" r="6" /><path d="m12.5 12.5 5 5M5 8h6" /><path class="plus" d="M8 5v6" />
+        </svg>
+      </label>
       <p class="pan">{t('捲動譜面或選擇小節', 'Scroll the score or select a bar')}</p>
-      <span class="bar-marker" aria-hidden="true"></span>
+      <span class="bar-marker" aria-hidden="true" data-label={t('簡譜', 'Jianpu')}></span>
+      <span class="staff-marker" aria-hidden="true" data-label={t('五線譜', 'Staff')}></span>
     </div>
     <div id="fit-hint" class="fit-hint">{t('點選譜面放大', 'Select the score to zoom')}</div>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
       <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
       <img alt="" />
       <span class="highlight" aria-hidden="true"></span>
-      <div class="duo-reader" role="img" aria-label={t('同聲部簡譜與五線譜對照', 'Jianpu and staff notation paired by part')}></div>
+      <div class="duo-reader" role="img" aria-label={t('同聲部簡譜與五線譜對照', 'Jianpu and staff notation paired by part')}><div class="spread"></div></div>
     </div>
     <div class="navigator">
       <p>{t('全段 · 點選小節與聲部定位', 'Full passage · Select a bar and part to navigate')}</p>
@@ -287,9 +317,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const paper = dialog.querySelector<HTMLElement>('.detail-paper')!;
     const duet = dialog.querySelector<HTMLButtonElement>('.duet')!;
     const reader = dialog.querySelector<HTMLElement>('.duo-reader')!;
+    const spread = reader.querySelector<HTMLElement>('.spread')!;
+    const staffMarker = dialog.querySelector<HTMLElement>('.staff-marker')!;
     const passageMap = dialog.querySelector<HTMLElement>('.navigator .duo-reader')!;
     const isDuet = () => duet.getAttribute('aria-pressed') === 'true';
-    const ruler = () => isDuet() ? reader.querySelector<HTMLElement>('.music')! : detail;
+    const ruler = () => isDuet() ? reader.querySelector<HTMLElement>('.strip')! : detail;
     const anchors = () => isDuet() ? reader.querySelectorAll<HTMLElement>('.part-name') : labels;
     const marker = dialog.querySelector<HTMLElement>('.bar-marker')!;
     const heading = dialog.querySelector('strong')!;
@@ -321,8 +353,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       alternate = passage.querySelector<HTMLImageElement>(`[data-notation="${other}"] img`)!;
       dialog.toggleAttribute('data-clefs', panel.dataset.notation === 'staff');
       allowComparison(!!alternate.naturalWidth);
-      reader.replaceChildren(...Array.from(passage.querySelectorAll('.duo-source > *'), row => row.cloneNode(true)));
-      passageMap.replaceChildren(...Array.from(reader.children, row => row.cloneNode(true)));
+      spread.replaceChildren(...Array.from(passage.querySelectorAll('.duo-source > *'), row => row.cloneNode(true)));
+      passageMap.replaceChildren(...Array.from(spread.children, row => row.cloneNode(true)));
       for (const row of passageMap.querySelectorAll<HTMLElement>('.voice')) {
         row.tabIndex = 0;
         row.setAttribute('role', 'button');
@@ -418,6 +450,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     function readingInset(track: HTMLElement) {
       return isDuet() ? track.offsetLeft : labels[0].parentElement!.offsetWidth + parseFloat(getComputedStyle(paper).paddingLeft);
     }
+    function readingWidth() {
+      // Use the measured column boundary, including fractional CSS pixels.
+      return spread.getBoundingClientRect().width / 2 || paper.clientWidth;
+    }
     function position() {
       if (!paper.clientWidth) {
         locate();
@@ -428,7 +464,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const track = ruler();
       const lines = trackLines();
       const inset = readingInset(track);
-      const center = (paper.scrollLeft + (paper.clientWidth + inset) / 2 - track.offsetLeft) / track.clientWidth;
+      const width = readingWidth();
+      if (isDuet()) {
+        // One native scrollbar pans all four parts across the fixed seam.
+        reader.style.setProperty('--pan-x', -paper.scrollLeft + 'px');
+      }
+      const rect = track.getBoundingClientRect();
+      const center = (paper.getBoundingClientRect().left + (width + inset) / 2 - rect.left) / rect.width;
       if (paper.scrollWidth > paper.clientWidth) {
         current = paper.scrollLeft <= 1 ? 0
           : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
@@ -445,7 +487,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         // Space on both sides of the strips accommodates the full offset
         // even at a scroll limit. Clamping it to the remaining scroll range
         // could put the staff a measure ahead of the numbered score.
-        const shift = panning ? offset * track.clientWidth : 0;
+        const shift = panning ? offset * rect.width : 0;
         reader.style.setProperty('--shift', shift + 'px');
       }
       paper.style.setProperty('--start', lines[current] * 100 + '%');
@@ -456,9 +498,20 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       // Keep the marker outside the music and clear of the sticky part labels.
       const edge = (index: number) => track.offsetLeft + lines[index] * track.clientWidth - paper.scrollLeft;
       const left = Math.max(inset, edge(current));
-      const right = Math.min(paper.clientWidth, edge(current + 1));
+      const right = Math.min(width, edge(current + 1));
       marker.style.left = left + 'px';
       marker.style.width = Math.max(0, right - left) + 'px';
+      if (spread.clientWidth) {
+        const gutter = spread.querySelector<HTMLElement>('.part-name')!.getBoundingClientRect().width;
+        spread.style.setProperty('--active-left', left - gutter + 'px');
+        spread.style.setProperty('--active-right', right - gutter + 'px');
+        const rightTrack = spread.querySelector<HTMLElement>('[data-source="staff"]')!.getBoundingClientRect();
+        const start = rightTrack.left - paper.getBoundingClientRect().left;
+        const staffLeft = Math.max(width + inset, start + staff[current] * rightTrack.width);
+        const staffRight = Math.min(width * 2, start + staff[current + 1] * rightTrack.width);
+        staffMarker.style.left = staffLeft + 'px';
+        staffMarker.style.width = Math.max(0, staffRight - staffLeft) + 'px';
+      }
       locate();
     }
     function locate() {
@@ -469,7 +522,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           dialog.style.setProperty('--' + name + '-end', grid[current + 1] * 100 + '%');
         }
       }
-      marker.textContent = jumps[current].textContent;
+      marker.textContent = staffMarker.textContent = jumps[current].textContent;
       for (const [i, pair] of pairs.entries()) {
         const start = boundaries[i * 2];
         const span = boundaries[i * 2 + 2] - start;
@@ -488,14 +541,21 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const track = ruler();
       const lines = trackLines();
       const center = (lines[index] + lines[index + 1]) / 2;
+      const width = readingWidth();
       paper.scrollLeft = index === 0 ? 0 : index === 3 ? paper.scrollWidth
-        : track.clientWidth * center + track.offsetLeft - (paper.clientWidth + readingInset(track)) / 2;
+        : track.clientWidth * center + track.offsetLeft - (width + readingInset(track)) / 2;
       position();
     }
     jumps.forEach((button, i) => button.addEventListener('click', () => {
       jump(i);
       if (isFit()) centerPart();
     }));
+    for (const option of dialog.querySelectorAll('.compact-reader input, .larger-reader input')) {
+      option.addEventListener('change', () => {
+        centerPart();
+        jump(current);
+      });
+    }
     window.addEventListener('resize', () => {
       if (!dialog.open) return;
       centerPart();
@@ -592,10 +652,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       magnify(current);
     });
     for (const score of [reader, passageMap]) score.addEventListener('click', event => {
-      if (score === reader && (!isFit() || paper.scrollWidth > paper.clientWidth)) return;
       const row = (event.target as HTMLElement).closest<HTMLElement>('.voice');
       if (!row) return;
       voice = Number(row.dataset.voice);
+      if (score === reader && (!isFit() || paper.scrollWidth > paper.clientWidth)) return;
       const target = (event.target as HTMLElement).closest<HTMLElement>('.strip');
       if (!target) {
         magnify(current);
@@ -613,6 +673,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       if (fit.getAttribute('aria-pressed') !== 'true' || !['Enter', ' '].includes(event.key)) return;
       event.preventDefault();
       magnify(current);
+    });
+    // Heading shortcuts use the same selection as the first part of the pair.
+    preview.addEventListener('click', event => {
+      const title = (event.target as Element).closest('.duo .zoom-action');
+      title?.closest('.duo')?.querySelector<HTMLButtonElement>('.voice')?.click();
     });
     pairedOverview.addEventListener('click', event => {
       const row = (event.target as HTMLElement).closest<HTMLElement>('.voice');
@@ -738,7 +803,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     [data-interactive][data-format="both"] .arrangement {
       display: flex; gap: .2rem; background: var(--paper-deep); border: 1px solid var(--line); border-radius: 6px;
     }
-    .arrangement button[aria-pressed="true"] { background: white; box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-ink); }
+    .arrangement span { display: flex; align-items: center; padding-inline: .5rem; margin: -1px 0 -1px -1px;
+      background: var(--paper); border-right: 1px solid var(--line); color: var(--muted); }
     [data-format="both"][data-arrangement="columns"] {
       --half: inline;
       --all: none;
@@ -749,7 +815,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     [data-format="both"][data-arrangement="columns"] [data-notation="numbered"] :is(.first, .second) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
     [data-format="both"][data-arrangement="columns"] .versions .part-labels span { top: var(--paired) !important; }
     [data-format="both"][data-arrangement="columns"] .first img { width: var(--first); }
-    .comparison-tools .segmented { margin-left: auto; }
+    .comparison-tools { justify-content: start; }
+    .comparison-tools .arrangement { margin-left: auto; }
   }
   button { min-height: 44px; font: 650 .88rem/1.4 var(--sans); white-space: nowrap; color: var(--muted); border: 0; padding: .45rem .6rem; cursor: pointer; border-radius: 5px; background: transparent; }
   .segmented, .passages { padding: .22rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-deep); }
@@ -772,7 +839,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .part-labels small { display: block; font-weight: 400; font-size: .74rem; }
   dialog:not([data-clefs]) small { display: none; }
   .detail-tools { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding-block: .2rem; }
-  .bar-marker { position: absolute; bottom: 0; background: var(--accent-soft); color: var(--accent-ink); border-bottom: 2px solid var(--accent); font: 650 .75rem/1.25 var(--sans); text-align: center; pointer-events: none; }
+  :is(.bar-marker, .staff-marker) { position: absolute; bottom: 0; background: var(--accent-soft); color: var(--accent-ink); border-bottom: 2px solid var(--accent); font: 650 .75rem/1.25 var(--sans); text-align: center; pointer-events: none; }
   dialog:has(.fit[aria-pressed="false"]) .detail-tools {
     padding-bottom: 1.2rem;
     box-shadow: inset 0 -3px var(--line);
@@ -812,6 +879,30 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .detail-paper .part-labels { position: sticky; left: 0; background: white; z-index: 1; }
   .detail-paper { display: grid; grid-template-columns: 3rem minmax(0, 1fr); position: relative; overflow: auto; padding: 1rem; overscroll-behavior: contain; }
   @media (max-height: 550px) { .detail-legend > span, p.pan { display: none; } }
+  .spread { display: contents; }
+  .compact-reader, .larger-reader, .staff-marker { display: none; }
+  dialog[data-duet]:has(.zoom[aria-pressed="true"]) .larger-reader {
+    display: inline-flex; min-height: 44px; gap: .35rem; align-items: center; color: var(--accent-ink);
+    cursor: pointer; margin-inline: .5rem; font-size: .84rem;
+  }
+  :is(.compact-reader, .larger-reader) input { margin: 0; width: 1.05rem; height: 1.05rem; }
+  .lane { display: contents; }
+  .bridge { display: none; }
+  /* Follow each engraving’s original bar spacing, with a continuous tint for the selected bar. */
+  .navigator .music, dialog:has(.fit[aria-pressed="true"]) .spread .music {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    & .bridge { display: block; grid-row: 2; height: .5rem; position: relative; }
+    & .strip::before {
+      content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(to right, transparent var(--one), rgb(67 66 141 / 6%) var(--one) var(--two),
+        transparent var(--two) var(--three), rgb(67 66 141 / 6%) var(--three));
+    }
+    & .bridge > span { position: absolute; inset: 0; background: rgb(67 66 141 / 6%); }
+    & .bridge::before {
+      content: ''; position: absolute; inset: 0; background: rgb(239 186 60 / 13%);
+      clip-path: polygon(var(--numbered-start) 0, var(--numbered-end) 0, var(--staff-end) 100%, var(--staff-start) 100%);
+    }
+  }
   .detail-paper:focus-visible { outline-offset: -3px; }
   .detail-paper img { width: 100%; min-width: 0; max-width: none; }
   .scale { display: flex; border-radius: 6px; background: white; box-shadow: 0 0 0 1px var(--line); }
@@ -829,8 +920,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   dialog:has(.fit[aria-pressed="true"]) .fit-hint { display: block; text-align: center; color: var(--muted); font: 500 .85rem/1.5 var(--sans); }
   dialog:has(.fit[aria-pressed="true"]) .swipe { display: none; }
   dialog:has(.fit[aria-pressed="true"]) .bar-name { display: inline; }
-  dialog:has(.zoom[aria-pressed="true"]) .detail-paper .strip span {
-    mask-image: linear-gradient(to right, #0005 var(--start), black var(--start) var(--end), #0005 var(--end));
+  dialog:has(.zoom[aria-pressed="true"]) .detail-paper .strip {
+    mask-image: linear-gradient(to right, #0008 var(--start), black var(--start) var(--end), #0008 var(--end));
   }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
@@ -860,6 +951,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
     }
     .detail-bar { padding-block: .15rem; }
+    dialog[data-duet] .detail-bar { padding-block: .35rem; }
     .detail-tools { row-gap: .1rem; padding-top: .1rem; }
     .detail-tools p.pan { display: none; }
     .detail-tools .reading { display: inline; line-height: 1.4; }
@@ -867,6 +959,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .detail-legend { flex: 1 1 100%; max-width: 22rem; justify-content: space-between; margin-inline: .75rem; }
 
     .detail-tools .pan { margin-block: 0; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .larger-reader { order: 1; margin-inline: 0 .5rem; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) div.pan { margin-inline: .5rem; flex: 1 1 0; }
+    dialog[data-duet] div.pan > span { display: none; }
+    dialog[data-duet] div.pan button { min-width: 44px; }
+    dialog[data-duet] div.pan { gap: .15rem; }
     @media (min-width: 360px) {
       .swipe { display: inline; }
       .bar-name { display: none; }
@@ -902,9 +999,25 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   }
   [data-interactive][data-format="both"][data-arrangement="parts"] [data-ready] > :is(.version-panel, .continuation) { display: none; }
   [data-interactive][data-format="both"][data-arrangement="parts"] [data-ready] > .duo { display: block; }
+  .duo strong .zoom-action { margin-left: .35rem; min-height: 40px; padding: .2rem; color: var(--accent); }
+  .duo strong .zoom-action:hover { text-decoration: underline; }
+  .paired-overview .zoom-action { display: none; }
+  @media (max-width: 359px) { .duo strong .zoom-action { font-size: 0; gap: 0; } }
+  @media (min-width: 1100px) {
+    [data-interactive].comparison {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      & .comparison-tools, & .comparison-paper { grid-column: 1 / -1; }
+      & .comparison-tools { padding-bottom: .65rem; }
+      & .legend { grid-row: 1; grid-column: 2; padding-block: .9rem .25rem; }
+      & .comparison-bar { gap: 1.5rem; justify-content: start; }
+      & .comparison-paper { padding-block: .68rem; }
+      & .duo { max-width: clamp(22rem, 44dvh + 2rem, 34rem); }
+      &[data-arrangement="parts"] [data-ready] { max-width: clamp(45rem, 88dvh + 5rem, 69rem); }
+    }
+  }
   .duo strong { display: block; color: var(--accent); font: 650 .87rem/1.6 var(--sans); text-align: center; }
   @media (min-width: 561px) {
-    .duo { width: 100%; max-width: clamp(22rem, 39dvh + 2rem, 34rem); margin: auto; }
+    .duo { width: 100%; max-width: clamp(22rem, 40dvh + 2rem, 34rem); margin: auto; }
     .duo .voice { scroll-margin-block: 10rem 2rem; }
     .duo .voice:focus-visible { outline-offset: -2px; }
     [data-format="both"][data-arrangement="parts"] [data-ready] { justify-content: center; }
@@ -913,7 +1026,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (min-width: 900px) {
     [data-format="both"][data-arrangement="parts"] [data-ready] {
       grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; row-gap: 0;
-      max-width: clamp(45rem, 78dvh + 5rem, 69rem); margin-inline: auto; width: 100%;
+      max-width: clamp(45rem, 80dvh + 5rem, 69rem); margin-inline: auto; width: 100%;
     }
     .duo + .duo { border-top: 0; padding-top: 0; }
     .duo { align-self: start; margin-block: 0; }
@@ -939,9 +1052,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .notation button:disabled { color: var(--muted); opacity: .65; cursor: default; }
   dialog[data-duet] .detail-paper > :is(img, .part-labels) { display: none; }
   dialog[data-duet] .duo-reader { grid-column: 1 / -1; display: block; }
-  :is(.duo-reader, .paired-overview) .strip span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent var(--start), rgb(239 186 60 / 13%) var(--start) var(--end), transparent var(--end)); }
-  :is(.duo-reader, .paired-overview) [data-source="numbered"] span { --start: var(--numbered-start); --end: var(--numbered-end); }
-  :is(.duo-reader, .paired-overview) [data-source="staff"] span { --start: var(--staff-start); --end: var(--staff-end); }
+  /* Cover the full lane, including the stepped gap between voice crops. */
+  .duo-reader .strip::after, .paired-overview .strip span::after { pointer-events: none; content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent var(--start), rgb(239 186 60 / 13%) var(--start) var(--end), transparent var(--end)); }
+  :is(.duo-reader, .paired-overview) [data-source="numbered"] { --start: var(--numbered-start); --end: var(--numbered-end); }
+  :is(.duo-reader, .paired-overview) [data-source="staff"] { --start: var(--staff-start); --end: var(--staff-end); }
   dialog:has(.zoom[aria-pressed="true"]) .detail-paper .duo-reader [data-source="staff"] { transform: translateX(var(--shift)); }
   /* All verified barline offsets are between -0.50% and +3.02%.
      Move the entire clipped strip in these margins, preserving its edges. */
@@ -950,7 +1064,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     min-width: max(calc(220% - 3.6rem), min(248vw, (100dvh - 12rem) / .82 + 5rem));
   }
   @media (min-width: 871px) {
-    dialog[data-duet]:has(.fit[aria-pressed="true"]) { width: min(96vw, clamp(43rem, (94dvh - 12.75rem) / .82 + 5rem, 86rem)); }
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) { width: min(96vw, clamp(43rem, (94dvh - 14.75rem) / .82 + 5rem, 86rem)); }
     dialog[data-duet]:has(.zoom[aria-pressed="true"]) { width: min(96vw, clamp(36rem, 68dvh, 52rem)); }
     dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-legend { margin: 0; gap: .4rem; }
     dialog[data-duet]:has(.zoom[aria-pressed="true"]) div.pan { margin-inline: .5rem; flex-basis: 14rem; }
@@ -1008,7 +1122,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
 
   .highlight { display: none; }
   dialog:not([data-duet]):has(.zoom[aria-pressed="true"]) .detail-paper img {
-    mask-image: linear-gradient(to right, #0005 var(--start), black var(--start) var(--end), #0005 var(--end));
+    mask-image: linear-gradient(to right, #0008 var(--start), black var(--start) var(--end), #0008 var(--end));
   }
   dialog:not([data-duet]) .highlight {
     display: block; position: absolute; top: 0; bottom: 0; left: var(--bar-start); width: var(--bar-width); height: var(--bar-height);
@@ -1068,17 +1182,104 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       width: min(96vw, 86rem); height: 94dvh; display: grid;
       grid-template: auto auto minmax(0, 1fr) / minmax(0, min(45%, (94dvh - 10rem) / 1.76 + 5rem)) minmax(0, 1fr);
     }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .larger-reader { display: none; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .compact-reader {
+      display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; margin-inline: .5rem;
+      color: var(--accent-ink); font-size: .84rem; cursor: pointer;
+    }
     dialog[data-duet] :is(.detail-bar, .detail-tools) { grid-column: 1 / -1; }
-    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .navigator {
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]):has(.compact-reader input:checked) .navigator {
       display: block; padding: .75rem; border-left: 1px solid var(--line); background: var(--paper); overflow: auto;
     }
     .navigator p { margin: 0 0 .5rem; color: var(--muted); text-align: center; font-size: .85rem; }
-    .navigator .duo-reader { padding: .5rem; margin: auto; background: white; border: 1px solid var(--line); max-width: calc((94dvh - 15rem) / .82 + 3rem); }
+    .navigator .duo-reader { padding: .5rem; margin: auto; background: white; border: 1px solid var(--line); max-width: calc((94dvh - 17rem) / .82 + 3rem); }
     .navigator .voice { cursor: pointer; }
     .navigator .voice:focus-visible { outline-offset: -2px; }
     .navigator .strip:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
-    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .bar-marker { display: none; }
-    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-tools { padding-bottom: .35rem; }
+
     dialog[data-duet]:has(.zoom[aria-pressed="true"]) .pan button { min-width: 44px; }
+  }
+  @media (max-width: 1099px), (max-height: 699px) {
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]):has(.larger-reader input:checked) .detail-paper {
+      container-type: inline-size;
+    }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]):has(.larger-reader input:checked) .detail-paper .duo-reader {
+      /* Size from the scrollport, including the two half-rem pads but
+         excluding a reserved scrollbar. Leave room for the final staff shift. */
+      padding-right: 1rem;
+      min-width: max(220%, min(299cqw + 2.99rem, 360cqw - 10.4rem, 100rem));
+    }
+  }
+  @media (min-width: 1100px) and (min-height: 700px) {
+    dialog[open][data-duet]:has(.zoom[aria-pressed="true"]):not(:has(.compact-reader input:checked)) {
+      width: min(96vw, 86rem, (94dvh - 10rem) / .58);
+    }
+    /* The track includes the margin for moving the intact staff crop.
+       Total scroll width = one fixed half plus one full-length track. */
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]):not(:has(.compact-reader input:checked)) .detail-paper {
+      grid-column: 1 / -1; container-type: inline-size; padding-inline: 0;
+      --track: 112cqw;
+    }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]):not(:has(.compact-reader input:checked)) .detail-paper .duo-reader {
+      width: calc(50cqw + var(--track) + 3.5rem); min-width: 0;
+    }
+    /* Give each notation its own reading column. A row always represents
+       one part, so the same beat can be read vertically in either column. */
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]):not(:has(.compact-reader input:checked)) {
+      & .staff-marker { display: block; }
+      & :is(.bar-marker, .staff-marker)::before { content: attr(data-label); margin-right: .4rem; }
+      & .spread { position: sticky; left: 0; display: grid; width: 100cqw; }
+      & .spread .music { display: contents; }
+      & .spread .voice {
+        position: relative; grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem minmax(0, 1fr);
+      }
+      & .spread .part-name { padding-inline-start: .5rem; }
+      & .spread .part-name span { display: none; }
+      & .spread .lane {
+        display: grid; overflow: clip; align-self: stretch; align-items: center;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      & .spread .lane + .lane { grid-column: 4; }
+      & .spread .lane:first-child .strip { grid-area: 1 / 1; }
+      & .spread .lane:first-child::after {
+        content: ''; grid-area: 1 / 1; align-self: stretch; pointer-events: none; z-index: 1;
+        background: linear-gradient(to right, transparent var(--active-left), rgb(239 186 60 / 13%) var(--active-left) var(--active-right), transparent var(--active-right));
+      }
+      & .spread [data-source="numbered"]::after { display: none; }
+      & .spread .lane + .lane::before {
+        content: attr(data-name) "\A" attr(data-clef); white-space: pre; position: absolute; left: 50%; inset-block: 0;
+        display: flex; align-items: center; padding-left: .5rem;
+        font: 650 .75rem/1.45 var(--sans); color: var(--accent-ink); border-left: 2px solid var(--control);
+      }
+      & .spread .strip {
+        width: calc(var(--track) * .96); margin-left: calc(var(--track) * .0075);
+        translate: var(--pan-x, 0px);
+      }
+    }
+  }
+  .phone-piece, .original span:last-child, .larger-reader svg { display: none; }
+  @media (min-width: 390px) and (max-width: 560px) {
+    .detail-bar, dialog[data-duet] .detail-bar { padding-block: .25rem; justify-content: space-between; }
+    .detail-bar .original { margin: 0; }
+    .original span:first-child, .detail-tools .detail-legend .reading { display: none; }
+    .original span:last-child, .phone-piece, .phone-piece b { display: block; }
+    .phone-piece { font-size: .78rem; line-height: 1.35; }
+    .detail-tools .detail-legend { flex: 0 0 auto; margin-inline: .18rem; }
+    .detail-tools .notation button { padding-inline: .22rem; }
+    dialog .detail-tools div.pan,
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-tools div.pan {
+      flex: 1 1 0; margin-inline: .15rem; gap: .15rem;
+    }
+    dialog .detail-tools div.pan > span { display: none; }
+    .detail-tools div.pan button { min-width: 44px; padding-inline: .25rem; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .larger-reader {
+      position: relative; margin: 0 .25rem 0 0; width: 44px; justify-content: center;
+      border: 1px solid var(--line); border-radius: 6px;
+    }
+    .larger-reader input, .larger-reader span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .larger-reader:focus-within { outline: 2px solid var(--accent); }
+    .larger-reader svg { display: block; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .larger-reader:has(:checked) { color: white; background: var(--accent); }
+    .larger-reader:has(:checked) .plus { display: none; }
   }
 </style>

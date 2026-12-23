@@ -32,6 +32,12 @@
     await load(prefix);
     check(get('#templates .plugin-download + p + .template-list') && get('#templates .plugin-download + p').textContent.includes('.mscz'),
       'template instructions follow the plugin ZIP and introduce the score files');
+    if (!prefix) {
+      await load('download/');
+      get('.commands summary').click();
+      check(visible('.commands dd').length === 9 && visible('.commands dd').every(command =>
+        command.lang === 'en' && command.textContent.startsWith('HarpScore ')), 'nine Chinese command descriptions with English menu names');
+    }
     await load(prefix + 'docs/rules/jianpu/#J08a');
     check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');
     check(visible('#J08a strong').length === 3 && get('#J08a code')?.textContent === '0.3', 'rule sections and exact clearance');
@@ -77,8 +83,10 @@
     check(doc().elementFromPoint(box.left + 16, box.top + 16)?.closest('summary') === summary, 'title link does not cover edition summary');
     summary.click();
     check(folds[0].open && folds[0].querySelectorAll('[data-edition]').length === 6, 'all six edition links in first disclosure');
-    check(folds[0].querySelector('.matches').clientWidth >= folds[0].closest('[data-piece]').clientWidth - 1,
-      'expanded groups use the full width of the mobile list');
+    const expanded = folds[0].querySelector('.matches').getBoundingClientRect();
+    const title = folds[0].closest('[data-piece]').querySelector('h2').getBoundingClientRect();
+    check(Math.abs(expanded.left - title.left) < 1 && expanded.right <= frame.clientWidth,
+      'expanded editions align with the title on mobile');
     const statuses = visible('[data-piece] .review-status').map(node => node.textContent);
     check(statuses.length === visible('[data-piece]').length && statuses.every(Boolean), 'listening status on every card');
     check(get('[data-title][href$="/entertainer/"]').closest('[data-piece]').querySelector('.review-status')?.textContent ===
@@ -199,14 +207,36 @@
       const rows = visible('.duo .voice');
       check(rows.length === 8 && rows.every(row => row.querySelectorAll('.strip').length === 2),
         'two matching renders beside each of four voices in each pair');
+      const openPair = visible('.versions .duo .zoom-action');
+      openPair[1].click();
+      check(get('dialog').open && get('.duet').getAttribute('aria-pressed') === 'true' &&
+        get('.pan button[aria-current="true"]').textContent === String(parseInt(passage) + 2),
+        'pair heading opens the correct two-bar group');
+      get('dialog form button').click();
       for (const [i, row] of rows.entries()) {
         const strip = row.querySelectorAll('.strip')[i % 2];
         const rect = strip.getBoundingClientRect();
         strip.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: Math.floor(rect.right - 12) }));
         const area = get('.detail-paper');
         const voices = visible('.duo-reader .voice');
-        check(voices.length === 4 && area.scrollWidth > area.clientWidth * 1.8 && area.scrollHeight === area.clientHeight,
-          'all voices in the synchronized reader at 390 by 844');
+        const larger = get('.larger-reader input');
+        check(area.getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 125 &&
+          get('.larger-reader').clientWidth >= 42, 'two mobile rows leave space for the score and zoom toggle');
+        const normal = get('.spread .strip').clientWidth;
+        check(!larger.checked && area.scrollHeight === area.clientHeight && area.scrollWidth > area.clientWidth * 1.8,
+          'all four parts fit in the default mobile comparison');
+        larger.click();
+        const large = get('.spread .strip').clientWidth;
+        check(voices.length === 4 && area.scrollHeight > area.clientHeight &&
+          voices[i % 4].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          'magnified comparison brings the chosen part into view at 390 by 844');
+        area.scrollTop = area.scrollHeight;
+        area.dispatchEvent(new Event('scroll'));
+        check(voices[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          'last part reachable in magnified comparison');
+        larger.click();
+        check(large > normal * 1.3 && area.scrollWidth > area.clientWidth * 1.8 &&
+          area.scrollHeight === area.clientHeight, 'compact comparison fits four parts at 390 by 844');
         check(get('.pan button[aria-current="true"]').textContent === String(parseInt(passage) + (i < 4 ? 1 : 3)) &&
           visible('.duo-reader .strip span').every(strip => frame.contentWindow.getComputedStyle(strip).backgroundImage.includes(passage)),
           'selected measure and matching images in reader');
@@ -221,33 +251,93 @@
           'reopen comparison at same bar');
         get('dialog form button').click();
       }
+      // Reserve scrollbar space even on hosts with overlay scrollbars.
+      frame.width = 360;
+      frame.height = 568;
+      const gutterStyle = doc().createElement('style');
+      gutterStyle.textContent = '.detail-paper::-webkit-scrollbar {width:17px;height:12px} .detail-paper {scrollbar-gutter:stable}';
+      doc().head.append(gutterStyle);
+      rows[0].click();
+      get('.larger-reader input').click();
+      const paperWithGutter = get('.detail-paper');
+      if (paperWithGutter.clientWidth === paperWithGutter.offsetWidth) paperWithGutter.style.borderRight = '17px solid transparent';
+      check(paperWithGutter.clientWidth <= 343, 'non-overlay scrollbar space reserved');
+      for (const [index, button] of visible('.pan button').entries()) {
+        button.click();
+        for (const id of ['numbered', 'staff']) {
+          const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
+          const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+          const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
+          check(box.left + box.width * edges[index] >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
+            box.left + box.width * edges[index + 1] <= paperWithGutter.getBoundingClientRect().left + paperWithGutter.clientWidth + 1,
+            id + ' whole enlarged bar ' + button.textContent + ' with scrollbar');
+        }
+      }
+      get('.larger-reader input').click();
+      get('dialog form button').click();
+      gutterStyle.remove();
+      paperWithGutter.style.borderRight = '';
+      frame.width = 390;
+      frame.height = 844;
+      if (passage === '9-12') {
+        const position = () => ['.comparison-bar a', '.segmented', '.passages'].map(selector => get(selector).getBoundingClientRect().left);
+        for (const width of [900, 950, 1024, 1100, 1440]) {
+          frame.width = width;
+          get('[data-format-option="numbered"]').click();
+          const initial = position();
+          get('[data-format-option="both"]').click();
+          check(position().every((x, i) => Math.abs(x - initial[i]) < 1), 'stable notation controls at ' + width);
+        }
+        frame.width = 390;
+      }
       // A shared raw scroll percentage would put 51.5% in two different bars.
       // Check both entry points, including the staff as the source of the click.
       for (const strip of visible('.duo .voice')[0].querySelectorAll('.strip')) {
         strip.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
         const area = get('.detail-paper');
-        for (const [width, height] of [[390,844], [500,900], [844,390], [1440,900]]) {
+        for (const [width, height] of [[320,568], [390,844], [500,900], [844,390], [1440,700], [1440,900]]) {
           frame.width = width;
           frame.height = height;
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           check(get('.zoom').getAttribute('aria-pressed') === 'true', 'comparison preserves zoom after resizing');
           for (const mode of ['numbered', 'staff', 'both']) {
             get(mode === 'both' ? '.duet' : '[data-solo="' + mode + '"]').click();
-            const ruler = get(mode === 'both' ? '.duo-reader .music' : 'dialog img');
+            const ruler = get(mode === 'both' ? '.spread .strip' : 'dialog img');
             const inset = mode === 'both' ? ruler.offsetLeft : get('dialog .part-labels').offsetWidth
               + parseFloat(frame.contentWindow.getComputedStyle(area).paddingLeft);
-            const middle = (area.clientWidth + inset) / 2;
+            const column = get('.spread').getBoundingClientRect().width / 2;
+            const middle = ((column || area.clientWidth) + inset) / 2;
+            if (mode === 'both') {
+              for (const [index, button] of visible('.pan button').entries()) {
+                button.click();
+                for (const id of ['numbered', 'staff']) {
+                  const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
+                  const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+                  const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
+                  const shift = id === 'staff' ? column : 0;
+                  const start = box.left - shift + box.width * edges[index];
+                  const end = box.left - shift + box.width * edges[index + 1];
+                  check(start >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
+                    end <= area.getBoundingClientRect().left + (column || area.clientWidth) + 1,
+                    id + ' entire selected bar visible at ' + width + ' for ' + passage + ' index ' + index);
+                }
+              }
+            }
             for (const left of [0, 2, ...[.26, .515, .75].map(f => ruler.clientWidth * f + ruler.offsetLeft - middle),
               area.scrollWidth - area.clientWidth - 2, area.scrollWidth]) {
               area.scrollLeft = left;
               area.dispatchEvent(new Event('scroll'));
               const center = area.getBoundingClientRect().left + middle;
               const sources = mode === 'both' ? ['numbered', 'staff'] : [mode];
-              const readings = sources.map(id => {
-                const box = (mode === 'both' ? get('.duo-reader [data-source="' + id + '"] span') : ruler).getBoundingClientRect();
+              const readings = sources.flatMap(id => {
+                const parts = mode === 'both' ? visible('.spread [data-source="' + id + '"] span') : [ruler];
                 const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
                 const lines = image.dataset.lines.split(',').map(Number);
-                return parseInt(passage) + lines.filter(line => box.left + line * box.width <= center).length;
+                return parts.map(part => {
+                  const box = part.getBoundingClientRect();
+                  const point = center + (id === 'staff' ? column : 0);
+                  return parseInt(passage) + lines.filter(line => box.left + line * box.width <= point).length;
+                });
               });
               check(readings.every(bar => String(bar) === get('.pan button[aria-current="true"]').textContent),
                 mode + ' matches active bar when panning ' + passage + ' at ' + width + ' and ' + left);
@@ -319,6 +409,15 @@
         get('.duet').click();
         check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('.bar-marker').textContent === '35',
           'desktop notation switch retains scale and bar');
+        const grid = visible('.spread .voice');
+        check(grid.length === 4 && grid.every((row, i) => {
+          const [a,b] = row.querySelectorAll('.strip');
+          const left = a.getBoundingClientRect(), right = b.getBoundingClientRect();
+          return right.left > left.left && Math.abs(left.top + left.height / 2 - right.top - right.height / 2) < 1 &&
+            (!i || grid[i - 1].offsetTop < row.offsetTop);
+        }) && area.scrollHeight === area.clientHeight && get('.staff-marker').textContent === '35',
+          'two synchronized columns align the four parts vertically and mark both bars');
+        get('.compact-reader input').click();
         const detailMap = get('.navigator .voice[data-voice="0"] .strip');
         const mapRect = detailMap.getBoundingClientRect();
         detailMap.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: mapRect.left + 10 }));
@@ -329,6 +428,7 @@
         mapVoice.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
         check(doc().activeElement === get('.pan button') && mapVoice.getAttribute('role') === 'button',
           'keyboard selection of a part on the map returns focus to the current measure');
+        get('.compact-reader input').click();
         get('dialog form button').click();
         frame.width = 390;
       }
@@ -461,8 +561,8 @@
     link.focus();
     link.click();
     check(get('dialog').open && get('dialog img').src === link.href, 'enlarge current excerpt');
-    check(visible('.reading b')[0]?.textContent === get('#comparison-title').textContent, 'compact zoom identifies the piece');
-    check(get('.reading').innerText.includes(prefix ? 'Meter 2/2' : '拍號 2/2'), 'identify the meter in the compact view');
+    check(visible('.phone-piece b, .reading b')[0]?.textContent === get('#comparison-title').textContent, 'compact zoom identifies the piece');
+    check(visible('.phone-piece, .reading')[0].innerText.includes(prefix ? 'Meter 2/2' : '拍號 2/2'), 'identify the meter in the compact view');
     frame.width = 320;
     check(get('.reading').getBoundingClientRect().right <= get('.notation').getBoundingClientRect().left,
       'title and notation switch share one row at 320px');

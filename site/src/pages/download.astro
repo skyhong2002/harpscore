@@ -32,7 +32,7 @@ const downloads = [
         <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
         <p>{t('包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。', 'Convert or rebuild Jianpu, set up a harmonica ensemble and refine the layout of an existing Jianpu score.')}</p>
         <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
-        {Astro.currentLocale !== 'en' && <p>調整版面視窗支援繁體中文，其他指令為英文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤處理對照</a></p>}
+        {Astro.currentLocale !== 'en' && <p>聲部角色與版面調整視窗支援繁體中文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤說明</a></p>}
         <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">
@@ -40,6 +40,24 @@ const downloads = [
         <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
         <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('執行 ', 'Run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
       </ol>
+      {Astro.currentLocale !== 'en' && (
+        <details class="commands">
+          <summary>在 MuseScore 找到指令 · 中英對照</summary>
+          <dl>
+            {[
+              ['指定口琴聲部角色', 'Ensemble: Harmonica Parts'],
+              ['轉換或重建簡譜', 'Jianpu: Convert / Rebuild'],
+              ['調整版面', 'Jianpu: Adjust Layout'],
+              ['列印版面', 'Jianpu: Print Layout'],
+              ['平衡小節寬度', 'Jianpu: Balance Measure Widths'],
+              ['調整聲部間距', 'Jianpu: Refine Vertical Spacing'],
+              ['分開八度點', 'Jianpu: Separate Octave Dots'],
+              ['避開圓滑線與延音線碰撞', 'Jianpu: Clear Slurs and Ties'],
+              ['縮小和弦升降記號', 'Jianpu: Tighten Chord Accidentals'],
+            ].map(([meaning, command]) => <div><dt>{meaning}</dt><dd lang="en">HarpScore {command}</dd></div>)}
+          </dl>
+        </details>
+      )}
     </section>
     <EnsembleTemplates />
     <AgentPrompt showFiles />
@@ -66,7 +84,14 @@ const downloads = [
   .install h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.3rem); }
   .platform { margin: 0 0 .6rem; color: var(--accent-ink); font: 650 .85rem var(--sans); }
   .install-overview > p:not(.platform), .setup p { color: var(--muted); }
+  .install-overview p a { white-space: nowrap; }
   .install-doc { display: block; margin-top: .9rem; }
+  .commands { grid-column: 1 / -1; border-top: 1px solid var(--control); }
+  .commands summary { color: var(--accent-ink); font-weight: 600; cursor: pointer; padding-top: .7rem; min-height: 44px; }
+  .commands dl { margin: .5rem 0 0; }
+  .commands dl div { display: flex; flex-wrap: wrap; padding-block: .45rem; border-top: 1px solid var(--line); }
+  .commands dt { flex: 0 0 min(100%, 15rem); font-weight: 600; }
+  .commands dd { margin: 0; }
   .setup { margin: 0; padding: 0 0 0 1.65rem; }
   .setup li { padding-inline-start: .4rem; }
   .setup li + li { margin-top: 1rem; }

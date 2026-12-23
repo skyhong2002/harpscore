@@ -27,7 +27,10 @@ MuseScore {
         bass: "bass-harmonica"
     })
     readonly property var roles: ["keep", "melody", "chord", "bass"]
-    readonly property var roleLabels: ["Keep", "Chromatic", "Chord", "Bass (DB H.)"]
+    // Only the controls are localized. The preview and score use the same part names.
+    readonly property bool chinese: /^zh_(TW|HK|MO)$/.test(Qt.locale().name)
+    readonly property var roleLabels: chinese ? ["保留原設定", "半音階口琴", "和弦口琴", "低音口琴"]
+                                              : ["Keep", "Chromatic", "Chord", "Bass (DB H.)"]
 
     ListModel { id: partModel }
 
@@ -61,11 +64,14 @@ MuseScore {
         anchors.margins: root.width < 425 ? 12 : 18
         spacing: 10
 
-        Label { text: "Harmonica roles"; font.bold: true; font.pixelSize: 18 }
+        Label { text: root.chinese ? "口琴聲部角色" : "Harmonica roles"; font.bold: true; font.pixelSize: 18 }
         Label {
+            id: instructions
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: partModel.count ? "Applying a role sets the instrument and part name. Choose Keep to leave a part unchanged."
+            text: root.chinese ? (partModel.count ? "套用角色會更改樂器與聲部名稱。選「保留原設定」可維持該聲部不變。"
+                                                   : "沒有可指定的聲部。請開啟至少含一個聲部的樂譜。")
+                  : partModel.count ? "Applying a role sets the instrument and part name. Choose Keep to leave a part unchanged."
                                   : "No parts to assign. Open a score with at least one part."
         }
 
@@ -133,8 +139,9 @@ MuseScore {
                             Layout.preferredWidth: Math.max(164, implicitWidth)
                             model: root.roleLabels
                             currentIndex: roleIndex
-                            Accessible.name: "Role for part " + (partRow.row + 1) + ": " + partRow.partName
-                            Accessible.description: preview.visible ? "New name: " + preview.newName : ""
+                            Accessible.name: root.chinese ? "第 " + (partRow.row + 1) + " 聲部的角色，" + partRow.partName
+                                                         : "Role for part " + (partRow.row + 1) + ": " + partRow.partName
+                            Accessible.description: preview.visible ? (root.chinese ? "新名稱為 " : "New name: ") + preview.newName : ""
                             onActivated: function (choice) { partModel.setProperty(partRow.row, "roleIndex", choice); }
                             onActiveFocusChanged: {
                                 if (!activeFocus) return;
@@ -156,12 +163,12 @@ MuseScore {
             Layout.fillWidth: true
             Label {
                 Layout.fillWidth: true
-                text: partModel.count === 1 ? "1 part" : partModel.count + " parts"
+                text: root.chinese ? partModel.count + " 個聲部" : partModel.count === 1 ? "1 part" : partModel.count + " parts"
             }
-            Button { text: "Cancel"; horizontalPadding: 12; onClicked: quit() }
+            Button { text: root.chinese ? "取消" : "Cancel"; horizontalPadding: 12; onClicked: quit() }
             Button {
                 id: applyButton
-                text: "Apply roles"
+                text: root.chinese ? "套用角色" : "Apply roles"
                 horizontalPadding: 12
                 highlighted: true
                 enabled: partModel.count > 0

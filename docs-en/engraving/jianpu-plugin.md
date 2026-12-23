@@ -12,34 +12,40 @@ The website’s MuseScore plugin download contains a `harpscore` folder. Copy it
 After enabling it in Plugins › Manage Plugins:
 
 1. Keep the staff edition as the source and save a separate copy for Jianpu.
-2. If the instruments are not harmonicas yet, run Ensemble and assign roles.
+2. If the instruments are not harmonicas yet, open **HarpScore Ensemble: Harmonica Parts**. Choose **Chromatic**, **Chord** or **Bass (DB H.)** for each part, or **Keep** to leave it unchanged. Check the name preview before choosing **Apply roles**. The names written to the score, such as C H. 1, Chord and DB H., stay the same in both languages.
 3. Run Jianpu. Rerun it after pitch or rhythm edits to rebuild the overlay.
 4. Follow the [engraving diagnostics workflow](engraving-diagnostics.md). Inspect actual rendering in the normal window, save and reopen.
 
 ## Adjusting the layout
 
-Open **HarpScore Jianpu: Adjust Layout** and enter only the changes you want. Page counts are independent of the selected system. The dialog uses Traditional Chinese for Qt locales in Taiwan, Hong Kong and Macao (zh_TW, zh_HK and zh_MO), and English otherwise. Both languages use the same clipboard format.
+Open **HarpScore Jianpu: Adjust Layout** and enter only the changes you want. Page counts are independent of the selected system. Both Ensemble and Adjust Layout use Traditional Chinese for Qt locales in Taiwan, Hong Kong and Macao (zh_TW, zh_HK and zh_MO), and English otherwise. Both languages use the same clipboard format for layout settings.
 
 - **Systems per page** sets the page counts. Enter `4` for four systems on every page or `4,5` for four systems on page one and five on each subsequent page. Leave it blank to skip the page count request.
 - **Selected system** sets the system for both the measure move and the staff gap. Count systems from the start of the score. Changing this number alone does not move anything.
   - Under **Move a measure**, **Take first** brings the first measure of the next system into the selected system. **Send last** moves the selected system’s last measure into the next system. The arrow points from source to destination. Check that the source system has at least two measures. Choose **No move** for a gap alone.
   - Select **Set gap on system** to reveal the gap controls. Count **Staff** from the top of the score. **Minimum gap** sets the minimum space above that staff. One sp is the distance between adjacent staff lines.
 
-In compact windows, **Moves and gaps ↓** jumps to **Selected system**. Once you choose a move or gap, the link shows your selection. Choose **↑ Systems per page** to return to the page counts. The number of pending edits stays beside the return link. Page counts, a move and a gap each count once. The review shows the move direction and the minimum gap.
+In compact windows, **Moves and gaps ↓** jumps to **Selected system**. Once you choose a move or gap, the link shows your selection. Choose **↑ Systems per page** to return to the page counts. If you see a link such as **2 edits** beside it, select the count to review the summary without applying changes. Page counts, a move and a gap each count once.
 
-Choose **↑ Add count after comma** to enter the next count or remove a trailing comma. For other invalid entries, choose **↑ Fix systems per page** to return to the field. For a missing or invalid gap, select the underlined message to return to **Minimum gap**. Enter a positive number such as `9.5`.
+Choose **↑ Add count after comma** to enter the next count or remove a trailing comma. For other invalid entries, choose **↑ Fix systems per page** to return to the field.
+
+If **Minimum gap** reads `9.`, add a digit to make `9.5` or remove the decimal point to keep `9`. The hint turns red when you leave the field. Select the underlined message or **Fix gap** in the compact footer to resume typing after the decimal point. A gap must be positive, so complete `0.` with a value such as `0.5`.
 
 Check **On apply** before making changes. If the summary is below the visible area, choose **Review changes** to reach it. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
 
 For **Completed with … warnings**, check the listed pages or parts. A short final page is normal. Expand **Other warnings** for additional issues.
 
-If you see **Rebuild failed**, the score may have changed. Close the dialog. If you requested a move, check which system now contains the measure. Check the page breaks and any requested staff gap. Look for missing or duplicate numbers in the Jianpu overlay. Compare with a saved copy if unsure. Use Undo only if this rebuild changed the score and is still the latest edit.
+If you see **Rebuild failed**, the score may have changed. Close the dialog. If you requested a move, check which system now contains the measure. Check the page breaks and any requested staff gap. Look for missing or duplicate numbers in the Jianpu overlay. If a system would have no measures, check the system breaks.
 
-To reuse settings, check **Requested layout** in the result and choose **Copy settings** there. When you see **Settings copied**, close the dialog. Closing without copying leaves the clipboard unchanged. After checking the score, reopen **Adjust Layout** and choose **Paste settings**. If you have already edited the form, compare **Current settings** and **Copied settings**. In narrow windows, **Current → New** shows short page counts side by side, with the current entry on the left and the incoming value on the right. Check any entries marked incomplete (such as `4,`) or invalid (such as `0,` or `4,,`) and the list of settings that will be cleared.
+Before using Undo, compare those locations with a copy saved before rebuilding. Check whether you made any later edits. Use Undo only if this rebuild changed the score and is still the latest edit. If you cannot verify both conditions, keep the current version to avoid undoing other work.
+
+To reuse settings, check **Requested layout** in the result and choose **Copy settings** there. When you see **Settings copied**, close the dialog. Closing without copying leaves the clipboard unchanged. After checking the score, reopen **Adjust Layout** and choose **Paste settings**.
+
+If you have edited the form, wide windows show each **Current settings** value on the left and its **New settings** value on the right. Narrow windows list the current settings first, then **Copied settings**, with **Current → New** for short page counts. Check any entries marked incomplete (such as `4,`) or invalid (such as `0,` or `4,,`) and the list of settings that will be cleared or reset.
 
 If the comparison extends below the window, scroll to the end or choose **Review more** until **Replace in form** appears. Choose **Cancel** or press Esc to keep your edits. **Replace in form** fills the entire form with the values shown, clearing any omitted options. An invalid or incompatible paste leaves the form intact.
 
-Pasting never applies changes to the score. Check the system and staff numbers against the current score. If the settings include a move, the confirmation box receives focus. Select **No move** if the measure has already moved. Select **This move is still needed** only after checking the move direction and the score. Each replacement requires a fresh confirmation for a copied move. Review the summary before applying.
+Pasting never applies changes to the score. Check the system and staff numbers against the current score. If the settings include a move, the confirmation box receives focus. When Apply is disabled, choose **Confirm move first** in the footer to return to the box without selecting it. Select **No move** if the measure has already moved. Select **This move is still needed** only after checking the move direction and the score. Each replacement requires a fresh confirmation for a copied move. Review the summary before applying.
 
 ## Plugin commands
 

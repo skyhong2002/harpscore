@@ -242,4 +242,14 @@ const { Content } = readme ? await render(readme) : { Content: null };
   }
   .readme { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
   .readme > h2 { margin: 0 0 .8rem; }
+  @media screen and (min-width: 900px) and (min-height: 600px) {
+    /* One or two editions share the first line of cards, right below. Shortcuts would only repeat them. */
+    .sections:not(:has(.editions > article:nth-child(3))) nav.shortcuts { display: none; }
+    /* With more, the shortcuts still reach cards below the fold, as text links. */
+    .sections nav.shortcuts ul { gap: .2rem 1.75rem; }
+    .sections nav.shortcuts li { gap: .35rem; }
+    .sections nav.shortcuts .choices { gap: 0; }
+    .sections nav.shortcuts .choices a:not(:hover) { border-color: transparent; background: none; }
+    .sections nav.shortcuts .choices a { padding-inline: .5rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  }
 </style>

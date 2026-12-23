@@ -64,18 +64,23 @@ HarpScoreJianpu {
     readonly property bool validPages: !counts || validCounts(counts)
     readonly property bool incompleteCount: counts.endsWith(",") && validCounts(counts.slice(0, -1).trim())
     readonly property bool addingCount: pages.activeFocus && incompleteCount
-    readonly property string countDraft: counts + (validPages ? "" : incompleteCount ? root.ui(" (incomplete)", "（未完成）") : root.ui(" (invalid)", "（無效）"))
+    readonly property string countDraft: validPages ? counts.replace(/\s/g, "")
+                                        : counts + (incompleteCount ? root.ui(" (incomplete)", "（未完成）") : root.ui(" (invalid)", "（無效）"))
     readonly property bool validGap: !gap.checked || (/^[0-9]+(\.[0-9]+)?$/.test(distance.text.trim())
                                                     && isFinite(Number(distance.text)) && Number(distance.text) > 0)
     readonly property bool validStaff: !gap.checked || gapTargets.includes(staff.value)
-    readonly property bool addingDecimal: gap.checked && validStaff && validPages && !systemIssue && distance.activeFocus
-                                          && /^[0-9]+\.$/.test(distance.text.trim()) && isFinite(Number(distance.text))
+    readonly property bool incompleteDecimal: gap.checked && /^[0-9]+\.$/.test(distance.text.trim()) && isFinite(Number(distance.text))
+    readonly property bool addingDecimal: incompleteDecimal && validStaff && validPages && !systemIssue && distance.activeFocus
+    readonly property string decimalHint: Number(distance.text) === 0 ? ui("Add a digit, e.g. 0.5.", "請補數字，例如 0.5。")
+                                         : root.width < 290 ? ui("Add digit or delete dot.", "補數字或刪除小數點。")
+                                         : ui("Add a digit or remove the dot.", "小數點後補數字或刪除小數點。")
     function labelForStaff(number) {
         return root.ui("staff " + number, "第 " + number + " 譜表") + (staffNames[number] ? " (" + staffNames[number] + ")" : "");
     }
     readonly property bool targetsSystem: move.currentIndex > 0 || gap.checked
     readonly property int editCount: (counts ? 1 : 0) + (move.currentIndex > 0 ? 1 : 0) + (gap.checked ? 1 : 0)
     readonly property bool hasChanges: editCount > 0
+    readonly property bool promptMove: confirmMove.visible && !confirmMove.checked && !form.needsReview
     readonly property color errorInk: pages.palette.window.hslLightness < 0.5 ? "#ffb4ad" : "#a21d24"
 
     readonly property color warningInk: pages.palette.window.hslLightness < 0.5 ? "#ffcf80" : "#805000"
@@ -181,13 +186,13 @@ HarpScoreJianpu {
     readonly property string disabledReason: !validPages ? pageHelp.text
                                              : systemIssue ? root.ui("Check the selected system.", "請檢查所選大行。")
                                              : !validStaff ? root.ui("Choose a numbered staff with a visible staff above it.", "請選用簡譜且上方有可見譜表的聲部。")
-                                             : addingDecimal ? root.ui("Add a digit after the decimal point.", "請在小數點後補上數字。")
+                                             : incompleteDecimal ? decimalHint
                                              : !validGap ? ui("Set gap > 0 sp, e.g. 9.5", "部距須大於 0 sp，例如 9.5")
                                              : !hasChanges ? root.ui("Choose a change to rebuild.", "請先選擇要變更的項目。") : ""
 
     function describeLayout(pageCounts, system, direction, gapSize, staffNumber, previousCount) {
         var summary = [];
-        if (pageCounts) summary.push(root.ui("Systems per page", "每頁行數") + (previousCount || " · ") + pageCounts.split(",").map(Number).join(", "));
+        if (pageCounts) summary.push(root.ui("Systems per page", "每頁大行數") + (previousCount || " · ") + pageCounts.replace(/\s/g, ""));
         if (chinese) {
             if (direction === 1) summary.push("第 " + (system + 1) + " 大行首小節移入第 " + system + " 大行。");
             if (direction === 2) summary.push("第 " + system + " 大行末小節移至第 " + (system + 1) + " 大行。");
@@ -224,12 +229,12 @@ HarpScoreJianpu {
                 return details.join("\n");
         }
         var changes = [];
-        if (counts && !draft.pages) changes.push(root.ui("page counts", "每頁行數"));
+        if (counts && !draft.pages) changes.push(root.ui("page counts", "每頁大行數"));
         if (move.currentIndex && !draft.move) changes.push(root.ui("measure move", "小節移動"));
         if (gapEdited && !draft.gap) changes.push(root.ui("staff gap", "部距"));
         var notice = changes.length ? (chinese ? "將清除" + changes.join("、") + "。" : "Clears the " + changes.join(" and ") + ".") : "";
         if (!draft.move && !draft.gap && row.value !== 1)
-            notice += (notice ? " " : "") + root.ui("Resets the selected system to 1.", "所選大行重設為第 1 行。");
+            notice += (notice ? " " : "") + root.ui("Resets the selected system to 1.", "所選大行重設為第 1 大行。");
         return notice;
     }
 
@@ -241,9 +246,9 @@ HarpScoreJianpu {
     function explain(reason) {
         reason = reason.split("\n")[0].replace(/\s+\S*@file:.*$/, "");
         if (reason.includes("move would leave an empty system")) {
-            if (!move.currentIndex) return root.ui("Empty system reported. Check system breaks.", "偵測到空白大行，請檢查換行位置。");
+            if (!move.currentIndex) return root.ui("A system would have no measures. Check line breaks.", "有個大行會沒有小節。請檢查換行位置。");
             var source = move.currentIndex === 1 ? row.value + 1 : row.value;
-            return chinese ? "第 " + source + " 大行將變成空行。移出前須有至少兩個小節。" : "System " + source + " would be empty. Move from a system with at least two measures.";
+            return chinese ? "第 " + source + " 大行將沒有小節。移出前須有至少兩個小節。" : "System " + source + " would be empty. Move from a system with at least two measures.";
         }
         if (reason.includes("move needs two adjacent systems"))
             return chinese ? "第 " + row.value + " 大行之後沒有大行。請選前面的大行。" : "System " + row.value + " needs a following system. Choose an earlier system.";
@@ -271,14 +276,14 @@ HarpScoreJianpu {
                 var first = affected.shift();
                 var count = actual[first - 1].length;
                 var expected = requested[Math.min(first - 1, requested.length - 1)];
-                if (chinese) return "第 " + first + " 頁有 " + count + " 行，預計為 " + expected + " 行。請核對換頁位置與可用空間。"
+                if (chinese) return "第 " + first + " 頁有 " + count + " 大行，預計為 " + expected + " 大行。請核對換頁位置與可用空間。"
                                     + (affected.length ? "另請檢查第 " + affected.join("、") + " 頁。" : "");
                 return "Page " + first + " has " + count + (count === 1 ? " system" : " systems")
                        + " instead of " + expected + ". Check page breaks and available space."
                        + (affected.length ? " Also check " + (affected.length === 1 ? "page " : "pages ")
                           + affected.join(", ") + "." : "");
             }
-            if (chinese) return "無法依指定行數排版。請檢查換頁位置，並減少每頁行數。";
+            if (chinese) return "無法依指定大行數排版。請檢查換頁位置，並減少每頁大行數。";
             return (requested.length ? "The requested layout did not fit." : "MuseScore wrapped extra systems.")
                    + " Check page breaks and try fewer systems per page.";
         }
@@ -298,6 +303,13 @@ HarpScoreJianpu {
         return reason || root.ui("Check the plugin report for details.", "請查看外掛報告。");
     }
 
+    component ComparedValue: Label {
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.width < 425 ? 12 : 18
@@ -305,6 +317,7 @@ HarpScoreJianpu {
 
         ScrollView {
             id: replacement
+            readonly property bool sideBySide: root.width >= 425 && !!root.pendingSettings
             ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
             rightPadding: contentHeight > availableHeight ? 14 : 0
             visible: !!root.pendingSettings
@@ -319,8 +332,14 @@ HarpScoreJianpu {
             // alone, but never advance from Review more directly to Replace.
             onNeedsReviewChanged: if (visible && !activeFocus) cancelButton.forceActiveFocus(Qt.TabFocusReason)
 
+            function gapDescription(system, staffNumber, size) {
+                return root.chinese ? "第 " + system + " 大行 · 部距 ≥ " + size + " sp\n" + root.labelForStaff(staffNumber) + " 上方"
+                                    : "System " + system + " · gap ≥ " + size + " sp\nabove " + root.labelForStaff(staffNumber);
+            }
+
             function reviewNext() {
-                var overlap = Math.ceil(copiedSummary.height / Math.max(1, copiedSummary.lineCount));
+                var overlap = sideBySide ? Math.ceil(noticeMetrics.height)
+                                         : Math.ceil(copiedSummary.height / Math.max(1, copiedSummary.lineCount));
                 contentItem.contentY = Math.min(endY, contentItem.contentY + Math.max(1, availableHeight - overlap));
             }
 
@@ -341,45 +360,73 @@ HarpScoreJianpu {
                     text: root.ui("Only the form changes until you apply.", "套用前只會更改表單。")
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
-                Label { text: root.ui("Current settings", "目前設定"); font.bold: true }
-                ColumnLayout {
+                GridLayout {
                     Layout.fillWidth: true
-                    spacing: 3
-                    Label {
-                        id: currentPages
-                        visible: !!root.counts
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
-                        color: root.validPages ? palette.windowText : root.errorInk
-                        text: root.ui("Systems per page · ", "每頁行數 · ") + root.countDraft
+                    columns: replacement.sideBySide ? 3 : 1
+                    rowSpacing: replacement.sideBySide ? 12 : 3
+                    columnSpacing: 10
+                    ComparedValue {
+                        text: root.ui("Current settings", "目前設定")
+                        font.bold: true
                     }
-                    Label {
+                    Label { visible: replacement.sideBySide; text: "→"; font.bold: true }
+                    ComparedValue {
+                        visible: replacement.sideBySide
+                        text: root.ui("New settings", "新設定")
+                        font.bold: true
+                    }
+                    ComparedValue {
+                        id: currentPages
+                        visible: !!root.counts || (replacement.sideBySide && !!root.pendingSettings.pages)
+                        color: root.validPages ? palette.windowText : root.errorInk
+                        text: !root.counts ? root.ui("No page counts", "未指定每頁大行數")
+                              : root.ui("Systems per page", "每頁大行數")
+                                + (replacement.sideBySide && !root.validPages ? "\n" : " · ") + root.countDraft
+                    }
+                    Label { visible: newPages.visible; text: "→" }
+                    ComparedValue {
+                        id: newPages
+                        visible: replacement.sideBySide && currentPages.visible
+                        text: root.pendingSettings && root.pendingSettings.pages
+                              ? root.ui("Systems per page · ", "每頁大行數 · ") + root.pendingSettings.pages
+                              : root.ui("No page counts", "未指定每頁大行數")
+                    }
+                    ComparedValue {
                         id: currentTarget
                         visible: !!root.systemIssue || (!root.targetsSystem && row.value !== 1)
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
+                                 || (replacement.sideBySide && row.value !== root.pendingSettings.system)
                         color: root.systemIssue ? root.errorInk : palette.windowText
                         text: root.ui("Selected system · ", "所選大行 · ") + (row.contentItem.text || root.ui("empty", "空白"))
-                              + (root.systemIssue ? " · " + root.systemIssue : root.ui(" (unused)", "（未使用）"))
+                              + (root.systemIssue ? " · " + root.systemIssue : root.targetsSystem ? "" : root.ui(" (unused)", "（未使用）"))
                     }
-                    Label {
+                    Label { visible: newTarget.visible; text: "→" }
+                    ComparedValue {
+                        id: newTarget
+                        visible: replacement.sideBySide && currentTarget.visible
+                        text: root.pendingSettings ? root.ui("Selected system · ", "所選大行 · ") + root.pendingSettings.system : ""
+                    }
+                    ComparedValue {
                         id: currentMove
-                        visible: move.currentIndex > 0
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
-                        text: row.value ? root.describeLayout("", row.value, move.currentIndex, "", 0) : move.currentText
+                        visible: move.currentIndex > 0 || (replacement.sideBySide && !!root.pendingSettings.move)
+                        text: !move.currentIndex ? root.ui("No move", "不移動")
+                              : row.value ? root.describeLayout("", row.value, move.currentIndex, "", 0) : move.currentText
                     }
-                    Label {
+                    Label { visible: newMove.visible; text: "→" }
+                    ComparedValue {
+                        id: newMove
+                        visible: replacement.sideBySide && currentMove.visible
+                        text: root.pendingSettings && root.pendingSettings.move
+                              ? root.describeLayout("", root.pendingSettings.system, root.pendingSettings.move, "", 0)
+                              : root.ui("No move", "不移動")
+                    }
+                    ComparedValue {
                         id: currentGap
-                        visible: root.gapEdited
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
+                        visible: root.gapEdited || (replacement.sideBySide && !!root.pendingSettings.gap)
                         color: root.validGap && root.validStaff ? palette.windowText : root.errorInk
-                        text: root.chinese ? (row.value ? "第 " + row.value + " 大行 · " : "") + root.labelForStaff(staff.value)
+                        text: !root.gapEdited ? root.ui("No staff gap set", "未設定部距")
+                              : replacement.sideBySide && gap.checked && !root.systemIssue && root.validGap && root.validStaff
+                                ? replacement.gapDescription(row.value, staff.value, distance.text.trim())
+                              : root.chinese ? (row.value ? "第 " + row.value + " 大行 · " : "") + root.labelForStaff(staff.value)
                               + " 上方最小部距 " + (distance.text.trim() ? distance.text.trim() + " sp" : "空白")
                               + (root.validGap ? "" : "（部距無效）") + (root.validStaff ? "" : "（譜表不適用）")
                               + (gap.checked ? "" : "（未勾選）")
@@ -388,14 +435,23 @@ HarpScoreJianpu {
                               + (root.validGap ? "" : " (invalid gap)") + " above " + root.labelForStaff(staff.value)
                               + (root.validStaff ? "" : " (ineligible staff)") + (gap.checked ? "" : " (off)")
                     }
+                    Label { visible: newGap.visible; text: "→" }
+                    ComparedValue {
+                        id: newGap
+                        visible: replacement.sideBySide && currentGap.visible
+                        text: root.pendingSettings && root.pendingSettings.gap
+                              ? replacement.gapDescription(root.pendingSettings.system, root.pendingSettings.staff, root.pendingSettings.gap)
+                              : root.ui("No staff gap set", "未設定部距")
+                    }
                     Label {
-                        visible: !root.hasChanges && !currentTarget.visible && !root.gapEdited
+                        visible: !replacement.sideBySide && !root.hasChanges && !currentTarget.visible && !root.gapEdited
                         text: root.ui("No changes selected", "尚未選擇變更項目")
                     }
                 }
-                ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
+                ToolSeparator { visible: !replacement.sideBySide || removalNotice.visible; orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 Label {
                     id: copiedHeading
+                    visible: !replacement.sideBySide
                     text: {
                         var heading = copiedSummary.comparePages ? root.ui("Current → New", "目前 → 新值") : root.ui("Copied settings", "複製的設定");
                         var scoped = heading + root.ui(" · Form only", " · 只改表單");
@@ -406,9 +462,10 @@ HarpScoreJianpu {
                 }
                 Label {
                     id: copiedSummary
+                    visible: !replacement.sideBySide
                     // Repeat short drafts alongside the new count when the original is offscreen.
                     readonly property bool comparePages: root.width < 425 && !!root.pendingSettings
-                        && !!root.pendingSettings.pages && !!root.counts && root.pendingSettings.pages !== root.counts
+                        && !!root.pendingSettings.pages && !!root.counts && root.pendingSettings.pages !== root.countDraft
                         && root.counts.length + root.pendingSettings.pages.length <= 16 && /^[0-9, ]+$/.test(root.counts)
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
@@ -458,6 +515,8 @@ HarpScoreJianpu {
             readonly property real endY: Math.max(0, contentHeight - availableHeight)
             onEndYChanged: {
                 if (confirmMove.activeFocus) contentItem.contentY = endY;
+                // A wrapped page error changes the scroll range after leaving the field.
+                else if (compact && !root.validPages && row.activeFocus) contentItem.contentY = Math.min(endY, targetRow.y);
                 else if (gapFix.visible) Qt.callLater(revealGapError);
             }
             readonly property real previewY: Math.min(preview.y + intent.y, endY)
@@ -471,12 +530,12 @@ HarpScoreJianpu {
                     : previewY;
             }
 
-            // Blurring an unfinished decimal both removes the inline hint and adds the footer.
-            // Wait for the new viewport before keeping the invalid value beside its correction.
+            // Keep the invalid value in view while focus moves to its correction.
             function revealGapError() {
-                if (gapFix.visible && root.height < 350 && (distance.activeFocus || gapFix.activeFocus
-                        || (jumpButton.activeFocus && jumpButton.returning)))
-                    contentItem.contentY = endY;
+                if (!gapFix.visible || root.height >= 350 || !(distance.activeFocus || gapFix.activeFocus
+                        || (jumpButton.activeFocus && jumpButton.returning))) return;
+                if (gap.mapToItem(form, 0, 0).y < 0 || distance.mapToItem(form, 0, distance.height).y > availableHeight)
+                    contentItem.contentY = Math.min(endY, gap.mapToItem(fields, 0, 0).y);
             }
 
             function reveal(control) {
@@ -516,7 +575,7 @@ HarpScoreJianpu {
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 Label {
-                    text: root.ui("Systems per page", "每頁行數")
+                    text: root.ui("Systems per page", "每頁大行數")
                     font.bold: true
                     Layout.topMargin: root.height < 350 ? 0 : 3
                 }
@@ -525,7 +584,7 @@ HarpScoreJianpu {
                     onTextChanged: root.edited()
                     Layout.fillWidth: true
                     focus: true
-                    Accessible.name: root.ui("Systems per page", "每頁行數")
+                    Accessible.name: root.ui("Systems per page", "每頁大行數")
                     Accessible.description: pageHelp.text
                     placeholderText: root.width < 290 ? root.ui("Keep page breaks", "保留換頁位置") : root.ui("Keep current page breaks", "保留目前換頁位置")
                     onActiveFocusChanged: form.reveal(this)
@@ -539,19 +598,24 @@ HarpScoreJianpu {
                     color: font.bold ? root.errorInk : palette.windowText
                     text: {
                         if (root.chinese) {
-                            if (root.addingCount) return "請補上行數，例如 4,5。";
+                            if (root.addingCount) return "請補上大行數，例如 4,5。";
+                            if (root.incompleteCount) return "請在逗號後補數字或刪除逗號。";
                             if (!root.validPages) return "須為正整數，例如 4,5。";
-                            if (!root.counts) return "4,5 表示首頁 4 行，之後 5 行。";
+                            if (!root.counts) return root.width < 290 ? "4,5 即首頁 4、之後 5。"
+                                                    : root.width < 360 ? "4,5 即首頁 4、其後 5 大行。" : "4,5 表示首頁 4 大行，之後 5 大行。";
                             var numbers = root.counts.split(",");
-                            if (numbers.length === 1 && root.counts.length <= 4) return "每頁 " + root.counts + " 行。";
+                            if (numbers.length === 1 && root.counts.length <= 4) return "每頁 " + root.counts + " 大行。";
                             if (numbers.length === 2 && root.counts.length <= 7)
-                                return "首頁 " + numbers[0] + " 行，之後每頁 " + numbers[1] + " 行。";
-                            return "之後各頁沿用最後一個行數。";
+                                return "首頁 " + numbers[0] + " 大行，之後每頁 " + numbers[1] + " 大行。";
+                            return "之後各頁沿用最後的大行數。";
                         }
                         if (root.addingCount) return "Add the next count, e.g. 4,5.";
+                        if (root.incompleteCount) return "Add a count or remove the comma.";
                         if (!root.validPages)
                             return root.width < 360 ? "Whole counts ≥ 1, like 4,5." : "Use whole numbers ≥ 1, like 4,5.";
-                        if (!root.counts) return root.width < 290 ? "4,5 means 4 then 5." : "Example · 4,5 means 4 then 5.";
+                        if (!root.counts) return root.width < 290 ? "4,5 → 4 first, then 5/page."
+                                                  : root.width < 480 ? "4,5 → 4 on page 1, then 5 each."
+                                                  : "4,5 → 4 on page 1, then 5 on each later page.";
                         var values = root.counts.replace(/\s/g, "").split(",");
                         if (values.length === 1)
                             return values[0].length > 4 ? "Same count on every page."
@@ -575,8 +639,9 @@ HarpScoreJianpu {
                     Layout.fillWidth: true
                     Layout.topMargin: root.height < 350 ? 0 : 10
                     // The summary disappears while a decimal is unfinished. Keep the gap fields in place.
-                    Layout.bottomMargin: root.addingDecimal && root.height < 350
-                        ? Math.max(0, form.availableHeight - height + gap.mapToItem(targetRow, 0, 0).y) : 0
+                    Layout.bottomMargin: root.height < 350
+                        ? Math.max(0, form.availableHeight - height
+                            + (root.addingDecimal || gapFix.visible ? gap.mapToItem(targetRow, 0, 0).y : 0)) : 0
                     padding: root.height < 350 ? 3 : 10
                     onYChanged: if (row.activeFocus && form.contentItem.contentY > y) form.contentItem.contentY = y
                     background: Rectangle {
@@ -619,7 +684,7 @@ HarpScoreJianpu {
                                 textFromValue: function (n, locale) {
                                     return n ? String(n) : invalidDraft;
                                 }
-                                Accessible.name: root.ui("Selected system from the start of the score for move and gap", "從全曲第一行起算，指定移動小節和部距調整的大行")
+                                Accessible.name: root.ui("Selected system from the start of the score for move and gap", "從全曲第一大行起算，指定移動小節和部距調整的大行")
                                 Accessible.description: systemHelp.text
                                 onActiveFocusChanged: form.reveal(this)
                             }
@@ -631,7 +696,7 @@ HarpScoreJianpu {
                             visible: !!text
                             font.bold: !!root.systemIssue
                             color: font.bold ? root.errorInk : palette.windowText
-                            text: root.systemIssue || (root.height < 350 ? "" : root.ui("For the measure move and staff gap below.", "用於下方的小節移動與部距調整。"))
+                            text: root.systemIssue || (root.height < 350 ? "" : root.ui("For the measure move and staff gap below.", "下方可移動小節或調整部距（譜表間距）。"))
                             onVisibleChanged: if (row.activeFocus) Qt.callLater(form.reveal, row)
                         }
                         GridLayout {
@@ -672,7 +737,7 @@ HarpScoreJianpu {
                                 Accessible.name: root.ui("Move a measure", "移動小節")
                                 Accessible.description: root.systemIssue || (currentIndex
                                     ? root.describeLayout("", row.value, currentIndex, "", 0) : systemHelp.text)
-                                model: [root.ui("No move", "不移動"), root.ui("Take first · next → selected", "移入首小節 · 下一行 → 所選行"), root.ui("Send last · selected → next", "移出末小節 · 所選行 → 下一行")]
+                                model: [root.ui("No move", "不移動"), root.ui("Take first · next → selected", "從下一大行移入首小節"), root.ui("Send last · selected → next", "移出末小節至下一大行")]
                                 displayText: option(currentIndex)
                                 onActiveFocusChanged: form.reveal(this)
                             }
@@ -695,6 +760,7 @@ HarpScoreJianpu {
                             text: {
                                 if (root.chinese) {
                                     if (!selectedGap) return row.value ? "設定第 " + row.value + " 大行的部距" : "設定部距";
+                                    if (root.width < 290) return "大行 " + row.value + " · 譜表 " + staff.value + " 上方";
                                     return compactLabel ? "第 " + row.value + " 大行 · 第 " + staff.value + " 譜表上方" : selectedGap;
                                 }
                                 if (!selectedGap) return row.value > 0 ? "Set gap on system " + row.value : root.ui("Set staff gap", "設定部距");
@@ -754,7 +820,7 @@ HarpScoreJianpu {
                                     enabled: gap.checked
                                     text: "9"
                                     Accessible.name: root.ui("Minimum gap in staff spaces", "最小部距，單位為譜距")
-                                    Accessible.description: gapFix.visible ? gapFix.text : gapHelp.text
+                                    Accessible.description: gapFix.visible ? root.disabledReason : gapHelp.text
                                     onActiveFocusChanged: form.reveal(this)
                                 }
                             }
@@ -762,18 +828,21 @@ HarpScoreJianpu {
                         Label {
                             id: gapHelp
                             Layout.fillWidth: true
-                            visible: root.height >= 350 || ((gap.checked || !gap.enabled) && !gapFix.visible)
+                            visible: (root.height >= 350 || gap.checked || !gap.enabled)
+                                     && (!gapFix.visible || gapFix.compact)
                             onYChanged: if (gap.activeFocus && gap.checked) form.reveal(gap)
                             wrapMode: Text.WordWrap
-                            font.bold: (!root.validGap && !root.addingDecimal) || !root.validStaff
-                            color: font.bold ? root.errorInk : palette.windowText
+                            font.bold: (!root.validGap && !root.addingDecimal && !gapFix.visible) || !root.validStaff
+                            color: font.bold || gapFix.visible ? root.errorInk : palette.windowText
                             onHeightChanged: if (distance.activeFocus) Qt.callLater(form.reveal, distance)
                             text: !root.validStaff ? root.ui("Eligible staff numbers · ", "可選譜表 · ") + root.gapTargets.join(", ")
-                                  : root.addingDecimal ? root.ui("Add a digit, e.g. 9.5.", "請補上數字，例如 9.5。")
+                                  : root.incompleteDecimal ? root.decimalHint
+                                  : gapFix.visible ? root.ui("Gap > 0 sp, e.g. 9.5", "部距須大於 0，例如 9.5")
                                   : !root.validGap ? root.ui("Invalid gap. Enter a value above 0 sp, such as 9.5.", "請輸入大於 0 的部距，例如 9.5。")
                                   : root.staffCount < 2 ? root.ui("Gaps need two staves.", "調整部距至少需要兩個譜表。")
                                   : !gap.enabled ? root.ui("A gap needs a numbered staff with a visible staff above it.", "簡譜譜表的上方須有可見譜表。")
                                   : !gap.checked ? root.ui("Check to choose a staff and minimum gap.", "勾選後可指定譜表與最小部距。")
+                                  : root.chinese && root.width < 290 ? "1 sp 為相鄰線距。"
                                   : root.width < 360 ? root.ui("1 sp = one line spacing.", "1 sp 等於相鄰兩線的距離。")
                                   : root.ui("1 sp is the distance between adjacent staff lines.", "1 sp 等於五線譜相鄰兩線的距離。")
                         }
@@ -785,10 +854,13 @@ HarpScoreJianpu {
                     Layout.topMargin: 6
                     visible: !form.compact && !root.hasChanges && !root.pasteError
                     wrapMode: Text.WordWrap
-                    text: root.ui("Choose page counts, a move or a gap to rebuild.", "請設定每頁行數、小節移動或部距，再套用重建。")
+                    text: root.ui("Choose page counts, a move or a gap to rebuild.", "請設定每頁大行數、小節移動或部距，再套用重建。")
                 }
                 ColumnLayout {
                     id: preview
+                    // A short reviewed summary should start at its heading, clear of the gap hint.
+                    Layout.bottomMargin: root.height < 350 && gap.checked && !confirmMove.visible
+                                         ? Math.max(0, form.availableHeight - implicitHeight) : 0
                     // Avoid a partial heading at the bottom of the initial view.
                     Layout.topMargin: {
                         var room = form.availableHeight - targetRow.y - targetRow.height - fields.spacing;
@@ -812,13 +884,15 @@ HarpScoreJianpu {
                         visible: confirmMove.visible
                         wrapMode: Text.WordWrap
                         color: root.warningInk
-                        text: root.width < 360 ? root.ui("It may have moved. Check first.\nSelect the box to enable Apply.", "小節可能已移動，請核對。\n仍須移動時才勾選。")
+                        text: root.width < 290 ? root.ui("It may have moved.\nCheck before applying.", "小節可能已移動。\n請先核對再勾選。")
+                              : root.width < 360 ? root.ui("It may have moved. Check first.\nSelect the box to enable Apply.", "小節可能已移動，請核對。\n仍須移動時才勾選。")
                               : root.ui("Review the score. The measure may have moved.\nIf still needed, select the box to enable Apply.", "小節可能已移動，請核對樂譜。\n確認仍須移動後，勾選下方選項才能套用。")
                     }
                     CheckBox {
                         id: confirmMove
                         visible: root.pastedMove && move.currentIndex > 0
-                        text: root.ui("This move is still needed", "確認仍須移動此小節")
+                        text: root.width < 290 ? root.ui("Move still needed", "仍須移動此小節")
+                              : root.ui("This move is still needed", "確認仍須移動此小節")
                         topPadding: 0
                         bottomPadding: Math.max(2, 25 - implicitContentHeight)
                         Accessible.description: moveHelp.text
@@ -836,17 +910,23 @@ HarpScoreJianpu {
         }
 
         RowLayout {
+            id: navigation
             Layout.fillWidth: true
-            visible: form.visible && form.endY > 0 && form.compact
+            visible: form.visible && ((form.endY > 0 && form.compact) || (!confirmLink.wide && confirmMove.visible && !confirmMove.checked))
             Button {
                 id: jumpButton
+                visible: form.compact && form.endY > 0
+                implicitWidth: Math.ceil(implicitContentWidth)
                 onActiveFocusChanged: if (activeFocus && gapFix.visible) Qt.callLater(form.revealGapError)
                 FontMetrics { id: jumpMetrics; font: jumpButton.font }
                 readonly property bool returning: form.contentItem.contentY + 1 >= Math.min(form.endY, pages.y + pages.height)
                 readonly property bool fixPages: returning && !root.validPages
                 text: {
-                    if (fixPages) return root.incompleteCount ? root.ui("↑ Add count after comma", "↑ 請補上逗號後的行數") : root.ui("↑ Fix systems per page", "↑ 請修正每頁行數");
-                    if (root.width < 300 && returning) return root.ui("↑ Page counts", "↑ 每頁行數");
+                    if (fixPages) return root.incompleteCount ? root.ui("↑ Add count after comma", "↑ 請補上逗號後的大行數") : root.ui("↑ Fix systems per page", "↑ 請修正每頁大行數");
+                    if (gapFix.visible && gapFix.compact && !returning) return root.ui("Gap ↓", "部距 ↓");
+                    if (confirmLink.visible && returning)
+                        return root.width < 300 ? root.ui("↑ Pages", "↑ 分頁") : root.ui("↑ Page counts", "↑ 每頁大行數");
+                    if (root.width < 300 && returning) return root.ui("↑ Page counts", "↑ 每頁大行數");
                     if (root.width < 300 && !root.hasChanges) return root.ui("Moves / gaps ↓", "小節與部距 ↓");
                     if (!returning) {
                         if (root.systemIssue) return root.ui("Check selected system ↓", "檢查所選大行 ↓");
@@ -859,17 +939,17 @@ HarpScoreJianpu {
                             return gap.checked ? root.ui("Move and gap ↓", "小節與部距 ↓") : root.ui("Measure move ↓", "移動小節 ↓");
                         }
                         if (root.chinese && gap.checked) return "第 " + staff.value + " 譜表上方部距 ↓";
-                        return gap.checked ? "Gap above staff " + staff.value + " ↓" : root.ui("Moves and gaps ↓", "小節與部距 ↓");
+                        return gap.checked ? "Gap above staff " + staff.value + " ↓" : root.ui("Moves and gaps ↓", "小節、部距（譜表間距）↓");
                     }
-                    var shortCount = root.width >= 320 && root.counts && root.counts.length <= 3;
-                    return root.ui("↑ Systems per page", "↑ 每頁行數") + (shortCount ? " · " + root.counts : "");
+                    var shortCount = root.width >= 320 && root.counts && root.countDraft.length <= 3;
+                    return root.ui("↑ Systems per page", "↑ 每頁大行數") + (shortCount ? " · " + root.countDraft : "");
                 }
                 palette.buttonText: fixPages ? root.errorInk : pages.palette.buttonText
                 flat: true
                 verticalPadding: 0
                 horizontalPadding: 0
                 font.underline: true
-                Accessible.description: root.disabledReason + " " + (returning ? root.ui("Return to systems per page.", "返回每頁行數。")
+                Accessible.description: root.disabledReason + " " + (returning ? root.ui("Return to systems per page.", "返回每頁大行數。")
                                                                               : root.ui("Go to the selected system, move and gap controls.", "前往所選大行、小節移動與部距。"))
                 onClicked: {
                     if (returning) {
@@ -882,28 +962,57 @@ HarpScoreJianpu {
                     }
                 }
             }
+            Item { Layout.fillWidth: true }
             Label {
+                id: emptyHint
+                visible: !move.popup.visible && !root.pasteError && !root.hasChanges
+                         && jumpButton.implicitWidth + implicitWidth + 8 <= navigation.parent.width
+                text: root.chinese ? "未變更" : root.width < 300 ? "No edits" : "No edits yet"
+            }
+            Button {
                 id: editHint
-                readonly property real room: form.width - jumpButton.implicitWidth - 8
-                visible: !move.popup.visible && !root.pasteError && (!root.hasChanges || (jumpButton.returning && !root.disabledReason))
-                         && implicitWidth <= room
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
-                text: {
-                    if (!root.hasChanges) return root.width < 300 ? root.ui("No edits", "尚未變更") : root.ui("No edits yet", "尚未變更");
-                    return root.chinese ? root.editCount + " 項變更" : root.editCount + (root.editCount === 1 ? " edit" : " edits");
+                readonly property real room: navigation.parent.width - jumpButton.implicitWidth - 8
+                visible: jumpButton.visible && jumpButton.returning && !move.popup.visible && !root.pasteError
+                         && !!root.requestSummary && !confirmLink.visible && implicitWidth <= room
+                text: root.chinese ? root.editCount + " 項變更" : root.editCount + (root.editCount === 1 ? " edit" : " edits")
+                flat: true
+                horizontalPadding: 0
+                verticalPadding: 0
+                implicitWidth: Math.ceil(implicitContentWidth)
+                font.underline: true
+                Accessible.name: root.ui("Review ", "檢閱 ") + text
+                Accessible.description: root.requestSummary
+                onClicked: form.contentItem.contentY = form.previewY
+            }
+            Button {
+                id: confirmLink
+                readonly property bool wide: root.width >= 480
+                parent: wide ? wideConfirm : navigation
+                visible: root.promptMove
+                text: root.ui(root.width < 290 ? "Confirm move" : "Confirm move first", "請先確認移動")
+                flat: true
+                horizontalPadding: 0
+                verticalPadding: 0
+                font.underline: true
+                palette.buttonText: root.warningInk
+                Accessible.description: moveHelp.text
+                onClicked: {
+                    confirmMove.forceActiveFocus(Qt.TabFocusReason);
+                    form.contentItem.contentY = form.endY;
                 }
-                Accessible.name: root.hasChanges ? root.requestSummary : text
             }
         }
         Button {
             id: gapFix
+            readonly property bool compact: root.height < 350 && form.endY > 0
+            parent: compact ? navigation : gapHelp.parent
             onVisibleChanged: if (visible) Qt.callLater(form.revealGapError)
             onActiveFocusChanged: if (activeFocus) Qt.callLater(form.revealGapError)
             visible: form.visible && !root.pasteError && root.validPages && !root.systemIssue
                      && root.validStaff && !root.validGap && !root.addingDecimal
-            text: root.disabledReason
-            Accessible.description: root.ui("Return to the minimum gap field.", "回到最小部距欄位。")
+            text: compact ? root.ui("Fix gap", "修正部距") : root.disabledReason
+            implicitWidth: Math.ceil(implicitContentWidth)
+            Accessible.description: root.disabledReason + " " + root.ui("Return to the minimum gap field.", "回到最小部距欄位。")
             flat: true
             horizontalPadding: 0
             verticalPadding: 0
@@ -913,7 +1022,11 @@ HarpScoreJianpu {
                 distance.forceActiveFocus(Qt.TabFocusReason);
                 if (root.addingDecimal) distance.cursorPosition = distance.length;
                 else distance.selectAll();
-                Qt.callLater(form.reveal, distance);
+                Qt.callLater(function () {
+                    if (root.addingDecimal && root.height < 350)
+                        form.contentItem.contentY = Math.min(form.endY, gap.mapToItem(fields, 0, 0).y);
+                    else form.reveal(distance);
+                });
             }
         }
         Label {
@@ -924,7 +1037,7 @@ HarpScoreJianpu {
                      && (root.validPages || (form.contentItem.contentY > pageHelp.y && !jumpButton.visible))))
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: root.pasteError || (root.validPages ? "" : root.ui("Systems per page · ", "每頁行數 · ")) + root.disabledReason
+            text: root.pasteError || (root.validPages ? "" : root.ui("Systems per page · ", "每頁大行數 · ")) + root.disabledReason
             color: root.pasteError || root.hasChanges ? root.errorInk : palette.windowText
         }
         ScrollView {
@@ -1000,7 +1113,7 @@ HarpScoreJianpu {
                         if (root.chinese) {
                             var steps = move.currentIndex ? "請確認第 " + row.value + "、" + (row.value + 1) + " 大行間是否已有小節移動。" : "";
                             if (gap.checked) steps += "請檢查第 " + row.value + " 大行第 " + staff.value + " 譜表上方的部距。";
-                            return "1. 關閉視窗後，" + (steps || "請核對換行位置與每頁行數。");
+                            return "1. 關閉視窗後，" + (steps || "請核對換行位置與每頁大行數。");
                         }
                         var check = move.currentIndex ? "systems " + row.value + " and " + (row.value + 1) + " for a moved measure."
                                   : gap.checked ? "system " + row.value + " for a changed gap above staff " + staff.value + "."
@@ -1023,7 +1136,7 @@ HarpScoreJianpu {
                     id: undoStep
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: (root.failed ? "3. " : "2. ") + root.ui("Use Undo only if this rebuild changed the score and is still the latest edit.", "只有這次重建確實改了譜，且仍是最新一筆編輯時，才使用復原。")
+                    text: (root.failed ? "3. " : "2. ") + root.ui("Use Undo only if this rebuild changed the score and is still the latest edit. If unsure, compare with a saved copy first.", "只有這次重建確實改了譜，且仍是最新一筆編輯時，才使用復原。若不確定，請先和之前儲存的副本比對。")
                 }
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 GridLayout {
@@ -1080,8 +1193,13 @@ HarpScoreJianpu {
             Layout.alignment: Qt.AlignRight
             // Reserve the longer final action to avoid shifting the footer during review.
             readonly property bool tightForm: form.visible && root.width < 290
-            columns: root.width >= 290 || (tightForm && closeButton.implicitContentWidth + 28 + columnSpacing
+            columns: wideConfirm.visible ? 3
+                     : root.width >= 290 || (tightForm && closeButton.implicitContentWidth + 28 + columnSpacing
                      + jumpMetrics.advanceWidth(root.ui("Apply and rebuild", "套用並重建")) <= form.width) ? 2 : 1
+            RowLayout {
+                id: wideConfirm
+                visible: confirmLink.wide && root.promptMove
+            }
             Button {
                 id: cancelButton
                 visible: !!root.pendingSettings
