@@ -32,7 +32,7 @@ const downloads = [
         <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
         <p>{t('包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。', 'Convert or rebuild Jianpu, set up a harmonica ensemble and refine the layout of an existing Jianpu score.')}</p>
         <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
-        {Astro.currentLocale !== 'en' && <p>外掛介面為英文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤處理對照</a></p>}
+        {Astro.currentLocale !== 'en' && <p>調整版面視窗支援繁體中文，其他指令為英文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤處理對照</a></p>}
         <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">

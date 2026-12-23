@@ -108,6 +108,19 @@ export function reviewPending(status: string) {
   return status.includes('待聽奏驗收');
 }
 
+const reviewTags = new Map(Object.entries({
+  '待聽奏驗收': ['待聽奏', 'Review pending'],
+  '編曲候選・待聽奏驗收': ['候選版', 'Draft'],
+  '既有範例・聽奏另計': ['範例', 'Sample'],
+}));
+/** Statuses the catalogue shortens, in the order its key explains them. */
+export const REVIEW_STATUSES = [...reviewTags.keys()];
+
+/** One or two words for a list. The page has to define them: scoreCopy() gives the full status. */
+export function reviewTag(status: string, locale: Locale) {
+  return reviewTags.get(status)?.[locale === 'en' ? 1 : 0] ?? scoreCopy(status, locale);
+}
+
 export function notationLabel(id: string, locale: Locale) {
   return notation[id as keyof typeof notation]?.[locale === 'en' ? 1 : 0] ?? id;
 }
@@ -121,6 +134,22 @@ export function editionEnsemble({ label, ensemble }: { label: string; ensemble: 
   const name = label.replace(/\s*(?:簡譜|五線譜)\s*/, '');
   if (name !== '總譜') return name || label;
   return { solo: '獨奏', duet: '二重奏', quartet: '四重奏', quintet: '五重奏' }[ensemble] ?? name;
+}
+
+/**
+ * Editions of the same ensemble, in the order of the notation filter. Pairs come first, so a
+ * two-column layout keeps both notations of an ensemble on one line.
+ */
+export function editionGroups<E extends { label: string; ensemble: string; notation: string }>(editions: E[]) {
+  const groups = new Map<string, E[]>();
+  for (const edition of editions) {
+    const name = editionEnsemble(edition);
+    groups.set(name, [...(groups.get(name) ?? []), edition]);
+  }
+  const order = ({ notation }: E) => NOTATIONS.indexOf(notation);
+  return [...groups]
+    .map(([name, group]) => ({ name, editions: group.sort((a, b) => order(a) - order(b)) }))
+    .sort((a, b) => a.editions.length % 2 - b.editions.length % 2);
 }
 
 const ensembleTags = {
@@ -149,6 +178,27 @@ export function ensembleKind({ label, ensemble }: { label: string; ensemble: str
 
 export function ensembleTag(id: EnsembleKind, locale: Locale) {
   return ensembleTags[id][locale === 'en' ? 1 : 0];
+}
+
+/**
+ * How a list names each of a piece's edition groups. "detail" tells apart groups the ensemble alone
+ * does not. "note" is the edition's own label where the ensemble is enough.
+ */
+export function groupLabels(groups: ReturnType<typeof editionGroups<{ label: string; ensemble: string; notation: string; staves?: number }>>, locale: Locale) {
+  const kinds = groups.map(({ editions }) => ensembleKind(editions[0]));
+  return groups.map(({ name, editions: [edition] }, i): { name: string; detail?: string; note?: string } => {
+    const kind = kinds[i];
+    if (kind === 'other') {
+      if (name !== '總譜') return { name: scoreCopy(name, locale) };
+      return {
+        name: locale === 'en' ? 'Ensemble not specified' : '編制未標明',
+        detail: edition.staves ? quantity(locale, edition.staves, '個譜表', 'staff', 'staves') : undefined,
+      };
+    }
+    const own = name === ensembleTags[kind][0] ? undefined : editionNotes(edition, locale).name;
+    const shared = kinds.filter((id) => id === kind).length > 1;
+    return { name: ensembleTag(kind, locale), [shared ? 'detail' : 'note']: own };
+  });
 }
 
 /** Edition label plus its notation, unless the label already says it. */

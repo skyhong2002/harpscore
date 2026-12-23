@@ -2,9 +2,9 @@
 import { getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ScorePreview from '../../components/ScorePreview.astro';
-import { REPO, pieceFile, url, type Edition, type Piece } from '../../lib/site';
+import { REPO, pieceFile, url, type Piece } from '../../lib/site';
 import { localize } from '../../lib/i18n';
-import { editionEnsemble, editionName, editionNotes, notationLabel, notationTag, quantity, reviewPending, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
+import { editionEnsemble, editionGroups, editionName, editionNotes, notationLabel, notationTag, quantity, reviewPending, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
 import { usesSourceTerm } from '../docs/terms';
 
 interface Props { piece: Piece }
@@ -16,12 +16,8 @@ const composer = scoreCopy(piece.composer, locale);
 const summary = piece.summary && scoreCopy(piece.summary, locale);
 const license = scoreCopy(piece.license, locale);
 // The same ensemble in another notation sits next to it, in the shortcuts and in the cards.
-const groups = new Map<string, Edition[]>();
-for (const edition of piece.editions) {
-  const name = editionEnsemble(edition);
-  groups.set(name, [...(groups.get(name) ?? []), edition]);
-}
-const editions = [...groups.values()].flat();
+const groups = editionGroups(piece.editions);
+const editions = groups.flatMap((group) => group.editions);
 // A status shared by every edition is stated once, above the cards.
 const [{ status: firstStatus }] = editions;
 const sharedStatus = editions.length > 1 && editions.every(({ status }) => status === firstStatus) ? firstStatus : undefined;
@@ -37,10 +33,12 @@ const { Content } = readme ? await render(readme) : { Content: null };
 <Base title={piece.title} description={summary} current="pieces">
   <div class="wrap">
     <header class="page-head">
+      <div class="work">
       <a class="back" href={page('pieces/')} data-filtered={t('← 回到篩選結果', '← Back to filtered scores')}>{t('← 曲目展示', '← Scores')}</a>
       <h1 lang={sourceLanguage(piece.title)}>{piece.title}</h1>
       <p class="composer" lang={sourceLanguage(composer)}>{composer}</p>
       {summary && <p class="lead" lang={sourceLanguage(summary)}>{splitQuantities(summary).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>}
+      </div>
       <dl class="facts">
         {piece.meter && <div><dt>{t('拍號', 'Meter')}</dt><dd>{piece.meter}</dd></div>}
         {piece.tempo && <div><dt>{t('速度', 'Tempo')}</dt><dd class="nowrap">{scoreCopy(piece.tempo, locale)}</dd></div>}
@@ -60,7 +58,7 @@ const { Content } = readme ? await render(readme) : { Content: null };
         <nav class="shortcuts" aria-labelledby="shortcuts-title">
           <p id="shortcuts-title">{t('跳至版本', 'Jump to edition')} <span aria-hidden="true">↓</span></p>
           <ul role="list">
-            {[...groups].map(([name, group]) => {
+            {groups.map(({ name, editions: group }) => {
               const ensemble = scoreCopy(name, locale);
               return (
                 <li>
@@ -96,9 +94,6 @@ const { Content } = readme ? await render(readme) : { Content: null };
                   {status && <div><dt>{t('狀態', 'Status')}</dt><dd class:list={{ pending: status.pending }} lang={status.lang}>{status.text}</dd></div>}
                 </dl>}
               </div>
-              <p class="edition-actions">
-                <a class="button" href={pieceFile(piece, edition.file)} download>{t('下載可編輯譜', 'Download score')}<span class="sr-only">{t(`：${label}，${notation}`, `: ${label}, ${notation}`)}</span> <small>MSCZ</small></a>
-              </p>
               {edition.image && (
                 <a class="edition-preview" href={pieceFile(piece, edition.image)}>
                   <span class="score"><ScorePreview src={pieceFile(piece, edition.image)} loading={index ? 'lazy' : 'eager'}
@@ -107,6 +102,9 @@ const { Content } = readme ? await render(readme) : { Content: null };
                   <span class="enlarge">{t('放大第一頁', 'Enlarge page 1')}</span>
                 </a>
               )}
+              <p class="edition-actions">
+                <a class="button" href={pieceFile(piece, edition.file)} download>{t('下載可編輯譜', 'Download score')}<span class="sr-only">{t(`：${label}，${notation}`, `: ${label}, ${notation}`)}</span> <small>MSCZ</small></a>
+              </p>
             </article>
           );
         })}
@@ -161,16 +159,19 @@ const { Content } = readme ? await render(readme) : { Content: null };
 </script>
 
 <style>
-  .back { display: inline-block; font-size: .86rem; margin-bottom: .65rem; }
-  .composer { margin: -.6rem 0 1rem; color: var(--muted); font-weight: 650; }
+  .page-head { display: grid; gap: 1.1rem 3rem; padding-block: clamp(1.1rem, 3vw, 2.25rem) 0; }
+  .work { min-width: 0; }
+  .back { display: inline-block; font-size: .86rem; margin-bottom: .5rem; }
+  h1 { margin-bottom: .35rem; }
+  .composer { margin: 0; color: var(--muted); font-weight: 650; }
+  .page-head p.lead { margin-top: .6rem; font-size: 1.02rem; line-height: 1.7; }
   h1, .lead { overflow-wrap: anywhere; }
-  .facts { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 1.5rem 0 0; border-block: 1px solid var(--line); padding-block: 1rem; }
-  .facts div { min-width: 0; }
-  .facts dt { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.08em; }
-  .facts dd { margin: 0; overflow-wrap: anywhere; }
-  .facts .license { flex: 0 1 auto; max-width: 52rem; }
+  /* One label column at every width, like the caption beside an exhibit. */
+  .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-content: start; gap: .3rem 1.1rem; margin: 0; padding-block: .8rem; border-block: 1px solid var(--line); font-size: .92rem; line-height: 1.65; }
+  .facts div { display: contents; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .nowrap { white-space: nowrap; }
-  .page-head { padding-bottom: 0; }
   #editions-title { margin-top: 2rem; }
   #editions-title small { margin-left: .4rem; color: var(--muted); font: 400 .9rem var(--sans); }
   .shortcuts { display: flex; align-items: baseline; gap: .5rem 1.5rem; }
@@ -182,29 +183,32 @@ const { Content } = readme ? await render(readme) : { Content: null };
   .shortcuts li { display: flex; align-items: center; gap: .75rem; min-width: 0; }
   .ensemble { font-size: .92rem; font-weight: 650; line-height: 1.4; }
   .choices { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
-  .choices a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: .88rem; line-height: 1.4; text-decoration: none; }
+  .choices a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .88rem; line-height: 1.4; text-decoration: none; }
   .choices a:hover { background: var(--accent-soft); border-color: var(--accent); }
-  .editions { --thumb: clamp(9rem, 34%, 11rem); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1.25rem; margin: 1.25rem 0 0; }
-  /* What the edition is and its download come first; page 1 stays a thumbnail beside them. */
-  .editions article { display: grid; grid-template: auto 1fr / minmax(0, 1fr) var(--thumb); gap: 1rem 1.25rem; min-width: 0; padding: 1.1rem; }
+  /* At most two columns, so both notations of an ensemble share a line. */
+  .editions { --thumb: 6.5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1rem; margin: 1.25rem 0 0; }
+  /* Page 1 is about as tall as the text and download beside it, which stay in one column. */
+  .editions article { display: grid; grid-template: auto 1fr / var(--thumb) minmax(0, 1fr); gap: .9rem 1.25rem; min-width: 0; padding: 1rem; }
   .editions article.plain { grid-template-columns: minmax(0, 1fr); }
+  .editions article.plain > * { grid-column: 1; }
   .editions article:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-  .edition-body { min-width: 0; }
-  .edition-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; font-size: 1.15rem; margin: 0; overflow-wrap: anywhere; }
+  .edition-body { grid-area: 1 / 2; min-width: 0; }
+  .edition-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .65rem; font-size: 1.15rem; margin: 0; overflow-wrap: anywhere; }
   .tag { padding: .15rem .55rem; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font: 600 .8rem/1.5 var(--sans); letter-spacing: 0; }
-  .edition-body dl { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: .2rem .9rem; margin: .8rem 0 0; font-size: .88rem; line-height: 1.6; }
-  .edition-body .notes { margin-top: .2rem; }
-  .edition-body dl div { display: contents; }
-  .edition-body dt { color: var(--muted); }
+  .edition-body dl { display: flex; flex-wrap: wrap; gap: .1rem 1.5rem; margin: .5rem 0 0; font-size: .88rem; line-height: 1.6; }
+  .edition-body dl div { display: flex; gap: .6rem; min-width: 0; }
+  .edition-body .notes { display: grid; margin-top: .1rem; }
+  .edition-body .notes div { gap: .9rem; }
+  .edition-body dt { flex: none; color: var(--muted); }
   .edition-body dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   /* The bar sits in the gap, so every value starts at the same edge. */
   .edition-body .pending { margin-left: -.55rem; }
-  .editions .edition-actions { display: flex; flex-wrap: wrap; align-items: center; align-self: start; gap: .5rem 1rem; margin: 0; }
+  .editions .edition-actions { grid-area: 2 / 2; align-self: start; margin: 0; }
   .edition-actions small { font-size: .75rem; font-weight: 400; }
-  .edition-preview { grid-column: 2; grid-row: 1 / 3; align-self: start; font-size: .82rem; line-height: 1.5; text-align: center; }
-  .edition-preview .score { display: block; margin-bottom: .45rem; }
+  .edition-preview { grid-area: 1 / 1 / 3 / 2; align-self: start; font-size: .82rem; line-height: 1.5; text-align: center; }
+  .edition-preview .score { display: block; margin-bottom: .35rem; border-radius: 3px; box-shadow: 0 1px 4px rgb(31 32 48 / 14%); }
   .edition-preview:hover .score { border-color: var(--accent); }
-  .edition-preview :global(.fallback) { font-size: .78rem; line-height: 1.45; }
+  .edition-preview :global(.fallback) { padding: 4px; font-size: .74rem; line-height: 1.45; }
   .records { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
   .records h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
   .records h3 { margin: 1.3rem 0 .3rem; font: 650 .95rem/1.6 var(--sans); }
@@ -213,28 +217,28 @@ const { Content } = readme ? await render(readme) : { Content: null };
   .records ul { display: flex; flex-wrap: wrap; gap: .2rem 1.75rem; list-style: none; margin: .4rem 0 0; padding: 0; font-size: .9rem; }
   .records li { min-width: 0; }
   .records li a { display: inline-block; padding-block: .35rem; overflow-wrap: anywhere; }
-  .single .editions { --thumb: clamp(9rem, 34%, 13rem); grid-template-columns: minmax(0, 46rem); }
+  .single .editions { --thumb: 8.5rem; grid-template-columns: minmax(0, 46rem); }
   .single .edition-body dl { font-size: .95rem; }
   /* With one edition, its records fill the space beside it. */
   @media (min-width: 900px) {
+    .page-head { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; }
     .sections.single { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
     .single .records { margin-top: 2rem; padding: .3rem 0 0 2rem; border-top: 0; border-left: 1px solid var(--line); }
   }
   @media (max-width: 575px) {
-    .facts { gap: .5rem 1.75rem; margin-top: 1rem; padding-block: .75rem; }
-    .facts .source, .facts .license { display: flex; gap: .8rem; flex: 1 1 100%; }
-    .facts .source dt, .facts .license dt { flex: none; line-height: 1.8rem; }
-    #editions-title { margin-top: 1.5rem; }
+    #editions-title { margin-top: 1.5rem; font-size: 1.3rem; }
+    .edition-actions .button { padding-inline: .6rem; }
     .shortcuts, .shortcuts ul { display: grid; gap: .5rem; }
     .shortcuts li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); }
-    .editions, .single .editions { --thumb: clamp(6.5rem, 38%, 9rem); gap: 1rem; }
+    .choices a { min-height: 2.75rem; }
+    .editions, .single .editions { --thumb: 5.75rem; }
+    .editions article { gap: .8rem 1rem; padding: .9rem; }
+    .single .edition-body dl { font-size: .88rem; }
     .records { margin-top: 2rem; }
-    /* Only the name and size stay beside the thumbnail. The notes get the full width. */
-    .editions article { grid-template-rows: auto 1fr; gap: .7rem .9rem; padding: 1rem; }
-    .edition-body { display: contents; }
-    .edition-body dl, .edition-body .notes { align-content: start; margin-top: 0; }
-    .edition-body .notes { grid-column: 1 / -1; }
-    .editions .edition-actions { grid-column: 1 / -1; }
+  }
+  @media (max-width: 359px) {
+    .editions, .single .editions { --thumb: 4.75rem; }
+    .edition-actions .button { width: 100%; padding-inline: .6rem; }
   }
   .readme { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
   .readme > h2 { margin: 0 0 .8rem; }

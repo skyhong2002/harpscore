@@ -5,60 +5,92 @@ import NoResults from '../../components/NoResults.astro';
 import ScorePreview from '../../components/ScorePreview.astro';
 import { ENSEMBLES } from '../../lib/brief.js';
 import { normalizeSearch } from '../../lib/filter-list';
-import { pieceFile, pieces, type Edition } from '../../lib/site';
+import { pieceFile, pieces, type Edition, type Piece } from '../../lib/site';
 import { localize } from '../../lib/i18n';
-import { ENSEMBLE_KINDS, NOTATIONS, editionName, ensembleKind, ensembleTag, notationLabel, notationTag, quantity, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
+import { ENSEMBLE_KINDS, NOTATIONS, REVIEW_STATUSES, editionGroups, editionName, ensembleKind, ensembleTag, groupLabels, notationLabel, notationTag, quantity, reviewTag, scoreCopy, sourceLanguage, splitQuantities } from '../../lib/score-copy';
 
 const { locale, t, page } = localize(Astro.currentLocale);
 const all = pieces();
 const editions = all.reduce((count, piece) => count + piece.editions.length, 0);
-const kindsOf = (list: Edition[]) => {
-  const present = new Set(list.map(ensembleKind));
-  return ENSEMBLE_KINDS.filter((id) => present.has(id));
-};
-const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
+const present = new Set(all.flatMap((piece) => piece.editions).map(ensembleKind));
+const ensembleKinds = ENSEMBLE_KINDS.filter((id) => present.has(id));
+
+const DRAFT = '編曲候選・待聽奏驗收';
+/** The status every edition shares, "mixed" when they differ, or undefined when none is recorded. */
+const statusOf = ({ editions: [first, ...rest] }: Piece) => rest.every(({ status }) => status === first?.status) ? first?.status : 'mixed';
+const statuses = new Set(all.map(statusOf));
+// The rows use one or two words. This key defines each of them once.
+const drafts = all.filter((piece) => statusOf(piece) === DRAFT);
+const rehearsalPending = drafts.every(({ summary }) => summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。');
+const key = REVIEW_STATUSES.filter((status) => statuses.has(status)).map((status) => ({
+  status,
+  meaning: status === DRAFT && rehearsalPending
+    ? t('編曲候選版，尚未完成聽奏與排練驗收', 'Arrangement draft · Listening and rehearsal reviews pending')
+    : status === '待聽奏驗收'
+      ? t('尚未完成聽奏驗收，排練前請先試奏各聲部', 'Listening review pending. Try each part before rehearsal.')
+      : scoreCopy(status, locale),
+}));
 ---
 <Base title={t('曲目展示', 'Scores')} description={t('HarpScore 製作的口琴編曲與記譜版本，每份附實際第一頁預覽與可編輯檔。', 'Harmonica arrangements and editions produced with HarpScore, with a first-page preview and editable file for each edition.')} current="pieces">
   <div class="wrap">
     <header class="page-head">
       <h1>{t('曲目展示', 'Scores')}</h1>
-      <p class="lead">{splitQuantities(t(`${all.length} 首曲目，共 ${editions} 個可編輯版本。`, `${all.length} pieces with ${editions} editable editions.`)).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>
-      <p class="review-note muted">{t('收錄不代表已通過聽奏或排練驗收。', 'Inclusion does not indicate listening or rehearsal approval.')}</p>
+      <p class="lead">{splitQuantities(t(`${all.length} 首曲目，共 ${editions} 個可編輯版本。選擇版本即可查看第一頁與下載。`, `${all.length} pieces with ${editions} editable editions. Choose an edition to see its first page and download it.`)).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>
       <FilterBar inputId="piece-search" countId="piece-count" label={t('找一首曲子', 'Find a piece')}
-        placeholder={t('搜尋曲名、作曲家或編制', 'Search by title, composer or ensemble')}
+        placeholder={t('搜尋曲名、作曲家或編制', 'Title, composer, ensemble')}
         count={t(`顯示 ${all.length} 首曲目`, `Showing ${quantity(locale, all.length, '首曲目', 'piece', 'pieces')}`)}>
-        <div class="field ensemble">
-          <label for="piece-ensemble">{t('編制', 'Ensemble')}</label>
-          <select id="piece-ensemble" name="ensemble" autocomplete="off">
-            <option value="">{t('全部', 'All')}</option>
-            {ensembleKinds.map(id => <option value={id}>{ensembleTag(id, locale)}</option>)}
-          </select>
+        <button type="button" class="filter-toggle" aria-expanded="false" aria-controls="piece-filters">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M1 6h4m5 0h9M1 14h9m5 0h4"/><circle cx="7.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/>
+          </svg>
+          {t('篩選', 'Filters')}
+        </button>
+        <div id="piece-filters">
+          <div class="field ensemble">
+            <label for="piece-ensemble">{t('編制', 'Ensemble')}</label>
+            <select id="piece-ensemble" name="ensemble" autocomplete="off">
+              <option value="">{t('全部', 'All')}</option>
+              {ensembleKinds.map(id => <option value={id}>{ensembleTag(id, locale)}</option>)}
+            </select>
+          </div>
+          <div class="field notation">
+            <label for="piece-notation">{t('記譜方式', 'Notation')}</label>
+            <select id="piece-notation" name="notation" autocomplete="off">
+              <option value="">{t('全部', 'All')}</option>
+              {NOTATIONS.map(id => <option value={id}>{notationTag(id, locale)}</option>)}
+            </select>
+          </div>
         </div>
-        <div class="field notation">
-          <label for="piece-notation">{t('記譜方式', 'Notation')}</label>
-          <select id="piece-notation" name="notation" autocomplete="off">
-            <option value="">{t('全部', 'All')}</option>
-            {NOTATIONS.map(id => <option value={id}>{notationTag(id, locale)}</option>)}
-          </select>
-        </div>
+        <p class="selected-filters"></p>
       </FilterBar>
+      {/* Below the search field, so opening it leaves the field where it is. */}
+      <details class="review-key">
+        <summary><strong>{t('驗收狀態說明', 'Review status guide')}</strong> <span>{t('收錄不代表已通過聽奏或排練驗收。', 'Inclusion does not indicate listening or rehearsal approval.')}</span></summary>
+        <dl>
+          {key.map(({ status, meaning }) => <div><dt class:list={{ draft: status === DRAFT }}>{reviewTag(status, locale)}</dt><dd>{meaning}</dd></div>)}
+        </dl>
+      </details>
     </header>
-    <ul class="grid" role="list" data-pieces>
+    <div class="catalogue" data-catalogue>
+    <div class="columns" aria-hidden="true">
+      <span class="work">{t('曲目', 'Piece')}</span><span class="state">{t('狀態', 'Status')}</span><span>{t('編制與記譜', 'Ensemble and notation')}</span>
+    </div>
+    <ul class="pieces" role="list">
       {all.map(piece => {
         const composer = scoreCopy(piece.composer, locale);
-        const status = piece.editions[0]?.status;
-        const sharedStatus = status && piece.editions.every(edition => edition.status === status);
-        const draft = sharedStatus && status === '編曲候選・待聽奏驗收';
-        const review = !sharedStatus ? t('各版本的驗收狀態見詳頁', 'See individual editions for review status')
-          : draft && piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。'
-            ? t('候選版 · 待聽奏與排練', 'Draft · Listening and rehearsal pending')
-            : scoreCopy(status, locale);
+        const status = statusOf(piece);
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
         const available = NOTATIONS.filter(id => piece.editions.some(e => e.notation === id));
-        const named = kindsOf(piece.editions).map(id => {
-          const label = ensembleTag(id, locale);
-          return id === 'other' ? t(`${label}的編制`, `Ensemble · ${label}`) : label;
-        });
+        const groups = editionGroups(piece.editions);
+        const labels = groupLabels(groups, locale);
+        // Two versions for the same ensemble stay in view: folding them would hide how they differ.
+        const ensembles = new Set(labels.map(({ name }) => name)).size;
+        // Editions without a stated ensemble cannot be counted as one.
+        const named = groups.every(({ editions }) => ensembleKind(editions[0]) !== 'other');
+        const overview = [
+          named && quantity(locale, ensembles, '種編制', 'ensemble'),
+          quantity(locale, piece.editions.length, '個版本', 'edition'),
+        ].filter(Boolean).join(' · ');
         const pieceKeywords = [piece.title, piece.composer, scoreCopy(piece.composer, 'en')];
         const editionKeywords = (edition: Edition) => {
           const kind = ensembleKind(edition);
@@ -72,31 +104,42 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
         const search = (keywords: string[]) => normalizeSearch([...pieceKeywords, ...keywords].join(' '));
         const alt = (edition: Edition) => t(`${piece.title}・${editionName(edition, locale)}第一頁`, `${piece.title} · ${editionName(edition, locale)}, page 1`);
         const href = page(`pieces/${piece.id}/`);
-        return <li class="card piece" data-piece data-notations={available.join(' ')} data-search={search(piece.editions.flatMap(editionKeywords))}>
+        // Every edition, one link each. The filter leaves the matching ones.
+        const list = <ul class="matches" role="list" aria-label={t(`${piece.title}：版本`, `${piece.title}: editions`)}>
+          {groups.map(({ editions }, i) => {
+            const { name, detail, note } = labels[i];
+            return <li data-group>
+              <span class="ensemble-name" aria-hidden="true">{name}{detail && <small>{detail}</small>}{note && <small data-note hidden>{note}</small>}</span>
+              <span class="choices">
+                {editions.map(edition => (
+                  <a href={`${href}#edition-${edition.id}`} data-edition data-notation={edition.notation} data-ensemble={ensembleKind(edition)} data-search={search(editionKeywords(edition))}
+                    data-image={edition.image && pieceFile(piece, edition.image)} data-alt={edition.image && alt(edition)}><span class="sr-only">{[name, detail].filter(Boolean).join(t('，', ', '))} </span>{notationTag(edition.notation, locale)}</a>
+                ))}
+              </span>
+            </li>;
+          })}
+        </ul>;
+        return <li class="piece" data-piece data-notations={available.join(' ')} data-search={search(piece.editions.flatMap(editionKeywords))}>
           {cover && <div class="score" data-cover><ScorePreview src={pieceFile(piece, cover.image!)} alt={alt(cover)} fallback={t('暫無預覽', 'No preview')} /></div>}
           <h2 lang={sourceLanguage(piece.title)}><a href={href} data-title>{piece.title}</a></h2>
           <p class="meta">
-            <span class:list={["review-status", { draft }]}>{review}</span>
             <span lang={sourceLanguage(composer)}>{composer}</span>
-            {named.length > 0 && <span data-ensembles>{named.map((name, i) =>
-              <span class="ensemble-name">{name}{i < named.length - 1 && t('、', ', ')}</span>)}</span>}
-            <span data-count>{quantity(locale, piece.editions.length, '個版本', 'edition')}</span>
-            {piece.bars && <span>{quantity(locale, piece.bars, '小節', 'bar')}</span>}
+            {piece.bars && <span class="nowrap">{quantity(locale, piece.bars, '小節', 'bar')}</span>}
+            <span data-count hidden></span>
           </p>
-          {/* Shown by the filter, one link per matching edition. */}
-          <ul class="matches" role="list" aria-label={t(`${piece.title}：符合的版本`, `${piece.title}: matching editions`)} hidden>
-            {piece.editions.map(edition => (
-              <li data-edition data-notation={edition.notation} data-ensemble={ensembleKind(edition)} data-search={search(editionKeywords(edition))}
-                data-image={edition.image && pieceFile(piece, edition.image)} data-alt={edition.image && alt(edition)}>
-                <a href={`${href}#edition-${edition.id}`}><span>{editionName(edition, locale)}</span> <span aria-hidden="true">→</span></a>
-              </li>
-            ))}
-          </ul>
-          <ul class="notations" role="list" aria-label={t('記譜方式', 'Notation')}>{available.map(id => <li data-tag={id}>{notationTag(id, locale)}</li>)}</ul>
-          <span class="open" aria-hidden="true">{t('查看版本與下載 →', 'Editions and downloads →')}</span>
+          {status && <p class:list={['review-status', { draft: status === DRAFT }]}>{status === 'mixed' ? t('依版本而異', 'Varies by edition') : reviewTag(status, locale)}</p>}
+          {/* Open in the markup, so every edition is there without scripts. Narrow screens fold it below. */}
+          {ensembles > 1
+            ? <details class="editions" open data-editions><summary>{overview}</summary>{list}</details>
+            : <div class="editions">{list}</div>}
         </li>;
       })}
     </ul>
+    </div>
+    {/* Before the first paint, so the list does not jump. The module below takes over from here. */}
+    <script is:inline>
+      if (matchMedia('screen and (max-width: 899px)').matches) for (const details of document.querySelectorAll('[data-editions]')) details.open = false;
+    </script>
     <NoResults id="piece-empty" title={t('沒有符合的曲目。', 'No matching scores.')}
       hints={{
         default: t('試試其他曲名、作曲家或編制。', 'Try another title, composer or ensemble.'),
@@ -112,44 +155,56 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
 
   const english = document.documentElement.lang === 'en';
   const items = [...document.querySelectorAll<HTMLElement>('[data-piece]')];
-  const grid = document.querySelector<HTMLElement>('[data-pieces]')!;
+  const catalogue = document.querySelector<HTMLElement>('[data-catalogue]')!;
   const count = document.getElementById('piece-count')!;
 
   const cards = new Map(items.map((item) => {
     const find = <T extends HTMLElement>(selector: string) => item.querySelector<T>(selector);
-    const editions = [...item.querySelectorAll<HTMLElement>('[data-edition]')];
+    const editions = [...item.querySelectorAll<HTMLAnchorElement>('[data-edition]')];
     const cover = find('[data-cover]');
     const image = cover?.querySelector('img');
     const title = find<HTMLAnchorElement>('[data-title]')!;
-    const total = find('[data-count]')!;
     for (const event of ['load', 'error']) image?.addEventListener(event, () => cover!.removeAttribute('data-swapping'));
     const card = {
-      editions, cover, image, title, total,
-      list: find('.matches')!,
-      open: find('.open')!,
-      tags: find('.notations')!,
+      editions, cover, image, title,
+      total: find('[data-count]')!,
+      groups: [...item.querySelectorAll<HTMLElement>('[data-group]')],
+      notes: [...item.querySelectorAll<HTMLElement>('[data-note]')],
       matched: editions,
       // What the page was built with, to go back to when the filter is cleared.
-      initial: { src: image?.getAttribute('src'), alt: image?.alt, href: title.href, total: total.textContent },
+      initial: { src: image?.getAttribute('src'), alt: image?.alt, href: title.href },
     };
     return [item, card] as const;
   }));
 
+  // Narrow screens fold the editions of a piece with several ensembles until a filter is set.
+  // Wide screens and filtered lists show them all, without the summary.
+  const folds = [...document.querySelectorAll<HTMLDetailsElement>('[data-editions]')];
+  const narrow = matchMedia('screen and (max-width: 899px)');
+  let filtered = false;
+  function fold() {
+    for (const details of folds) {
+      details.open = filtered || !narrow.matches;
+      details.querySelector('summary')!.hidden = filtered;
+    }
+  }
+  narrow.addEventListener('change', fold);
+
   function updateCard(card: NonNullable<ReturnType<typeof cards.get>>, values: Record<string, string>) {
-    const { editions, matched, cover, image, title, initial } = card;
+    const { editions, matched, cover, image, title, total, initial } = card;
     const narrowed = matched.length > 0 && (Boolean(values.notation) || matched.length < editions.length);
-    // The card previews and opens the same edition.
+    // The row previews and opens the same edition.
     const lead = narrowed
       ? matched.find((e) => e.dataset.notation === 'numbered' && e.dataset.image) ?? matched.find((e) => e.dataset.image) ?? matched[0]
       : undefined;
 
-    card.total.textContent = !narrowed ? initial.total
-      : english ? `${matched.length} of ${editions.length} ${editions.length === 1 ? 'edition' : 'editions'} ${matched.length === 1 ? 'matches' : 'match'}`
+    // Worth saying only when some of the piece's editions are left out.
+    total.hidden = !matched.length || matched.length === editions.length;
+    total.textContent = total.hidden ? ''
+      : english ? `${matched.length} of ${editions.length} editions ${matched.length === 1 ? 'matches' : 'match'}`
       : `符合 ${matched.length}／${editions.length} 個版本`;
-    // Each matching edition link already names its notation.
-    card.tags.hidden = narrowed;
-    card.list.hidden = !narrowed;
-    card.open.hidden = narrowed;
+    // A keyword may have matched an edition's own label.
+    for (const note of card.notes) note.hidden = !values.q;
 
     if (cover && image) {
       const src = lead ? lead.dataset.image : initial.src;
@@ -171,12 +226,20 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
       target.href = url.href;
     };
     for (const edition of editions) {
-      edition.hidden = !matched.includes(edition);
-      const anchor = edition.querySelector('a')!;
-      link(anchor, anchor.hash);
+      // Keywords may describe a piece that no single edition matches. Then all of them stay.
+      edition.hidden = matched.length > 0 && !matched.includes(edition);
+      link(edition, edition.hash);
     }
-    link(title, lead?.querySelector('a')!.hash ?? '');
+    for (const group of card.groups) group.hidden = !group.querySelector('[data-edition]:not([hidden])');
+    link(title, lead?.hash ?? '');
   }
+
+  const toggle = document.querySelector<HTMLButtonElement>('.filter-toggle')!;
+  const selection = document.querySelector<HTMLElement>('.selected-filters')!;
+  const filters = [...document.querySelectorAll<HTMLSelectElement>('#piece-filters select')];
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  });
 
   filterList({
     form: document.querySelector<HTMLFormElement>('[data-filter]')!,
@@ -190,8 +253,14 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
       return !(notation || ensemble) || card.matched.length > 0;
     },
     update({ shown, active, values }) {
+      selection.textContent = filters.filter(control => control.value).map(control => control.selectedOptions[0].text).join(' · ');
       for (const [item, card] of cards) if (!item.hidden) updateCard(card, values);
-      grid.toggleAttribute('data-single', shown === 1);
+      // Only when a filter is set or cleared. In between, what the reader opened stays open.
+      if (active !== filtered) {
+        filtered = active;
+        fold();
+      }
+      catalogue.hidden = !shown;
       const pieces = items.length === 1 ? 'piece' : 'pieces';
       count.textContent = active
         ? english ? `Showing ${shown} of ${items.length} ${pieces}` : `顯示 ${shown}／${items.length} 首曲目`
@@ -201,81 +270,126 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
 </script>
 
 <style>
-  .page-head { padding-bottom: 1.2rem; }
-  .ensemble, .notation { flex: 1 1 14.5rem; max-width: 22rem; }
-  .ensemble-name { display: inline-block; max-width: 100%; white-space: pre-wrap; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); list-style: none; margin: 0; padding: 0; }
-  .piece { position: relative; display: flex; flex-direction: column; min-width: 0; transition: border-color 0.15s, transform 0.15s; }
-  .piece[hidden] { display: none; }
-  .piece:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .piece .score { margin-bottom: 1rem; }
-  .score[data-swapping] :global(img) { opacity: 0; }
+  .page-head { padding-block: clamp(1.25rem, 4vw, 2.5rem) .4rem; }
+  h1 { margin-bottom: .5rem; }
   .nowrap { white-space: nowrap; }
-  /* Each separator hangs left of its item. At the start of a line it falls outside and is clipped. */
-  .piece:has(.matches:not([hidden])) [data-ensembles] { display: none; }
-  .piece .meta { display: flex; flex-wrap: wrap; align-content: start; column-gap: 1.1em; overflow: hidden; }
-  .meta span { min-width: 0; }
-  .review-note { margin: .2rem 0 0; font-size: .9rem; }
-  .meta .review-status { flex-basis: 100%; margin-bottom: .3rem; font-size: .86rem; line-height: 1.5; }
-  .review-status.draft { border-left: 3px solid var(--mark); padding-left: .45rem; color: var(--ink); font-weight: 600; }
-  /* Not positioned: that would lift the text above the link covering the card. */
-  .meta > span + span::before { content: '·'; content: '·' / ''; display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: center; }
-  @media (max-width: 575px) {
-    .piece { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) 30%; column-gap: 1rem; align-content: start; padding: 1rem; }
-    .piece > * { grid-column: 1; }
-    .piece .score { grid-column: 2; grid-row: 1 / 4; align-self: start; margin: 0; }
-    .piece .open, .piece .matches { grid-column: 1 / -1; }
-    .piece:has(.matches:not([hidden])) .score { grid-row: 1 / 3; }
-    .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
-    .piece p { margin: 0; font-size: .9rem; }
-    .piece .open { padding-top: .5rem; }
-  }
-  /* The whole first page stands beside the text, so neither leaves an empty band around the other. */
-  @media (min-width: 576px) {
-    .grid:not([data-single]) .piece { display: grid; grid-template: auto auto 1fr auto / clamp(7rem, 38%, 9.25rem) minmax(0, 1fr); column-gap: 1rem; padding: 1.1rem; }
-    .grid:not([data-single]) .piece > * { grid-column: 2; }
-    .grid:not([data-single]) .piece .score { grid-area: 1 / 1 / 4 / 2; align-self: start; margin: 0; }
-    .grid:not([data-single]) h2 { grid-row: 1; font-size: 1.15rem; }
-    .grid:not([data-single]) .meta { grid-row: 2; font-size: .9rem; }
-    .grid:not([data-single]) :is(.notations, .matches) { grid-row: 3; }
-    .grid:not([data-single]) .piece .open { grid-area: 4 / 1 / 5 / -1; padding-top: .6rem; align-self: end; }
-    .grid:not([data-single]) .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
-  }
-  /* A lone result gets a larger page. */
-  @media (min-width: 576px) {
-    .grid[data-single] { grid-template-columns: minmax(0, 49.9rem); }
-    [data-single] .piece { display: grid; grid-template: repeat(4, auto) 1fr / 13rem minmax(0, 1fr); column-gap: 1.75rem; }
-    [data-single] .piece > * { grid-column: 2; }
-    [data-single] .piece .score { grid-column: 1; grid-row: 1 / -1; align-self: start; margin: 0; }
-    [data-single] .piece:not(:has(> .score:not([hidden]))) > * { grid-column: 1 / -1; }
-    [data-single] .piece :is(.open, .matches) { margin-top: 0; }
-  }
-  .piece h2 { margin: 0 0 .4rem; font-size: 1.25rem; overflow-wrap: anywhere; }
-  /* One link per card, named by the title, with the whole card as its target. */
+  .review-key { color: var(--muted); font-size: .86rem; line-height: 1.6; }
+  .review-key dd { margin: 0; }
+  .review-key summary { cursor: pointer; width: fit-content; max-width: 100%; padding-block: .7rem; }
+  .review-key strong { margin-right: .4rem; color: var(--accent); font-weight: 600; }
+  .review-key dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .15rem .9rem; margin: 0 0 .8rem; }
+  .review-key dl div { display: contents; }
+  .review-key dt { color: var(--ink); font-weight: 600; }
+  /* The amber bar means "draft", here and in the rows. Other labels keep its space, so they all line up. */
+  .review-key dt, .review-status { padding-left: calc(.45rem + 3px); }
+  .draft { border-left: 3px solid var(--mark); }
+  .review-key .draft, .review-status.draft { padding-left: .45rem; }
+  #piece-filters { display: contents; }
+  .filter-toggle, .selected-filters { display: none; }
+  .ensemble, .notation { flex: 1 1 14.5rem; max-width: 22rem; }
+
+  .piece { position: relative; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; column-gap: 1rem; padding-block: .9rem; border-bottom: 1px solid var(--line); }
+  .pieces { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .columns { display: none; }
+  .piece .score { grid-area: 1 / 1 / 4 / 2; align-self: start; border-radius: 3px; box-shadow: 0 1px 3px rgb(31 32 48 / 14%); }
+  .piece .score :global(.fallback) { padding: 2px; font-size: .68rem; line-height: 1.35; }
+  .score[data-swapping] :global(img) { opacity: 0; }
+  .piece h2 { grid-area: 1 / 2 / 2 / -1; margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+  /* The title covers its row, so anywhere but an edition opens the piece. */
   .piece h2 a { color: inherit; text-decoration: none; }
-  .piece h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+  .piece h2 a::after { content: ''; position: absolute; inset: 0; }
+  .piece h2 a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; }
   .piece h2 a:focus-visible { outline: none; }
-  .piece h2 a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .piece p { overflow-wrap: anywhere; }
-  .notations:not([hidden]) { display: flex; align-content: start; align-items: start; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .6rem 0 .3rem; padding: 0; }
-  .notations li { padding: .1rem .55rem; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font-size: .78rem; }
-  /* Above the title link, which covers the rest of the card. */
-  .matches { position: relative; z-index: 1; list-style: none; margin: .5rem 0 0; padding: 0; font-size: .9rem; line-height: 1.5; }
-  .matches a { font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; padding: .35rem 0; border-bottom: 1px solid var(--line); text-decoration: none; }
-  .matches a:hover span:first-child { text-decoration: underline; }
-  .open { color: var(--accent); margin-top: auto; padding-top: 1rem; font-size: .9rem; }
+  .piece h2 a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .piece p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.6; overflow-wrap: anywhere; }
+  /* Each separator hangs left of its item. At the start of a line it falls outside and is clipped. */
+  .piece .meta { grid-area: 2 / 2; display: flex; flex-wrap: wrap; align-content: start; column-gap: 1.1em; overflow: hidden; }
+  .meta span { min-width: 0; }
+  .meta > span + span::before { content: '·'; content: '·' / ''; display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: center; }
+  .piece .review-status { grid-area: 2 / 3; align-self: start; }
+  .piece .review-status.draft { color: var(--ink); font-weight: 600; }
+
+  /* Above the title link, which covers the rest of the row. */
+  .editions { position: relative; z-index: 1; grid-area: 3 / 2 / 4 / -1; justify-self: start; margin-top: .5rem; min-width: 0; }
+  .editions summary { cursor: pointer; width: fit-content; min-height: 44px; color: var(--accent); font-size: .88rem; font-weight: 600; line-height: 44px; }
+  /* One ensemble per line. */
+  .matches { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; list-style: none; margin: 0; padding: 0; }
+  .matches li { display: grid; grid-template-columns: 5.25rem minmax(0, auto); align-items: center; gap: .6rem; min-width: 0; }
+  .ensemble-name { font-size: .88rem; font-weight: 600; line-height: 1.4; }
+  .ensemble-name small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; }
+  .choices { position: relative; display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
+  .choices a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .86rem; line-height: 1.4; text-decoration: none; }
+  .choices a:hover { border-color: var(--accent); background: var(--accent-soft); }
   .collection-note { margin-top: 2.5rem; font-size: .9rem; max-width: 58rem; }
-  @media (prefers-reduced-motion: reduce) { .piece, .piece:hover { transition: none; transform: none; } }
+
+  @media (min-width: 900px) {
+    .catalogue { --columns: 3rem minmax(0, 1fr) 7.25rem minmax(0, 1.5fr); }
+    .columns, .piece { grid-template-columns: var(--columns); column-gap: 1.25rem; padding-inline: .75rem; }
+    .columns { display: grid; padding-block: .3rem; color: var(--muted); font-size: .8rem; }
+    .columns .work { grid-column: 1 / 3; }
+    .columns .state { padding-left: calc(.45rem + 3px); }
+    /* One row high unless a piece has several ensembles. The spare height goes below the composer. */
+    .piece { grid-template-rows: auto 1fr; padding-block: .7rem; }
+    .piece:hover { background: #fff; }
+    .piece .score { grid-row: 1 / 3; }
+    .piece h2 { grid-area: 1 / 2; padding-top: .3rem; }
+    .piece .meta { grid-area: 2 / 2; }
+    .piece .review-status { grid-area: 1 / 3; margin-top: .45rem; }
+    .editions { grid-area: 1 / 4 / 3 / 5; align-self: start; margin: 0; }
+    .editions summary { display: none; }
+    .matches li { grid-template-columns: 6.5rem minmax(0, auto); }
+  }
+  @media (min-width: 900px) and (pointer: fine) {
+    .choices a { min-height: 2.25rem; }
+  }
   @media (max-width: 575px) {
     .ensemble, .notation { max-width: none; }
     .page-head :global(.fields) { gap: .55rem; }
-    .page-head :global(.search) { flex-basis: 100%; }
-    .page-head :global(.filter-bar) { margin-top: 1rem; }
-    .page-head { padding-block: 1.25rem .75rem; }
-    .page-head h1 { margin-bottom: .4rem; font-size: 1.6rem; }
-    .page-head .lead { font-size: .95rem; }
+    .page-head h1 { margin-bottom: .3rem; font-size: 1.6rem; }
+    .page-head .lead { font-size: .95rem; line-height: 1.65; }
+    .piece { column-gap: .65rem; }
+    .piece [data-editions][open] summary { margin-left: 3.9rem; }
+    .piece [data-editions][open] { grid-column: 1 / -1; justify-self: stretch; }
+    .piece [data-editions] .matches { gap: .6rem; }
+    .piece [data-editions] .ensemble-name { align-self: start; padding-top: .7rem; }
+    .page-head :global(.filter-bar) { margin-top: .45rem; }
+    .page-head { padding-top: .8rem; }
+    .review-key summary { padding-block: .45rem; min-height: 44px; }
+    .review-key dl { margin-bottom: .25rem; }
+    .matches li { gap: .4rem; grid-template-columns: 4.6rem minmax(0, auto); }
+    .choices a { padding-inline: .52rem; }
   }
-  @media (min-width: 360px) and (max-width: 510px) {
-    .page-head .field { flex-basis: 100%; align-items: center; grid-template-columns: 5.5rem minmax(0, 1fr); }
+  /* The ensemble goes above its editions when both no longer fit on a line. */
+  @media (max-width: 359px) {
+    .matches li { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+    .piece [data-editions] .ensemble-name { padding-top: 0; }
+  }
+  @media (max-width: 575px) {
+    .page-head :global(.fields .search) { flex: 1 1 0; min-width: 0; }
+    .filter-toggle {
+      display: flex; gap: .4rem; align-items: center; justify-content: center;
+      border: 1px solid var(--accent); border-radius: 8px; padding: .4rem .65rem;
+      background: white; color: var(--accent); font: 600 .9rem var(--sans); cursor: pointer;
+    }
+    .filter-toggle[aria-expanded="true"] { background: var(--accent); color: white; }
+    .filter-toggle[aria-expanded="false"] ~ .selected-filters:not(:empty) {
+      display: block; margin: 0; flex-basis: 100%; color: var(--accent-ink); font-size: .9rem;
+    }
+    .filter-toggle[aria-expanded="false"] + #piece-filters { display: none; }
+    #piece-filters { display: grid; flex-basis: 100%; gap: .5rem; }
+    .page-head .field { align-items: center; grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .page-head :global(.fields .field) { gap: .15rem; }
+    .page-head :global(.fields .search label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .page-head :global(.fields select) { padding-left: .5rem; padding-right: 1.8rem; background-position: right .5rem center; }
+    .piece:has([data-editions]) .editions { margin-top: .12rem; }
+    .piece:has([data-editions]) .score { grid-row: 1 / 4; }
+    .piece:has([data-editions]) .matches { margin-top: .35rem; }
+    .piece:has([data-editions]) .meta { min-height: 1.6em; }
+    .piece:has([data-editions]) { grid-template-rows: auto auto auto; }
+    .piece:has([data-editions]) .score { width: 2.75rem; }
+  }
+  @media (max-width: 359px) {
+    .page-head .field { grid-template-columns: minmax(0, 1fr); }
+    .filter-toggle svg { display: none; }
   }
 </style>

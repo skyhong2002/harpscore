@@ -22,7 +22,7 @@ const barlines = {
 function viewport(file: keyof typeof assets) {
   const image = assets[file];
   const scale = 'scale' in image ? image.scale : 1;
-  return { width: image.width / scale, height: image.height / scale, scale };
+  return { width: image.width / scale, height: image.height / scale };
 }
 const staffCenters = [61, 160, 260, 360];
 // Crop between parts, retaining all musical ink from the verified renders.
@@ -32,6 +32,9 @@ const cuts = {
   '9-12': [[0, 0], [104, 112], [181, 181], [234, 234], [307, 307]],
   '33-36': [[0, 0], [91, 91], [151, 151], [209, 209], [282, 282]],
 };
+// Leave the treble mf above the second part, and the low ledger lines
+// above Chord. Both excerpts share these staff gaps (160 dpi units).
+const staffCuts = [[9, 9], [130, 130], [219, 219], [318, 318], [409, 409]];
 const parts = ['C H. 1', 'C H. 2', 'DB H.', 'Chord'];
 const clefs = [t('高音', 'Treble'), t('高音', 'Treble'), t('低音', 'Bass'), t('單線', '1 line')];
 const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`, `Bars ${passage.replace('-', '–')}`);
@@ -48,13 +51,18 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     <div class="passages" role="group" aria-label={t('對照小節', 'Compare passages')}>
       {passages.map((passage, i) => <button type="button" data-passage-option={passage} aria-pressed={i === 0}>{bars(passage)}</button>)}
     </div>
-    <label class="side-by-side"><input type="checkbox" checked />{t('每兩小節並排', 'Pair two bars per row')}</label>
     <div class="segmented" role="group" aria-label={t('記譜方式', 'Notation mode')}>
       {formats.map((format) => <button type="button" data-format-option={format.id} aria-pressed={format.id === 'numbered'}>{format.label}</button>)}
     </div>
   </div>
   <div class="legend">
     <span>{t('拍號 2/2', 'Time signature 2/2')}</span>
+    <label class="by-part"><input type="checkbox" checked />{t('逐聲部', 'By part')}</label>
+    <div class="arrangement" role="group" aria-label={t('對照排法', 'Comparison layout')}>
+      <button type="button" data-layout="parts" aria-pressed="true">{t('逐聲部', 'By part')}</button>
+      <button type="button" data-layout="columns" aria-pressed="false">{t('左右並排', 'Side by side')}</button>
+      <button type="button" data-layout="stack" aria-pressed="false">{t('上下排列', 'Stacked')}</button>
+    </div>
     <span class="zoom-hint">{t('點選小節放大', 'Select a bar to zoom')}</span>
   </div>
   <div class="comparison-paper">
@@ -64,7 +72,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         {[false, true].map(continuation => formats.map((format) => {
           if (format.id === 'both') return null;
           const file = `entertainer-${format.id}-${passage}.webp` as keyof typeof assets;
-          const { width, height, scale } = viewport(file);
+          const { width, height } = viewport(file);
           const lines = barlines[passage][format.id];
           const middle = lines[1];
           // The two unmodified crops have different vertical spacing.
@@ -114,7 +122,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
                 )}
                 {continuation
                   ? <span class="second"></span>
-                  : <span class="first"><img data-lines={lines.map(x => x * scale).join(',')} src={src} width={width} height={height}
+                  : <span class="first"><img data-lines={lines.map(x => x / width).join(',')} src={src} width={width} height={height}
                     loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
                     alt={t(`${piece} 四重奏${format.label}${bars(passage)}`, `${piece} quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} /></span>}
               </span>
@@ -126,29 +134,70 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
             </div>}
           </div>;
         }))}
+        {/* Each strip is a window onto an unscaled source aspect ratio.
+            In the reader the windows pan together across all four bars. */}
+        {[0, 1, 2].map(half => {
+          const full = half === 2;
+          const start = parseInt(passage, 10) + 2 * half;
+          const title = full ? bars(passage) : bars(`${start}-${start+1}`);
+          const Row = full ? 'div' : 'button';
+          const ruler = (id: 'numbered' | 'staff') => {
+            const {width} = viewport(`entertainer-${id}-${passage}.webp`);
+            const edges = [0, ...barlines[passage][id], width];
+            return <div class="ruler" aria-hidden="true">
+              <span>{id === 'staff' ? t('五線譜', 'Staff') : t('簡譜', 'Jianpu')}</span>
+              {edges.slice(1).map((edge,i) => <span style={`flex: ${edge - edges[i]}`}>{parseInt(passage,10) + i}</span>)}
+            </div>;
+          };
+          return <div class={full ? 'duo-source' : 'duo'} data-half={half}>
+            {full && ruler('numbered')}
+            {!full && <strong>{title} · {t('簡譜與五線譜', 'Jianpu & staff')}</strong>}
+            {parts.map((name, i) => (
+              <Row class="voice" data-voice={i} type={full ? undefined : 'button'}>
+                <span class="part-name">{name}<span>{clefs[i]}</span></span>
+                <span class="music">
+                  {(['numbered', 'staff'] as const).map(id => {
+                    const {width, height} = viewport(`entertainer-${id}-${passage}.webp`);
+                    const middle = barlines[passage][id][1];
+                    const span = full ? width : (half ? width - middle : middle) + 1;
+                    const edges = id === 'staff' ? staffCuts : cuts[passage];
+                    const [a,b] = edges[i], [c,d] = edges[i+1];
+                    const h = d - a;
+                    const y = (n: number) => 100 * n / height + '%';
+                    return <span class="strip" data-source={id} style={`aspect-ratio: ${span}/${h}`}>
+                      <span style={`width: ${100 * width / span}%; aspect-ratio: ${width}/${height};
+                        ${half === 1 ? 'right' : 'left'}: 0; top: ${-100 * a / h}%;
+                        clip-path: polygon(0 ${y(a)},80% ${y(a)},80% ${y(b)},100% ${y(b)},100% ${y(d)},80% ${y(d)},80% ${y(c)},0 ${y(c)})`} />
+                    </span>;
+                  })}
+                </span>
+                {!full && <span class="sr-only">{title} · {t('放大對照', 'Zoom comparison')}</span>}
+              </Row>
+            ))}
+            {full && ruler('staff')}
+          </div>;
+        })}
       </div>
     ))}
   </div>
   <dialog aria-labelledby="detail-title">
     <div class="detail-bar">
-      <strong id="detail-title"></strong>
+      <strong id="detail-title" data-duet-title={t('The Entertainer 四重奏 · 簡譜與五線譜', 'The Entertainer · Jianpu and staff notation')}></strong>
       <div class="scale" role="group" aria-label={t('檢視範圍', 'View')}>
-        <button class="zoom" type="button" aria-pressed="true">{t('局部放大', 'Zoom')}</button>
-        <button class="fit" type="button" aria-pressed="false">{t('符合寬度', 'Fit width')}</button>
+        <button class="zoom" type="button" aria-pressed="true">{t('放大', 'Zoom')}</button>
+        <button class="fit" type="button" aria-pressed="false">{t('全段', 'Fit width')}</button>
       </div>
-      <a class="original">{t('原圖', 'Original')}</a>
+      <a class="original">{t('開啟原圖', 'Open image')}</a>
       <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
     <div class="detail-tools">
       <div class="detail-legend">
-        <span class="meter">{t('拍號 2/2', 'Time signature 2/2')}</span>
-        <span class="reading">
-          <b aria-hidden="true">{piece}</b>
-          <span>{t('簡譜', 'Jianpu')}</span><span>{t('五線譜', 'Staff')}</span> · {t('拍號 2/2', 'Meter 2/2')}
-        </span>
-        <button type="button" class="switch" data-numbered={t('改看簡譜', 'Show Jianpu')} data-staff={t('改看五線譜', 'Show staff')}>
-          <span class="switch-bar" data-label={t('第 # 小節', 'Bar #')}></span><span class="switch-label"></span>
-        </button>
+        <span class="reading"><b>{piece}</b>{t('拍號 2/2', 'Meter 2/2')}</span>
+        <div class="notation" role="group" aria-label={t('記譜方式', 'Notation')}>
+          <button type="button" data-solo="numbered">{t('簡譜', 'Jianpu')}</button>
+          <button type="button" data-solo="staff">{t('五線譜', 'Staff')}</button>
+          <button class="duet" type="button" aria-pressed="false">{t('對照', 'Both')}</button>
+        </div>
       </div>
       <div class="pan" role="group" aria-label={t('跳至小節', 'Jump to bar')}>
         <span><span class="swipe">{t('滑動或選小節', 'Swipe or pick a bar')}</span><span class="bar-name">{t('小節', 'Bar')}</span></span>
@@ -157,14 +206,22 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <p class="pan">{t('捲動譜面或選擇小節', 'Scroll the score or select a bar')}</p>
       <span class="bar-marker" aria-hidden="true"></span>
     </div>
+    <div id="fit-hint" class="fit-hint">{t('點選譜面放大', 'Select the score to zoom')}</div>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
       <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
       <img alt="" />
+      <span class="highlight" aria-hidden="true"></span>
+      <div class="duo-reader" role="img" aria-label={t('同聲部簡譜與五線譜對照', 'Jianpu and staff notation paired by part')}></div>
     </div>
+    <div class="navigator">
+      <p>{t('全段 · 點選小節與聲部定位', 'Full passage · Select a bar and part to navigate')}</p>
+      <div class="duo-reader"></div>
+    </div>
+    <div class="paired-overview"></div>
     <div class="overview">
       {[0, 1].map(() => (
         <button type="button">
-          <span class="pair-title"></span> · {t('點選小節放大', 'Select a bar to zoom')}
+          <span class="pair-title"></span> · <span class="overview-hint">{t('點選小節放大', 'Select a bar to zoom')}</span><span class="map-hint">{t('點選小節定位', 'Select a bar to jump')}</span>
           <span class="fragment">
             <span class="part-labels"></span>
             <span class="pair-crop"></span>
@@ -178,8 +235,19 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
 <script>
   for (const preview of document.querySelectorAll<HTMLElement>('[data-comparison]')) {
     const params = new URLSearchParams(location.search);
+    const byPart = preview.querySelector<HTMLInputElement>('.by-part input')!;
+    const layouts = [...preview.querySelectorAll<HTMLButtonElement>('[data-layout]')];
+    function arrange(layout: string) {
+      preview.dataset.arrangement = layout;
+      byPart.checked = layout === 'parts';
+      layouts.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.layout === layout)));
+      updateHint();
+    }
+    byPart.addEventListener('change', () => arrange(byPart.checked ? 'parts' : 'stack'));
+    layouts.forEach(button => button.addEventListener('click', () => arrange(button.dataset.layout!)));
+    arrange('parts');
     function updateHint() {
-      const visible = [...preview.querySelectorAll<HTMLElement>('.excerpt')].some(link => link.getClientRects().length);
+      const visible = [...preview.querySelectorAll<HTMLElement>('.excerpt, .duo')].some(link => link.getClientRects().length);
       preview.toggleAttribute('data-has-preview', visible);
     }
     for (const option of ['format', 'passage'] as const) {
@@ -195,7 +263,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           select(button);
           updateHint();
           if (preview.dataset.format === 'both') {
-            const pair = preview.querySelector(`[data-passage-panel="${preview.dataset.passage}"] [data-notation="staff"]`)!;
+            const passage = preview.querySelector(`[data-passage-panel="${preview.dataset.passage}"]`)!;
+            const duo = passage.querySelector('.duo')!;
+            const pair = duo.clientHeight ? duo : passage.querySelector('[data-notation="staff"]')!;
             if (pair.getBoundingClientRect().bottom > innerHeight) {
               preview.querySelector('.comparison-bar')!.scrollIntoView({ block: 'start' });
             }
@@ -215,28 +285,51 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const zoom = dialog.querySelector<HTMLButtonElement>('.zoom')!;
     const fit = dialog.querySelector<HTMLButtonElement>('.fit')!;
     const paper = dialog.querySelector<HTMLElement>('.detail-paper')!;
+    const duet = dialog.querySelector<HTMLButtonElement>('.duet')!;
+    const reader = dialog.querySelector<HTMLElement>('.duo-reader')!;
+    const passageMap = dialog.querySelector<HTMLElement>('.navigator .duo-reader')!;
+    const isDuet = () => duet.getAttribute('aria-pressed') === 'true';
+    const ruler = () => isDuet() ? reader.querySelector<HTMLElement>('.music')! : detail;
+    const anchors = () => isDuet() ? reader.querySelectorAll<HTMLElement>('.part-name') : labels;
     const marker = dialog.querySelector<HTMLElement>('.bar-marker')!;
-    const toggle = dialog.querySelector<HTMLButtonElement>('.switch')!;
-    const bar = toggle.querySelector<HTMLElement>('.switch-bar')!;
+    const heading = dialog.querySelector('strong')!;
+    const solos = [...dialog.querySelectorAll<HTMLButtonElement>('[data-solo]')];
+    const pairedOverview = dialog.querySelector<HTMLElement>('.paired-overview')!;
+    const isFit = () => fit.getAttribute('aria-pressed') === 'true';
+    const primary = () => dialog.hasAttribute('data-clefs') ? 'staff' : 'numbered';
+    function allowComparison(available: boolean) {
+      duet.disabled = !available;
+      for (const button of solos) button.disabled = !available && button.dataset.solo !== primary();
+    }
     const overview = dialog.querySelector<HTMLElement>('.overview')!;
     const pairs = [...overview.querySelectorAll('button')];
     const labels = paper.querySelectorAll<HTMLElement>('.part-labels span');
     const jumps = [...dialog.querySelectorAll<HTMLButtonElement>('.pan button')];
-    let boundaries: number[] = [];
+    const measureLines = (image: HTMLImageElement) => [0, ...image.dataset.lines!.split(',').map(Number), 1];
+    let boundaries: number[] = [], numbered: number[] = [], staff: number[] = [];
+    const trackLines = () => isDuet() ? numbered : boundaries;
     let current = 0;
     let voice = 0;
     let lastTop = 0;
     let overviewTop = 0;
+    let pairedTop = 0;
     let alternate: HTMLImageElement;
     function showScore(image: HTMLImageElement) {
       const panel = image.closest<HTMLElement>('.version-panel')!;
       const passage = panel.parentElement!;
       const other = panel.dataset.notation === 'staff' ? 'numbered' : 'staff';
       alternate = passage.querySelector<HTMLImageElement>(`[data-notation="${other}"] img`)!;
-      toggle.querySelector('.switch-label')!.textContent = toggle.dataset[other]!;
-      toggle.disabled = !alternate.naturalWidth;
-      if (!alternate.complete) alternate.loading = 'eager';
       dialog.toggleAttribute('data-clefs', panel.dataset.notation === 'staff');
+      allowComparison(!!alternate.naturalWidth);
+      reader.replaceChildren(...Array.from(passage.querySelectorAll('.duo-source > *'), row => row.cloneNode(true)));
+      passageMap.replaceChildren(...Array.from(reader.children, row => row.cloneNode(true)));
+      for (const row of passageMap.querySelectorAll<HTMLElement>('.voice')) {
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+      }
+      pairedOverview.replaceChildren(...Array.from(passage.querySelectorAll('.duo'), pair => pair.cloneNode(true)));
+      for (const id of ['numbered', 'staff']) dialog.style.setProperty('--' + id, passage.style.getPropertyValue('--' + id));
+      if (!alternate.complete) alternate.loading = 'eager';
       detail.src = image.src;
       detail.alt = image.alt;
       detail.width = image.naturalWidth;
@@ -251,20 +344,30 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         pair.querySelector('.pair-title')!.textContent = source.querySelector('.range')!.textContent;
         pair.querySelector('.part-labels')!.replaceChildren(...Array.from(rows, row => row.cloneNode(true)));
       });
-      dialog.querySelector('strong')!.textContent = image.alt;
+      heading.textContent = image.alt;
       dialog.querySelector('a')!.href = image.src;
       const firstBar = parseInt(passage.dataset.passagePanel!, 10);
       jumps.forEach((button, i) => button.textContent = String(firstBar + i));
-      boundaries = [0, ...image.dataset.lines!.split(',').map(x => Number(x) / image.naturalWidth), 1];
+      boundaries = measureLines(image);
+      const source = (id: string) => passage.querySelector<HTMLImageElement>(`[data-notation="${id}"] img`)!;
+      numbered = measureLines(source('numbered'));
+      staff = measureLines(source('staff'));
     }
     function centerPart() {
-      if (overview.clientHeight) {
+      if (pairedOverview.clientHeight) {
+        const row = pairedOverview.querySelectorAll<HTMLElement>('.voice')[Math.floor(current / 2) * 4 + voice];
+        pairedOverview.scrollTop += row.getBoundingClientRect().top - pairedOverview.getBoundingClientRect().top - (pairedOverview.clientHeight - row.clientHeight) / 2;
+        pairedTop = pairedOverview.scrollTop;
+        return;
+      }
+      if (overview.clientHeight && fit.getAttribute('aria-pressed') === 'true') {
         const target = pairs[Math.floor(current / 2)].querySelectorAll<HTMLElement>('.part-labels span')[voice];
         overview.scrollTop += target.getBoundingClientRect().top - overview.getBoundingClientRect().top - overview.clientHeight / 2;
         overviewTop = overview.scrollTop;
         return;
       }
-      paper.scrollTop = labels[voice].offsetTop - paper.clientHeight / 2;
+      const row = anchors()[voice].getBoundingClientRect();
+      paper.scrollTop += row.top + row.height / 2 - paper.getBoundingClientRect().top - paper.clientHeight / 2;
       lastTop = paper.scrollTop;
     }
     function rememberPart() {
@@ -280,46 +383,131 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         voice = labels.length - 1;
         return;
       }
-      const center = paper.scrollTop + paper.clientHeight / 2;
-      const offsets = Array.from(labels, label => Math.abs(label.offsetTop - center));
+      const center = paper.getBoundingClientRect().top + paper.clientHeight / 2;
+      const offsets = Array.from(anchors(), label => {
+        const rect = label.getBoundingClientRect();
+        return Math.abs(rect.top + rect.height / 2 - center);
+      });
       voice = offsets.indexOf(Math.min(...offsets));
     }
-    toggle.addEventListener('click', () => {
+    function notation(both: boolean) {
+      duet.setAttribute('aria-pressed', String(both));
+      for (const button of solos) button.setAttribute('aria-pressed', String(!both && button.dataset.solo === primary()));
+      dialog.toggleAttribute('data-duet', both);
+      heading.textContent = both ? heading.dataset.duetTitle! : detail.alt;
+    }
+    for (const solo of solos) {
+      solo.addEventListener('click', () => {
+        if (solo.getAttribute('aria-pressed') === 'true') return;
+        rememberPart();
+        if (solo.dataset.solo !== primary()) showScore(alternate);
+        notation(false);
+        centerPart();
+        jump(current);
+      });
+    }
+    duet.addEventListener('click', () => {
+      if (isDuet()) return;
       rememberPart();
-      showScore(alternate);
+      notation(true);
       centerPart();
-      if (fit.getAttribute('aria-pressed') === 'false') jump(current);
+      jump(current);
     });
+    // A wide single score needs space beyond both ends to bring its
+    // outside measures to the reading point beside the sticky part labels.
+    function readingInset(track: HTMLElement) {
+      return isDuet() ? track.offsetLeft : labels[0].parentElement!.offsetWidth + parseFloat(getComputedStyle(paper).paddingLeft);
+    }
     function position() {
+      if (!paper.clientWidth) {
+        locate();
+        return;
+      }
       paper.toggleAttribute('data-previous', paper.scrollLeft > 1);
       paper.toggleAttribute('data-more', paper.scrollLeft + paper.clientWidth < paper.scrollWidth - 1);
-      const center = (paper.scrollLeft + (paper.clientWidth - detail.offsetLeft) / 2) / detail.clientWidth;
-      current = paper.scrollLeft <= 1 ? 0
-        : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
-        : boundaries.slice(1, -1).filter(x => x <= center).length;
-      bar.textContent = bar.dataset.label!.replace('#', jumps[current].textContent!) + ' · ';
+      const track = ruler();
+      const lines = trackLines();
+      const inset = readingInset(track);
+      const center = (paper.scrollLeft + (paper.clientWidth + inset) / 2 - track.offsetLeft) / track.clientWidth;
+      if (paper.scrollWidth > paper.clientWidth) {
+        current = paper.scrollLeft <= 1 ? 0
+          : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
+          : lines.slice(1, -1).filter(x => x <= center).length;
+      }
+      if (isDuet()) {
+        // The two renderers space bars differently. Follow the same fraction
+        // of the same bar at the reading point. Translate the intact staff
+        // render, never stretch its notes or cut a slur at a barline.
+        const panning = paper.scrollWidth > paper.clientWidth;
+        const i = numbered.slice(1, -1).filter(x => x <= center).length;
+        const fraction = (center - numbered[i]) / (numbered[i + 1] - numbered[i]);
+        const offset = center - (staff[i] + fraction * (staff[i + 1] - staff[i]));
+        // Space on both sides of the strips accommodates the full offset
+        // even at a scroll limit. Clamping it to the remaining scroll range
+        // could put the staff a measure ahead of the numbered score.
+        const shift = panning ? offset * track.clientWidth : 0;
+        reader.style.setProperty('--shift', shift + 'px');
+      }
+      paper.style.setProperty('--start', lines[current] * 100 + '%');
+      paper.style.setProperty('--end', lines[current + 1] * 100 + '%');
+      paper.style.setProperty('--bar-start', (track.offsetLeft + lines[current] * track.clientWidth) + 'px');
+      paper.style.setProperty('--bar-height', track.clientHeight + 'px');
+      paper.style.setProperty('--bar-width', ((lines[current + 1] - lines[current]) * track.clientWidth) + 'px');
       // Keep the marker outside the music and clear of the sticky part labels.
-      const edge = (index: number) => detail.offsetLeft + boundaries[index] * detail.clientWidth - paper.scrollLeft;
-      const left = Math.max(detail.offsetLeft, edge(current));
+      const edge = (index: number) => track.offsetLeft + lines[index] * track.clientWidth - paper.scrollLeft;
+      const left = Math.max(inset, edge(current));
       const right = Math.min(paper.clientWidth, edge(current + 1));
       marker.style.left = left + 'px';
       marker.style.width = Math.max(0, right - left) + 'px';
+      locate();
+    }
+    function locate() {
+      if (isDuet()) {
+        reader.dataset.measure = passageMap.dataset.measure = String(current);
+        for (const [name, grid] of [['numbered', numbered], ['staff', staff]] as const) {
+          dialog.style.setProperty('--' + name + '-start', grid[current] * 100 + '%');
+          dialog.style.setProperty('--' + name + '-end', grid[current + 1] * 100 + '%');
+        }
+      }
+      marker.textContent = jumps[current].textContent;
+      for (const [i, pair] of pairs.entries()) {
+        const start = boundaries[i * 2];
+        const span = boundaries[i * 2 + 2] - start;
+        pair.toggleAttribute('data-located', i === Math.floor(current / 2));
+        pair.style.setProperty('--from', (boundaries[current] - start) / span * 100 + '%');
+        pair.style.setProperty('--to', (boundaries[current + 1] - start) / span * 100 + '%');
+      }
       jumps.forEach((button, i) => button.setAttribute('aria-current', String(i === current)));
     }
     function jump(index: number) {
-      const center = (boundaries[index] + boundaries[index + 1]) / 2;
+      current = index;
+      if (!paper.clientWidth) {
+        locate();
+        return;
+      }
+      const track = ruler();
+      const lines = trackLines();
+      const center = (lines[index] + lines[index + 1]) / 2;
       paper.scrollLeft = index === 0 ? 0 : index === 3 ? paper.scrollWidth
-        : detail.clientWidth * center - (paper.clientWidth - detail.offsetLeft) / 2;
+        : track.clientWidth * center + track.offsetLeft - (paper.clientWidth + readingInset(track)) / 2;
       position();
     }
-    jumps.forEach((button, i) => button.addEventListener('click', () => jump(i)));
+    jumps.forEach((button, i) => button.addEventListener('click', () => {
+      jump(i);
+      if (isFit()) centerPart();
+    }));
     window.addEventListener('resize', () => {
       if (!dialog.open) return;
       centerPart();
-      if (fit.getAttribute('aria-pressed') === 'false') jump(current);
+      jump(current);
     });
+    // Tab moves through both halves in document order. The browser scrolls
+    // the focused button into view before focusin. Record just that offset
+    // so the next wheel, swipe or key scroll still follows the visible music.
+    overview.addEventListener('focusin', () => { overviewTop = overview.scrollTop; });
+    pairedOverview.addEventListener('focusin', () => { pairedTop = pairedOverview.scrollTop; });
     overview.addEventListener('scroll', () => {
-      if (!overview.clientHeight || Math.abs(overview.scrollTop - overviewTop) < 1) return;
+      if (fit.getAttribute('aria-pressed') !== 'true' || !overview.clientHeight || Math.abs(overview.scrollTop - overviewTop) < 1) return;
       overviewTop = overview.scrollTop;
       const center = overview.getBoundingClientRect().top + overview.clientHeight / 2;
       const second = center >= pairs[1].getBoundingClientRect().top;
@@ -327,31 +515,49 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const rows = pairs[Number(second)].querySelectorAll('.part-labels span');
       const offsets = Array.from(rows, row => Math.abs(row.getBoundingClientRect().top - center));
       voice = offsets.indexOf(Math.min(...offsets));
+      locate();
+    });
+    pairedOverview.addEventListener('scroll', () => {
+      if (!pairedOverview.clientHeight || Math.abs(pairedOverview.scrollTop - pairedTop) < 1) return;
+      pairedTop = pairedOverview.scrollTop;
+      const center = pairedOverview.getBoundingClientRect().top + pairedOverview.clientHeight / 2;
+      const offsets = Array.from(pairedOverview.querySelectorAll('.voice'), row => {
+        const box = row.getBoundingClientRect();
+        return Math.abs(box.top + box.height / 2 - center);
+      });
+      const row = offsets.indexOf(Math.min(...offsets));
+      voice = row % 4;
+      if ((row >= 4) !== (current >= 2)) current = row >= 4 ? 2 : 0;
+      locate();
     });
     paper.addEventListener('scroll', () => {
       if (!dialog.open) return;
       rememberPart();
-      if (fit.getAttribute('aria-pressed') === 'false') position();
+      position();
     });
-    function setScale(fitting: boolean) {
-      fit.setAttribute('aria-pressed', String(fitting));
-      zoom.setAttribute('aria-pressed', String(!fitting));
+    const modes = [fit, zoom];
+    function setScale(mode: HTMLButtonElement) {
+      for (const button of modes) button.setAttribute('aria-pressed', String(button === mode));
+      paper.setAttribute('role', mode === fit ? 'button' : 'region');
+      paper.setAttribute('aria-labelledby', mode === fit ? 'detail-title fit-hint' : 'detail-title');
     }
-    for (const mode of [fit, zoom]) mode.addEventListener('click', () => {
+    for (const mode of modes) mode.addEventListener('click', () => {
       if (mode.getAttribute('aria-pressed') === 'true') return;
       rememberPart();
-      setScale(mode === fit);
+      setScale(mode);
       centerPart();
-      if (mode === zoom) jump(current);
+      jump(current);
     });
     function selectBar(part: HTMLElement, event: MouseEvent, second: boolean, paired: boolean) {
       // For pointer input, locate the bar in the original four-bar crop.
-      // Keyboard activation starts with the first bar of the visible pair.
+      // In an open overview, keyboard activation keeps the highlighted bar
+      // and part. Only an unrelated pair starts at its first bar.
+      if (!event.detail && dialog.open && second === (current >= 2)) return current;
       let index = second ? 2 : 0;
       voice = 0;
       if (event.detail) {
         const aligned = part.querySelector('.aligned');
-        const crop = aligned?.getClientRects().length ? aligned : part.querySelector('.first, .second, .pair-crop')!;
+        const crop = aligned?.getClientRects().length ? aligned : part.querySelector('.first, .second, .pair-crop, img')!;
         const rect = crop.getBoundingClientRect();
         const rows = part.querySelectorAll('.part-labels span');
         if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
@@ -370,13 +576,76 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       }
       return index;
     }
-    pairs.forEach((pair, i) => pair.addEventListener('click', event => {
-      const index = selectBar(pair, event, i === 1, true);
-      setScale(false);
+    function magnify(index: number) {
+      setScale(zoom);
       centerPart();
       jump(index);
       jumps[index].focus({ preventScroll: true });
-    }));
+    }
+    pairs.forEach((pair, i) => pair.addEventListener('click', event => magnify(selectBar(pair, event, i === 1, true))));
+    passageMap.addEventListener('keydown', event => {
+      if (!['Enter', ' '].includes(event.key)) return;
+      const row = (event.target as HTMLElement).closest<HTMLElement>('.voice');
+      if (!row) return;
+      event.preventDefault();
+      voice = Number(row.dataset.voice);
+      magnify(current);
+    });
+    for (const score of [reader, passageMap]) score.addEventListener('click', event => {
+      if (score === reader && (!isFit() || paper.scrollWidth > paper.clientWidth)) return;
+      const row = (event.target as HTMLElement).closest<HTMLElement>('.voice');
+      if (!row) return;
+      voice = Number(row.dataset.voice);
+      const target = (event.target as HTMLElement).closest<HTMLElement>('.strip');
+      if (!target) {
+        magnify(current);
+        return;
+      }
+      const rect = target.getBoundingClientRect();
+      const lines = target.dataset.source === 'staff' ? staff : numbered;
+      const index = lines.slice(1, -1).filter(x => x < (event.clientX - rect.left) / rect.width).length;
+      magnify(index);
+    });
+    paper.addEventListener('click', event => {
+      if (!isDuet() && isFit()) magnify(selectBar(paper, event, false, false));
+    });
+    paper.addEventListener('keydown', event => {
+      if (fit.getAttribute('aria-pressed') !== 'true' || !['Enter', ' '].includes(event.key)) return;
+      event.preventDefault();
+      magnify(current);
+    });
+    pairedOverview.addEventListener('click', event => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>('.voice');
+      if (!row) return;
+      const strip = (event.target as HTMLElement).closest<HTMLElement>('.strip') ?? row.querySelector<HTMLElement>('.strip')!;
+      const lines = strip.dataset.source === 'staff' ? staff : numbered;
+      voice = Number(row.dataset.voice);
+      magnify(halfIndex(event, row, strip, lines));
+    });
+    function halfIndex(event: MouseEvent, row: HTMLElement, strip: HTMLElement, lines: number[]) {
+      const rect = strip.getBoundingClientRect();
+      const second = row.parentElement!.dataset.half === '1';
+      if (!event.detail && dialog.open && second === (current >= 2)) return current;
+      const split = second ? (lines[3] - lines[2]) / (1 - lines[2]) : lines[1] / lines[2];
+      return (second ? 2 : 0) + Number(event.detail && event.clientX > rect.left + rect.width * split);
+    }
+    for (const passage of preview.querySelectorAll<HTMLElement>('.versions')) {
+      for (const row of passage.querySelectorAll<HTMLButtonElement>('.duo .voice')) {
+        row.addEventListener('click', event => {
+          const strip = (event.target as HTMLElement).closest<HTMLElement>('.strip') ?? row.querySelector<HTMLElement>('.strip')!;
+          const image = passage.querySelector<HTMLImageElement>(`[data-notation="${strip.dataset.source}"] img`)!;
+          if (!dialog.showModal) { location.href = image.src; return; }
+          showScore(image);
+          const index = halfIndex(event, row, strip, boundaries);
+          voice = Number(row.dataset.voice);
+          notation(true);
+          setScale(zoom);
+          dialog.showModal();
+          centerPart();
+          jump(index);
+        });
+      }
+    }
     for (const link of preview.querySelectorAll<HTMLAnchorElement>('.version-panel .excerpt')) {
       const image = link.querySelector('img')!;
       const error = link.nextElementSibling as HTMLElement;
@@ -386,7 +655,15 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         `.continuation[data-notation="${panel.dataset.notation}"] .excerpt`
       )!;
       function showFailure() {
-        if (image === alternate) toggle.disabled = true;
+        panel.parentElement!.removeAttribute('data-ready');
+        if (image === alternate) {
+          if (isDuet()) {
+            notation(false);
+            centerPart();
+            jump(current);
+          }
+          allowComparison(false);
+        }
         link.hidden = continuation.parentElement!.hidden = true;
         error.hidden = false;
         updateHint();
@@ -402,22 +679,36 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         image.loading = 'eager';
         image.src = fresh.href;
       });
-      image.addEventListener('load', () => {
-        if (image === alternate) toggle.disabled = false;
+      function loaded() {
+        const passage = panel.parentElement!;
+        passage.style.setProperty('--' + panel.dataset.notation, `url("${image.src}")`);
+        if ([...passage.querySelectorAll('img')].every(img => img.complete && img.naturalWidth)) {
+          passage.setAttribute('data-ready', '');
+        }
+        if (image === alternate) {
+          dialog.style.setProperty('--' + panel.dataset.notation, `url("${image.src}")`);
+          allowComparison(true);
+        }
         if (error.hidden) return;
         link.href = continuation.href = image.src;
         retry.removeAttribute('aria-busy');
         for (const part of [link, continuation]) part.style.setProperty('--src', `url("${image.src}")`);
         link.hidden = continuation.parentElement!.hidden = false;
-        if (document.activeElement === retry) link.focus();
+        if (document.activeElement === retry) {
+          const target = link.getClientRects().length ? link : passage.querySelector<HTMLElement>('.duo .voice')!;
+          target.focus();
+        }
         error.hidden = true;
         updateHint();
-      });
+      }
+      image.addEventListener('load', loaded);
+      if (image.complete && image.naturalWidth) loaded();
       for (const part of [link, continuation]) part.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.showModal || !image.naturalWidth) return;
         event.preventDefault();
-        setScale(false);
+        setScale(zoom);
         showScore(image);
+        notation(false);
         const index = selectBar(part, event, part === continuation, !!continuation.getClientRects().length);
         dialog.showModal();
         centerPart();
@@ -442,21 +733,23 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .comparison-tools { position: sticky; top: 69px; z-index: 1; background: var(--paper); }
     .excerpt, .load-error { scroll-margin-top: 6rem; }
   }
-  .comparison:not([data-interactive]) .comparison-tools, .side-by-side { display: none; }
+  .comparison:not([data-interactive]) .comparison-tools, .arrangement { display: none; }
   @media (min-width: 900px) {
-    [data-format="both"] .side-by-side { display: flex; align-items: center; min-height: 44px; gap: .45rem; margin-left: auto; font-size: .92rem; }
-    .side-by-side input { width: 1.1rem; height: 1.1rem; }
-    [data-format="both"]:has(.side-by-side input:checked) {
+    [data-interactive][data-format="both"] .arrangement {
+      display: flex; gap: .2rem; background: var(--paper-deep); border: 1px solid var(--line); border-radius: 6px;
+    }
+    .arrangement button[aria-pressed="true"] { background: white; box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-ink); }
+    [data-format="both"][data-arrangement="columns"] {
       --half: inline;
       --all: none;
       --aligned: block;
     }
-    [data-format="both"]:has(.side-by-side input:checked) .versions { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    [data-format="both"]:has(.side-by-side input:checked) .version-panel + .version-panel { border: 0; padding-top: 0; }
-    [data-format="both"]:has(.side-by-side input:checked) [data-notation="numbered"] :is(.first, .second) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-    [data-format="both"]:has(.side-by-side input:checked) .versions .part-labels span { top: var(--paired) !important; }
-    [data-format="both"]:has(.side-by-side input:checked) .first img { width: var(--first); }
-    .side-by-side { background: var(--accent-soft); padding: 0 .75rem; border-radius: 6px; cursor: pointer; color: var(--accent-ink); }
+    [data-format="both"][data-arrangement="columns"] .versions { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    [data-format="both"][data-arrangement="columns"] .version-panel + .version-panel { border: 0; padding-top: 0; }
+    [data-format="both"][data-arrangement="columns"] [data-notation="numbered"] :is(.first, .second) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    [data-format="both"][data-arrangement="columns"] .versions .part-labels span { top: var(--paired) !important; }
+    [data-format="both"][data-arrangement="columns"] .first img { width: var(--first); }
+    .comparison-tools .segmented { margin-left: auto; }
   }
   button { min-height: 44px; font: 650 .88rem/1.4 var(--sans); white-space: nowrap; color: var(--muted); border: 0; padding: .45rem .6rem; cursor: pointer; border-radius: 5px; background: transparent; }
   .segmented, .passages { padding: .22rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-deep); }
@@ -479,14 +772,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .part-labels small { display: block; font-weight: 400; font-size: .74rem; }
   dialog:not([data-clefs]) small { display: none; }
   .detail-tools { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding-block: .2rem; }
-  .bar-marker { position: absolute; bottom: 0; border-top: 3px solid var(--accent); pointer-events: none; }
-  dialog:has(.zoom[aria-pressed="true"]) .detail-tools {
-    padding-bottom: .65rem;
+  .bar-marker { position: absolute; bottom: 0; background: var(--accent-soft); color: var(--accent-ink); border-bottom: 2px solid var(--accent); font: 650 .75rem/1.25 var(--sans); text-align: center; pointer-events: none; }
+  dialog:has(.fit[aria-pressed="false"]) .detail-tools {
+    padding-bottom: 1.2rem;
     box-shadow: inset 0 -3px var(--line);
   }
   .detail-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .65rem; font-size: .85rem; color: var(--muted); margin: 0 .3rem; }
-  .switch { color: var(--accent); border: 1px solid currentColor; }
-  .switch:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+
   .first { display: block; overflow: hidden; }
   .first img { width: 100%; max-width: none; }
   .continuation, .range { display: var(--half, none); text-align: center; }
@@ -533,10 +825,16 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   div.pan { flex: 1 1 20rem; max-width: 22rem; }
   .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
   .pan button[aria-current="true"] { background: var(--accent); color: white; }
-  dialog:has(.fit[aria-pressed="true"]) :is(.pan, .switch-bar, .bar-marker) { display: none; }
+  dialog:has(.fit[aria-pressed="true"]) :is(p.pan, .bar-marker) { display: none; }
+  dialog:has(.fit[aria-pressed="true"]) .fit-hint { display: block; text-align: center; color: var(--muted); font: 500 .85rem/1.5 var(--sans); }
+  dialog:has(.fit[aria-pressed="true"]) .swipe { display: none; }
+  dialog:has(.fit[aria-pressed="true"]) .bar-name { display: inline; }
+  dialog:has(.zoom[aria-pressed="true"]) .detail-paper .strip span {
+    mask-image: linear-gradient(to right, #0005 var(--start), black var(--start) var(--end), #0005 var(--end));
+  }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
-    dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: clamp(46rem, 248vw, 95rem); }
+    dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: max(230%, clamp(46rem, 267vw, 95rem)); }
     .detail-paper { padding: .5rem; grid-template-columns: 2.85rem minmax(0, 1fr); }
   }
   @media (max-width: 710px) {
@@ -555,21 +853,19 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .comparison-paper { min-height: 135px; padding-inline: .6rem; }
     .legend { padding-inline: .85rem; }
   }
-  .overview, .reading, .swipe { display: none; }
+  .overview, .paired-overview, .swipe, .map-hint { display: none; }
   @media (max-width: 560px) {
-    /* Keep the full title for assistive technology. The current notation,
-       meter and bar are visible in the compact zoom toolbar. */
+    /* Keep the full title for assistive technology in the compact toolbar. */
     .detail-bar strong {
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
     }
-    .detail-bar { padding-block: .4rem; }
-    .detail-tools { row-gap: .25rem; }
-    .detail-tools :is(.meter, p.pan), dialog[data-clefs] .reading span:first-of-type,
-    dialog:not([data-clefs]) .reading span:last-child { display: none; }
+    .detail-bar { padding-block: .15rem; }
+    .detail-tools { row-gap: .1rem; padding-top: .1rem; }
+    .detail-tools p.pan { display: none; }
     .detail-tools .reading { display: inline; line-height: 1.4; }
     .reading b { display: block; color: var(--ink); }
     .detail-legend { flex: 1 1 100%; max-width: 22rem; justify-content: space-between; margin-inline: .75rem; }
-    .detail-tools .switch { padding-inline: .5rem; }
+
     .detail-tools .pan { margin-block: 0; }
     @media (min-width: 360px) {
       .swipe { display: inline; }
@@ -577,8 +873,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       .pan > span { font-size: .82rem; }
     }
     dialog:has(.fit[aria-pressed="true"]) .detail-paper { display: none; }
-    dialog:has(.fit[aria-pressed="true"]) .overview { display: block; overflow: auto; overscroll-behavior: contain; }
-    .overview button { width: 100%; color: var(--accent); cursor: zoom-in; padding: .5rem; }
+    dialog:not([data-duet]):has(.fit[aria-pressed="true"]) .overview, dialog[data-duet]:has(.fit[aria-pressed="true"]) .paired-overview { display: block; overflow: auto; overscroll-behavior: contain; }
+    .overview button { width: 100%; color: var(--muted); cursor: zoom-in; padding: .5rem; }
     .overview button + button { border-top: 1px dashed var(--line); }
     .overview button:focus-visible { outline-offset: -3px; }
     .pair-crop { background: var(--src) left top / var(--first) auto no-repeat; aspect-ratio: var(--first-ratio); }
@@ -598,5 +894,191 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     [data-format="both"] .version-panel + .version-panel { border: 0; padding-top: 0; }
     .continuation[data-notation="numbered"] { padding-top: .85rem; border-top: 1px dashed var(--line); }
     .first img { width: var(--first); }
+  }
+  .duo, .duo-source, .duo-reader, .by-part, .fit-hint { display: none; }
+  .by-part input { width: 1.05rem; height: 1.05rem; margin: 0; }
+  @media (max-width: 899px) {
+    [data-interactive][data-format="both"] .by-part { display: flex; align-items: center; gap: .35rem; min-height: 44px; color: var(--accent-ink); cursor: pointer; }
+  }
+  [data-interactive][data-format="both"][data-arrangement="parts"] [data-ready] > :is(.version-panel, .continuation) { display: none; }
+  [data-interactive][data-format="both"][data-arrangement="parts"] [data-ready] > .duo { display: block; }
+  .duo strong { display: block; color: var(--accent); font: 650 .87rem/1.6 var(--sans); text-align: center; }
+  @media (min-width: 561px) {
+    .duo { width: 100%; max-width: clamp(22rem, 39dvh + 2rem, 34rem); margin: auto; }
+    .duo .voice { scroll-margin-block: 10rem 2rem; }
+    .duo .voice:focus-visible { outline-offset: -2px; }
+    [data-format="both"][data-arrangement="parts"] [data-ready] { justify-content: center; }
+    .duo + .duo { padding-top: .5rem; border-top: 1px dashed var(--line); }
+  }
+  @media (min-width: 900px) {
+    [data-format="both"][data-arrangement="parts"] [data-ready] {
+      grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; row-gap: 0;
+      max-width: clamp(45rem, 78dvh + 5rem, 69rem); margin-inline: auto; width: 100%;
+    }
+    .duo + .duo { border-top: 0; padding-top: 0; }
+    .duo { align-self: start; margin-block: 0; }
+    @supports (grid-template-rows: subgrid) {
+      [data-interactive][data-format="both"][data-arrangement="parts"] [data-ready] > .duo {
+        display: grid; grid-row: 1 / span 5; grid-template-rows: subgrid; align-self: stretch;
+      }
+    }
+    .duo[data-half="0"] { position: relative; }
+    .duo[data-half="0"]::after { content: ""; position: absolute; inset: 0 -.5rem 0 auto; border-right: 1px dashed var(--line); }
+  }
+  .duo .voice { cursor: zoom-in; white-space: normal; }
+  .duo .voice:hover .part-name { background: var(--accent-soft); }
+  .voice { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); align-items: center; padding: 0; width: 100%; }
+  .voice + .voice { border-top: 1px solid var(--line); border-radius: 0; }
+  .part-name { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; text-align: left; font: 650 .75rem/1.45 var(--sans); background: white; color: var(--accent-ink); }
+  .detail-paper :is(.part-name, .part-labels) { box-shadow: -1.1rem 0 white; }
+  .detail-paper[data-previous] :is(.part-name, .part-labels)::after { content: ''; position: absolute; left: 100%; inset-block: 0; width: .85rem; background: linear-gradient(to right, white 25%, transparent); pointer-events: none; }
+  .part-name span { color: var(--muted); font-weight: 400; }
+  .strip { display: block; position: relative; overflow: hidden; }
+  .strip span { position: absolute; background: var(--numbered) center / 100% auto no-repeat; }
+  [data-source="staff"] span { background-image: var(--staff); }
+  .notation button:disabled { color: var(--muted); opacity: .65; cursor: default; }
+  dialog[data-duet] .detail-paper > :is(img, .part-labels) { display: none; }
+  dialog[data-duet] .duo-reader { grid-column: 1 / -1; display: block; }
+  :is(.duo-reader, .paired-overview) .strip span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent var(--start), rgb(239 186 60 / 13%) var(--start) var(--end), transparent var(--end)); }
+  :is(.duo-reader, .paired-overview) [data-source="numbered"] span { --start: var(--numbered-start); --end: var(--numbered-end); }
+  :is(.duo-reader, .paired-overview) [data-source="staff"] span { --start: var(--staff-start); --end: var(--staff-end); }
+  dialog:has(.zoom[aria-pressed="true"]) .detail-paper .duo-reader [data-source="staff"] { transform: translateX(var(--shift)); }
+  /* All verified barline offsets are between -0.50% and +3.02%.
+     Move the entire clipped strip in these margins, preserving its edges. */
+  dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-paper .duo-reader .music { margin-inline: .75% 3.25%; }
+  dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-paper .duo-reader {
+    min-width: max(calc(220% - 3.6rem), min(248vw, (100dvh - 12rem) / .82 + 5rem));
+  }
+  @media (min-width: 871px) {
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) { width: min(96vw, clamp(43rem, (94dvh - 12.75rem) / .82 + 5rem, 86rem)); }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) { width: min(96vw, clamp(36rem, 68dvh, 52rem)); }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-legend { margin: 0; gap: .4rem; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) div.pan { margin-inline: .5rem; flex-basis: 14rem; }
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) .detail-tools { padding-bottom: .4rem; }
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) .bar-marker { display: none; }
+    dialog[data-duet] p.pan { font-size: .82rem; margin-inline: .35rem; }
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) p.pan { display: none; }
+    dialog[data-duet] .detail-bar { gap: .4rem; }
+    dialog[data-duet] .detail-paper { padding-block: .25rem; }
+    dialog:has(.fit[aria-pressed="true"]) .duo-reader .voice { cursor: zoom-in; }
+  }
+  dialog[data-duet] .voice { grid-template-columns: 3rem minmax(0, 1fr); }
+
+  dialog:has(.fit[aria-pressed="true"]) .detail-paper { cursor: zoom-in; }
+  @media (min-width: 871px) {
+    dialog:not([data-duet]):has(.zoom[aria-pressed="true"]) .detail-paper {
+      grid-template-columns: 3rem 10% calc(165% - 4.95rem) 14%;
+    }
+    dialog:has(.zoom[aria-pressed="true"]) .detail-paper img { grid-column: 3; min-width: 0; }
+  }
+  @media (max-width: 560px) {
+    dialog[open] { margin: 0; width: 100vw; max-height: 100dvh; border-radius: 0; }
+    .detail-bar { gap: .3rem; padding-inline: .5rem; }
+    .detail-bar button, .detail-bar a { font-size: .84rem; padding-inline: .42rem; }
+    .detail-bar a { margin-inline: auto; }
+    .scale button { min-width: 44px; }
+
+    .detail-legend { margin-inline: .5rem; }
+    .duo + .duo { padding-top: .65rem; border-top: 1px dashed var(--line); }
+
+    .comparison-paper { padding-inline: .4rem; }
+    .comparison-bar { padding-top: .25rem; }
+    .comparison-tools { gap: .25rem; padding-bottom: 0; }
+    .legend { padding-bottom: .2rem; }
+    [data-format="both"] .legend { font-size: .75rem; }
+    @media (max-width: 359px) {
+      .detail-bar button, .detail-bar a { font-size: .78rem; padding-inline: .3rem; }
+      .detail-bar { padding-inline: .3rem; }
+      [data-format="both"] .zoom-hint { display: none; }
+    }
+  }
+  .reading b { display: none; }
+  .detail-tools .notation { background: var(--paper-deep); }
+  .detail-tools .notation button { min-height: 44px; }
+  .detail-tools .notation button:disabled { cursor: default; color: var(--muted); }
+  .detail-tools .notation button[aria-pressed="true"] { color: white; }
+  @media (max-width: 359px) {
+    .detail-tools .reading { font-size: .76rem; }
+    .detail-tools .notation button { padding-inline: .22rem; font-size: .78rem; }
+  }
+  .notation { display: flex; gap: .12rem; border: 1px solid var(--line); border-radius: 6px; }
+  .notation button { min-width: 44px; }
+  dialog button:focus-visible { outline-offset: -3px; outline-color: var(--accent); }
+  dialog button:is([aria-pressed="true"], [aria-current="true"]):focus-visible { outline-color: white; }
+
+  .highlight { display: none; }
+  dialog:not([data-duet]):has(.zoom[aria-pressed="true"]) .detail-paper img {
+    mask-image: linear-gradient(to right, #0005 var(--start), black var(--start) var(--end), #0005 var(--end));
+  }
+  dialog:not([data-duet]) .highlight {
+    display: block; position: absolute; top: 0; bottom: 0; left: var(--bar-start); width: var(--bar-width); height: var(--bar-height);
+    background: rgb(239 186 60 / 12%); pointer-events: none;
+  }
+  @media (max-width: 870px) {
+
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) .duo-reader { min-width: 0; }
+  }
+  @media (max-width: 560px) {
+    .reading b { display: block; }
+    .detail-legend { column-gap: .2rem; margin-inline: .35rem; }
+    .notation button { font-size: .82rem; padding-inline: .32rem; }
+    dialog:not([data-duet]):has(.fit[aria-pressed="true"]) .fit-hint { display: none; }
+    .paired-overview { padding: .5rem; }
+    .paired-overview .duo { display: block; }
+  }
+  /* In portrait, a single magnified Jianpu row leaves room for a map of
+     all four bars. Keep both pairs visible and use the same hit targets as Fit. */
+  @media (max-width: 560px) and (min-height: 700px) and (max-aspect-ratio: 1/2) {
+    dialog:not([data-clefs], [data-duet]):has(.zoom[aria-pressed="true"]) .overview {
+      display: block; overflow: auto; border-top: 1px solid var(--line);
+      background: var(--paper); padding-top: .2rem;
+    }
+    dialog:has(.zoom[aria-pressed="true"]) .overview button {
+      cursor: pointer; font-size: .81rem; padding-block: .2rem;
+      padding-inline: max(.5rem, (100% - (100dvh - 15rem - 72vw) / 1.07 - 2.85rem) / 2);
+    }
+    dialog:not([data-clefs], [data-duet]):has(.zoom[aria-pressed="true"]) .detail-paper { flex-shrink: 0; }
+    dialog:has(.zoom[aria-pressed="true"]) .map-hint { display: inline; }
+    dialog:has(.zoom[aria-pressed="true"]) .overview-hint { display: none; }
+  }
+  @media (max-width: 560px) {
+    dialog [data-located] .pair-crop {
+      position: relative;
+    }
+    dialog [data-located] .pair-crop::after {
+      content: ''; position: absolute; inset: 0 calc(100% - var(--to)) 0 var(--from);
+      background: rgb(239 186 60 / 15%); box-shadow: inset 0 0 0 2px var(--mark);
+    }
+  }
+  .ruler { display: none; }
+  @media (min-width: 871px) {
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) .duo-reader .ruler, .navigator .ruler {
+      display: flex; text-align: center; color: var(--muted); font: 600 .76rem/1.5 var(--sans);
+    }
+    .ruler span { background: var(--paper-deep); box-shadow: inset 1px 0 var(--line); }
+    .ruler span:first-child { flex: 0 0 3rem; text-align: left; background: white; box-shadow: none; }
+    [data-measure="0"] .ruler span:nth-child(2), [data-measure="1"] .ruler span:nth-child(3),
+    [data-measure="2"] .ruler span:nth-child(4), [data-measure="3"] .ruler span:nth-child(5) {
+      color: var(--ink); background: color-mix(in srgb, var(--mark) 40%, white);
+    }
+  }
+  .navigator { display: none; }
+  @media (min-width: 1100px) and (min-height: 700px) {
+    dialog[open][data-duet]:has(.zoom[aria-pressed="true"]) {
+      width: min(96vw, 86rem); height: 94dvh; display: grid;
+      grid-template: auto auto minmax(0, 1fr) / minmax(0, min(45%, (94dvh - 10rem) / 1.76 + 5rem)) minmax(0, 1fr);
+    }
+    dialog[data-duet] :is(.detail-bar, .detail-tools) { grid-column: 1 / -1; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .navigator {
+      display: block; padding: .75rem; border-left: 1px solid var(--line); background: var(--paper); overflow: auto;
+    }
+    .navigator p { margin: 0 0 .5rem; color: var(--muted); text-align: center; font-size: .85rem; }
+    .navigator .duo-reader { padding: .5rem; margin: auto; background: white; border: 1px solid var(--line); max-width: calc((94dvh - 15rem) / .82 + 3rem); }
+    .navigator .voice { cursor: pointer; }
+    .navigator .voice:focus-visible { outline-offset: -2px; }
+    .navigator .strip:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .bar-marker { display: none; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .detail-tools { padding-bottom: .35rem; }
+    dialog[data-duet]:has(.zoom[aria-pressed="true"]) .pan button { min-width: 44px; }
   }
 </style>

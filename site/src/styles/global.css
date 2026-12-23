@@ -13,7 +13,7 @@
   --radius: 10px;
   --wrap: 1180px;
   --sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  --serif: 'Songti TC', 'Noto Serif TC', 'Source Han Serif TC', Georgia, serif;
+  --serif: Georgia, 'Songti TC', 'Noto Serif TC', 'Source Han Serif TC', serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color-scheme: light;
 }

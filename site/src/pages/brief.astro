@@ -153,9 +153,12 @@ const { ensembles, levels } = briefOptions(locale);
     const invalid = requirements.filter(group => !validate(group));
     if (invalid.length) {
       const first = invalid[0].inputs[0];
-      first.focus();
-      // Keep the label and the error in view along with the focused input.
-      first.closest('fieldset, div')?.scrollIntoView({ block: 'nearest' });
+      first.focus({ preventScroll: true });
+      // If the entire form fits below the header, keep its context visible.
+      const header = document.querySelector('.site-header')!.getBoundingClientRect();
+      const fits = form.offsetHeight + Math.max(0, header.bottom) + 16 <= innerHeight;
+      const target = fits ? form : first.closest('fieldset, div');
+      target?.scrollIntoView({ block: fits ? 'start' : 'center' });
       return;
     }
     try {

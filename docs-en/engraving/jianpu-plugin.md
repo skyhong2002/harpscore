@@ -18,17 +18,24 @@ After enabling it in Plugins › Manage Plugins:
 
 ## Adjusting the layout
 
-Open **HarpScore Jianpu: Adjust Layout** and enter only the settings you want to change. Check the **On apply** summary before applying them. In compact windows, **Moves and gaps ↓** jumps to the target system. **↑ Systems per page** returns to the page count field. Choose **↑ Add count after comma** to enter the next count or remove a trailing comma. For other invalid entries, choose **↑ Fix systems per page** to return to the field. Choose **Review changes** to see the summary. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
+Open **HarpScore Jianpu: Adjust Layout** and enter only the changes you want. Page counts are independent of the selected system. The dialog uses Traditional Chinese for Qt locales in Taiwan, Hong Kong and Macao (zh_TW, zh_HK and zh_MO), and English otherwise. Both languages use the same clipboard format.
 
-- **Systems per page** accepts a sequence such as `4,5` for four systems on page one and five on each subsequent page. Leave it blank to skip the page count request.
-- **Target system** applies to both the measure move and the staff gap. Count from the beginning of the score. The arrow points from the source system to the destination. Before moving a measure, check that its source system has at least two measures. Select **No move** to adjust just the gap.
-- **Staff** counts from the top. **Minimum gap** sets the minimum space above that staff. One sp is the distance between adjacent staff lines.
+- **Systems per page** sets the page counts. Enter `4` for four systems on every page or `4,5` for four systems on page one and five on each subsequent page. Leave it blank to skip the page count request.
+- **Selected system** sets the system for both the measure move and the staff gap. Count systems from the start of the score. Changing this number alone does not move anything.
+  - Under **Move a measure**, **Take first** brings the first measure of the next system into the selected system. **Send last** moves the selected system’s last measure into the next system. The arrow points from source to destination. Check that the source system has at least two measures. Choose **No move** for a gap alone.
+  - Select **Set gap on system** to reveal the gap controls. Count **Staff** from the top of the score. **Minimum gap** sets the minimum space above that staff. One sp is the distance between adjacent staff lines.
+
+In compact windows, **Moves and gaps ↓** jumps to **Selected system**. Once you choose a move or gap, the link shows your selection. Choose **↑ Systems per page** to return to the page counts. The number of pending edits stays beside the return link. Page counts, a move and a gap each count once. The review shows the move direction and the minimum gap.
+
+Choose **↑ Add count after comma** to enter the next count or remove a trailing comma. For other invalid entries, choose **↑ Fix systems per page** to return to the field. For a missing or invalid gap, select the underlined message to return to **Minimum gap**. Enter a positive number such as `9.5`.
+
+Check **On apply** before making changes. If the summary is below the visible area, choose **Review changes** to reach it. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
 
 For **Completed with … warnings**, check the listed pages or parts. A short final page is normal. Expand **Other warnings** for additional issues.
 
-If you see **Rebuild failed**, the score may have changed. Close the dialog and check both systems involved in a move, any requested staff gap and the page breaks. Look for missing or duplicate numbers in the Jianpu overlay. Compare with a saved copy if unsure. Use Undo only if this rebuild changed the score and is still the latest edit.
+If you see **Rebuild failed**, the score may have changed. Close the dialog. If you requested a move, check which system now contains the measure. Check the page breaks and any requested staff gap. Look for missing or duplicate numbers in the Jianpu overlay. Compare with a saved copy if unsure. Use Undo only if this rebuild changed the score and is still the latest edit.
 
-To reuse settings, choose **Copy settings** at the bottom of the result before closing it. After checking the score, reopen **Adjust Layout** and choose **Paste settings**. If you have already edited the form, compare **Current settings** and **Copied settings**. In narrow windows, **Current → New** shows short page counts side by side, with the current entry on the left and the incoming value on the right. Check any entries marked incomplete (such as `4,`) or invalid (such as `0,` or `4,,`) and the list of settings that will be cleared.
+To reuse settings, check **Requested layout** in the result and choose **Copy settings** there. When you see **Settings copied**, close the dialog. Closing without copying leaves the clipboard unchanged. After checking the score, reopen **Adjust Layout** and choose **Paste settings**. If you have already edited the form, compare **Current settings** and **Copied settings**. In narrow windows, **Current → New** shows short page counts side by side, with the current entry on the left and the incoming value on the right. Check any entries marked incomplete (such as `4,`) or invalid (such as `0,` or `4,,`) and the list of settings that will be cleared.
 
 If the comparison extends below the window, scroll to the end or choose **Review more** until **Replace in form** appears. Choose **Cancel** or press Esc to keep your edits. **Replace in form** fills the entire form with the values shown, clearing any omitted options. An invalid or incompatible paste leaves the form intact.
 
