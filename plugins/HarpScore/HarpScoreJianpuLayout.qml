@@ -197,7 +197,7 @@ HarpScoreJianpu {
             var system = row.value;
             if (move.currentIndex) {
                 var take = move.currentIndex === 1;
-                details.push("Clears move " + (take ? system + 1 : system) + " → " + (take ? system : system + 1) + ".");
+                details.push("Clears move from " + (take ? system + 1 : system) + " to " + (take ? system : system + 1) + ".");
             }
             if (gap.checked) details.push("Clears gap " + distance.text.trim() + " sp, staff " + staff.value + ".");
             if (system !== 1) details.push("Resets target " + system + " to 1.");
@@ -684,7 +684,7 @@ HarpScoreJianpu {
             readonly property bool fixPages: returning && !root.validPages
             readonly property int selections: (move.currentIndex > 0 ? 1 : 0) + (gap.checked ? 1 : 0)
             text: {
-                if (fixPages) return "↑ Fix systems per page";
+                if (fixPages) return root.incompleteCount ? "↑ Add count after comma" : "↑ Fix systems per page";
                 if (!returning) return "Moves and gaps" + (selections ? " (" + selections + ")" : "") + " ↓";
                 var shortCount = root.width >= 320 && root.counts && root.counts.length <= 3;
                 return "↑ Systems per page" + (shortCount ? " · " + root.counts : "");
@@ -699,6 +699,7 @@ HarpScoreJianpu {
             onClicked: {
                 if (returning) {
                     pages.forceActiveFocus(Qt.TabFocusReason);
+                    if (root.incompleteCount) pages.cursorPosition = pages.length;
                     form.contentItem.contentY = 0;
                 } else {
                     row.forceActiveFocus(Qt.TabFocusReason);
@@ -818,13 +819,13 @@ HarpScoreJianpu {
                     color: palette.windowText
                     text: root.requestSummary
                 }
-                Item { Layout.fillHeight: true }
                 Label {
                     id: reuseHelp
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "Optional. Copy now, then reopen Adjust Layout after review and choose Paste settings."
+                    text: "To reuse this layout, copy settings before closing. After review, reopen Adjust Layout and choose Paste settings."
                 }
+                Item { Layout.fillHeight: true }
             }
         }
         GridLayout {
@@ -850,7 +851,7 @@ HarpScoreJianpu {
                 id: replaceButton
                 enabled: !!root.pendingSettings && !replacement.needsReview
                 visible: enabled
-                text: "Replace settings"
+                text: "Replace in form"
                 Accessible.description: replaceHelp.text + " " + copiedHeading.text + " " + copiedSummary.text + " " + root.clearedSettings
                 horizontalPadding: 12
                 onClicked: if (enabled) root.fillForm(root.pendingSettings)

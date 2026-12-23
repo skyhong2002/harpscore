@@ -459,7 +459,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .side-by-side { background: var(--accent-soft); padding: 0 .75rem; border-radius: 6px; cursor: pointer; color: var(--accent-ink); }
   }
   button { min-height: 44px; font: 650 .88rem/1.4 var(--sans); white-space: nowrap; color: var(--muted); border: 0; padding: .45rem .6rem; cursor: pointer; border-radius: 5px; background: transparent; }
-  .segmented { padding: .22rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-deep); }
+  .segmented, .passages { padding: .22rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-deep); }
   button[aria-pressed="true"] { background: var(--accent); color: white; }
   .passages button { padding-inline: .5rem; }
   button:hover { color: var(--accent-ink); background: var(--accent-soft); }
@@ -585,7 +585,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .overview button + button .pair-crop { background-position: right top; background-size: var(--second) auto; aspect-ratio: var(--ratio); }
     dialog[data-clefs] .pair-crop { clip-path: inset(2% 0 0); }
     .fragment { grid-template-columns: 2.85rem minmax(0, 1fr); }
-    .comparison-tools { gap: .18rem; padding-block: .25rem; }
+    .comparison-tools { gap: .5rem; padding-block: .25rem; }
     .legend { column-gap: .4rem; padding-bottom: .35rem; font-size: .8rem; line-height: 1.5; }
     .comparison-paper { padding-block: .45rem; }
     .version-label { margin-bottom: 0; }

@@ -72,6 +72,12 @@
       (prefix ? 'Sample score · No listening review on record' : '範例譜，尚無聽奏驗收紀錄'), 'sample score has no recorded listening review');
     check(statuses.includes(prefix ? 'Listening review pending' : '尚未完成聽奏驗收') &&
       statuses.includes(prefix ? 'Draft · Listening and rehearsal pending' : '候選版 · 待聽奏與排練'), 'distinguish pending editions from drafts');
+    check(get('.page-head').textContent.includes(prefix ? 'Inclusion does not indicate listening or rehearsal approval' : '收錄不代表已通過聽奏或排練驗收'),
+      'explain review status before the list');
+    check(visible('.review-status').every(status => {
+      const draft = status.textContent.startsWith(prefix ? 'Draft' : '候選版');
+      return (parseFloat(frame.contentWindow.getComputedStyle(status).borderLeftWidth) > 0) === draft;
+    }), 'reserve the accent for drafts');
     await doc().fonts.ready;
     const ctx = doc().createElement('canvas').getContext('2d');
     for (const width of [320, 390, 575, 576, 900, 1440]) {
@@ -159,6 +165,10 @@
 
     await load(prefix + 'jianpu/?format=both&passage=33-36');
     check(visible('[data-passage-panel="33-36"] .version-panel').length === 2, 'deep link');
+    const switches = visible('.comparison-tools [role=group]');
+    check(switches.length === 2 && switches.every(group =>
+      parseFloat(frame.contentWindow.getComputedStyle(group).borderWidth) > 0 &&
+      [...group.children].every(button => button.offsetHeight >= 44)), 'both comparison switches have visible boundaries and full-height targets');
     for (const passage of ['9-12', '33-36']) {
       get('[data-passage-option="' + passage + '"]').click();
       for (const mode of ['staff', 'numbered', 'both']) {

@@ -581,9 +581,10 @@ MuseScore {
         self.qml('pages.text = "3"; report.warnings.push("Review score", "Check the page"); applyButton.clicked()')
         QTest.qWait(30)
         self.assertGreater(self.qml("reuseHelp.y"), self.qml("undoStep.y"))
+        self.assertLess(self.qml("reuseHelp.y - settings.y - settings.height"), 24)
         self.assertEqual(self.qml("copyButton.y"), self.qml("closeButton.y"))
         self.assertIn("Paste settings", self.qml("reuseHelp.text"))
-        self.assertTrue(self.qml("reuseHelp.text.startsWith('Optional') && reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
+        self.assertTrue(self.qml("reuseHelp.text.startsWith('To reuse') && reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
         self.assertIn("only if this rebuild changed the score and is still the latest edit", self.qml("undoStep.text"))
         self.assertLessEqual(self.qml("undoStep.y + undoStep.height"), self.qml("results.availableHeight"))
 
@@ -822,8 +823,12 @@ MuseScore {
         self.assertGreaterEqual(self.qml("copiedHeading.mapToItem(replacement, 0, 0).y"), 0)
         self.assertEqual(self.qml("copiedHeading.text"), "Current → New")
         self.assertIn("4, (incomplete) → 5", self.qml("copiedSummary.text"))
+        self.assertEqual(self.qml("replaceButton.text"), "Replace in form")
+        self.assertLessEqual(self.qml("replaceButton.implicitWidth"), self.qml("replaceButton.width"))
+        self.assertGreaterEqual(self.qml("cancelButton.mapToItem(root, 0, 0).x"), 0)
         self.assertEqual(self.qml("removalNotice.text"),
-                         "Clears move 3 → 2.\nClears gap 11 sp, staff 3.\nResets target 2 to 1.")
+                         "Clears move from 3 to 2.\nClears gap 11 sp, staff 3.\nResets target 2 to 1.")
+        self.assertEqual(self.qml("removalNotice.lineCount"), 3)
         self.assertIn(self.qml("removalNotice.text"), self.qml("replaceButton.Accessible.description"))
         self.assertGreaterEqual(self.qml("copiedSummary.mapToItem(replacement, 0, 0).y"), 0)
         self.assertLessEqual(self.qml("removalNotice.mapToItem(replacement, 0, removalNotice.height).y"),
@@ -850,7 +855,7 @@ MuseScore {
                 if change:
                     self.assertIn("Clears the measure move and staff gap.", self.qml("removalNotice.text"))
                 else:
-                    self.assertIn("Clears move 3 → 4.", self.qml("removalNotice.text"))
+                    self.assertIn("Clears move from 3 to 4.", self.qml("removalNotice.text"))
                     self.assertIn("Clears gap 9.5 sp, staff 4.", self.qml("removalNotice.text"))
                 self.click_control("cancelButton")
 
@@ -1001,9 +1006,12 @@ MuseScore {
         self.assertLessEqual(self.qml("jumpButton.implicitWidth"), self.qml("form.width"))
         self.qml('pages.text = "4,5,6,7,8,9,10"')
         self.assertEqual(self.qml("jumpButton.text"), "↑ Systems per page")
-        self.qml('pages.text = "0,"')
-        self.assertEqual(self.qml("jumpButton.text"), "↑ Fix systems per page")
-        self.assertTrue(self.qml("!applyButton.enabled && received === null"))
+        for counts, link in [("4,5,", "↑ Add count after comma"), ("0,", "↑ Fix systems per page"),
+                             ("4,,", "↑ Fix systems per page")]:
+            self.qml(f'pages.text = "{counts}"')
+            self.assertEqual(self.qml("jumpButton.text"), link)
+            self.assertLessEqual(self.qml("jumpButton.implicitWidth"), self.qml("form.width"))
+            self.assertTrue(self.qml("!applyButton.enabled && received === null"))
 
     def test_compact_navigation_after_edits_keeps_page_errors_visible(self):
         self.open_dialog()
@@ -1019,6 +1027,7 @@ MuseScore {
         self.assertEqual(self.qml("applyButton.text"), "Review changes")
         QTest.keyClick(self.view, Qt.Key_Comma)
         self.assertTrue(self.qml("!applyButton.enabled && applyButton.text === 'Review changes'"))
+        self.qml("pages.cursorPosition = 0")
         self.click_control("jumpButton")
         QTest.qWait(60)
         self.assertTrue(self.qml("!status.visible && jumpButton.visible && !applyButton.enabled"))
@@ -1026,12 +1035,13 @@ MuseScore {
         self.click_control("applyButton")
         self.assertTrue(self.qml("received === null && !closed"))
         self.assertGreaterEqual(self.qml("row.mapToItem(form, 0, 0).y"), 0)
-        self.assertEqual(self.qml("jumpButton.text"), "↑ Fix systems per page")
+        self.assertEqual(self.qml("jumpButton.text"), "↑ Add count after comma")
         self.assertIn(self.qml("pageHelp.text"), self.qml("jumpButton.Accessible.description"))
         self.qml("form.contentItem.contentY = pageHelp.y + 1")
         self.assertTrue(self.qml("jumpButton.visible && jumpButton.fixPages && !status.visible"))
         self.click_control("jumpButton")
         self.assertTrue(self.qml("pages.activeFocus && form.contentItem.contentY === 0 && addingCount"))
+        self.assertEqual(self.qml("pages.cursorPosition"), self.qml("pages.length"))
         self.assertLessEqual(self.qml("pageHelp.mapToItem(form, 0, pageHelp.height).y"), self.qml("form.availableHeight"))
         QTest.keyClick(self.view, Qt.Key_5)
         self.assertTrue(self.qml("pages.text === '4,5' && move.currentIndex === 1 && !status.visible && form.needsReview"))

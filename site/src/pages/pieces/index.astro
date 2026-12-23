@@ -23,6 +23,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
     <header class="page-head">
       <h1>{t('曲目展示', 'Scores')}</h1>
       <p class="lead">{splitQuantities(t(`${all.length} 首曲目，共 ${editions} 個可編輯版本。`, `${all.length} pieces with ${editions} editable editions.`)).map((part, i) => i % 2 ? <span class="nowrap">{part}</span> : part)}</p>
+      <p class="review-note muted">{t('收錄不代表已通過聽奏或排練驗收。', 'Inclusion does not indicate listening or rehearsal approval.')}</p>
       <FilterBar inputId="piece-search" countId="piece-count" label={t('找一首曲子', 'Find a piece')}
         placeholder={t('搜尋曲名、作曲家或編制', 'Search by title, composer or ensemble')}
         count={t(`顯示 ${all.length} 首曲目`, `Showing ${quantity(locale, all.length, '首曲目', 'piece', 'pieces')}`)}>
@@ -47,8 +48,9 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
         const composer = scoreCopy(piece.composer, locale);
         const status = piece.editions[0]?.status;
         const sharedStatus = status && piece.editions.every(edition => edition.status === status);
+        const draft = sharedStatus && status === '編曲候選・待聽奏驗收';
         const review = !sharedStatus ? t('各版本的驗收狀態見詳頁', 'See individual editions for review status')
-          : status === '編曲候選・待聽奏驗收' && piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。'
+          : draft && piece.summary === 'HarpScore 編曲候選，尚待聽奏與排練驗收。'
             ? t('候選版 · 待聽奏與排練', 'Draft · Listening and rehearsal pending')
             : scoreCopy(status, locale);
         const cover = piece.editions.find(e => e.notation === 'numbered' && e.image) ?? piece.editions.find(e => e.image);
@@ -74,7 +76,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
           {cover && <div class="score" data-cover><ScorePreview src={pieceFile(piece, cover.image!)} alt={alt(cover)} fallback={t('暫無預覽', 'No preview')} /></div>}
           <h2 lang={sourceLanguage(piece.title)}><a href={href} data-title>{piece.title}</a></h2>
           <p class="meta">
-            <span class="review-status">{review}</span>
+            <span class:list={["review-status", { draft }]}>{review}</span>
             <span lang={sourceLanguage(composer)}>{composer}</span>
             {named.length > 0 && <span data-ensembles>{named.map((name, i) =>
               <span class="ensemble-name">{name}{i < named.length - 1 && t('、', ', ')}</span>)}</span>}
@@ -102,7 +104,7 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
         selected: t('試試其他關鍵字，或把編制、記譜方式改回「全部」。', 'Try other keywords, or set the ensemble or notation back to All.'),
       }}
       clearQuery={t('只清除關鍵字，保留其他條件', 'Clear keywords, keep other filters')} />
-    <p class="collection-note muted">{t('收錄不代表已通過聽奏或排練驗收。只收錄有 HarpScore 製作紀錄的版本，不收原始來源譜與單純匯入檔。樂譜授權與網站程式的 MIT 授權分開；原曲及第三方編曲權利屬各權利人，個別授權範圍待補。', 'Inclusion does not indicate listening or rehearsal approval. The catalogue contains editions with a HarpScore production record. Scores carry their own rights, separate from the website’s MIT license. The original works and third-party arrangements remain with their respective rights holders. Individual license details are pending.')}</p>
+    <p class="collection-note muted">{t('只收錄有 HarpScore 製作紀錄的版本，不收原始來源譜與單純匯入檔。樂譜授權與網站程式的 MIT 授權分開；原曲及第三方編曲權利屬各權利人，個別授權範圍待補。', 'The catalogue contains editions with a HarpScore production record. Scores carry their own rights, separate from the website’s MIT license. The original works and third-party arrangements remain with their respective rights holders. Individual license details are pending.')}</p>
   </div>
 </Base>
 <script>
@@ -213,7 +215,9 @@ const ensembleKinds = kindsOf(all.flatMap((piece) => piece.editions));
   .piece:has(.matches:not([hidden])) [data-ensembles] { display: none; }
   .piece .meta { display: flex; flex-wrap: wrap; align-content: start; column-gap: 1.1em; overflow: hidden; }
   .meta span { min-width: 0; }
-  .meta .review-status { flex-basis: 100%; margin-bottom: .3rem; border-left: 3px solid var(--mark); padding-left: .45rem; color: var(--ink); font-weight: 600; font-size: .83rem; line-height: 1.5; }
+  .review-note { margin: .2rem 0 0; font-size: .9rem; }
+  .meta .review-status { flex-basis: 100%; margin-bottom: .3rem; font-size: .86rem; line-height: 1.5; }
+  .review-status.draft { border-left: 3px solid var(--mark); padding-left: .45rem; color: var(--ink); font-weight: 600; }
   /* Not positioned: that would lift the text above the link covering the card. */
   .meta > span + span::before { content: '·'; content: '·' / ''; display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: center; }
   @media (max-width: 575px) {
