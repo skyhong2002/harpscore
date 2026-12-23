@@ -356,7 +356,12 @@ HarpScoreJianpu {
                 ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
                 Label {
                     id: copiedHeading
-                    text: copiedSummary.comparePages ? "Current → New" : "Copied settings"
+                    text: {
+                        var heading = copiedSummary.comparePages ? "Current → New" : "Copied settings";
+                        var scoped = heading + " · Form only";
+                        return root.height < 350 && noticeMetrics.advanceWidth(scoped) <= replacement.parent.width - 14
+                               ? scoped : heading;
+                    }
                     font.bold: true
                 }
                 Label {

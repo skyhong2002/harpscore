@@ -151,8 +151,12 @@
     check(!visible('#piano-option').length && !get('[name=piano]').checked, 'no piano for quartet');
     get('[name=staff]').click();
     get('[name=jianpu]').click();
+    // The checkbox can be visible while the sticky header covers its legend.
+    get('[name=staff]').scrollIntoView({ block: 'start' });
     submit();
     check(visible('#notation-error').length && doc().activeElement === get('[name=staff]'), 'notation required');
+    check(get('legend').getBoundingClientRect().top >= Math.max(0, get('.site-header').getBoundingClientRect().bottom) &&
+      get('#notation-error').getBoundingClientRect().bottom <= frame.contentWindow.innerHeight, 'notation legend and error stay visible on refocus');
     get('[name=jianpu]').click();
     submit();
     check(get('#output').value.includes('demo.mscz') && visible('#result').length, 'prompt generated');
