@@ -89,6 +89,8 @@ J17 · With stacked digits, scale and center accidentals, octave dots and sustai
 
 J16a · Convert additional voices on the same harmonica staff to digits too (D127). For matching rhythms, combine them as a stack or ⑧. For different rhythms, place them in separate rows. Keep all voices in staff notation in the staff edition. (Plugin. See known limitations when voices 3 and 4 differ rhythmically from voice 2.)
 
+J16b · The optional Staff + Pitch Numbers command keeps native staves visible. Place fixed-C digits, accidentals and octave dots (J01, J02) above new attacks. Leave rests and tied continuations blank and repeat digits for rearticulations. Read rhythm, articulations and dynamics from the staff. Mark octave pairs with the lower digit and a small upper-right ⑧ and stack other double stops. Leave Chord and non-harmonica staves alone. Start on a shared baseline and move or shrink individual labels in tight spots to retain the original systems and page breaks.
+
 J18 · In a group of four eighths that starts with 0 and continues with three sounded notes, begin the underline at the first sounded note. Keep the meter and durations even when using a 4/4 layout style. (Plugin)
 
 J19 · In mixed harmonica Jianpu and piano staff notation, convert only the harmonica staves. Keep the piano grand staff and all native voices visible. (Plugin)

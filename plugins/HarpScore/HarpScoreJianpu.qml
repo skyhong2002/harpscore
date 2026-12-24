@@ -143,7 +143,9 @@ MuseScore {
         for (var seg = curScore.firstSegment(); seg; seg = seg.next) {
             var ann = seg.annotations;
             for (var i = 0; i < ann.length; i++)
-                if (ann[i].track >= first && ann[i].track <= last && isOverlay(ann[i])) doomed.push(ann[i]);
+                if (ann[i].track >= first && ann[i].track <= last && (isOverlay(ann[i]) ||
+                        (ann[i].type === Element.STAFF_TEXT && String(ann[i].color) === Core.PITCH_LABEL_COLOR)))
+                    doomed.push(ann[i]);
             if (seg.segmentType === Segment.ChordRest)
                 for (var v = 1; v < 4; v++) {
                     var r = seg.elementAt(first + v);
@@ -154,7 +156,10 @@ MuseScore {
         for (var j = 0; j < sp.length; j++)
             if (sp[j].type === Element.TEXTLINE && sp[j].track >= first && sp[j].track <= last
                     && String(sp[j].lineColor) === overlayColor) doomed.push(sp[j]);
-        for (var k = 0; k < doomed.length; k++) { removeElement(doomed[k]); removed++; }
+        for (var k = 0; k < doomed.length; k++) {
+            if (String(doomed[k].color) !== Core.PITCH_LABEL_COLOR) removed++;
+            removeElement(doomed[k]);
+        }
         return removed;
     }
 

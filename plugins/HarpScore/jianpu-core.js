@@ -9,6 +9,7 @@
 // Entertainer prototype; recheck them when the font or spatium changes.
 
 var TICKS_PER_QUARTER = 480;
+var PITCH_LABEL_COLOR = "#010002";  // distinct from the full Jianpu overlay
 
 var FONT_DIGIT = "Avenir Next";
 var FONT_MARK = "Arial";
@@ -686,4 +687,28 @@ function quarterCorrection(gaps, width, stretch, uniformRow) {
     });
     return {leading: leading, stretch: uniformRow ? 1 :
         Math.min(2.2, Math.max(0.41, stretch + 0.48 * (beat / 2 - last) / beat))};
+}
+
+// Pitch cues above a *visible* staff. Rhythm, including continuations, belongs
+// entirely to the native score. A tied note need not suppress its new neighbour.
+function pitchLabels(notes, role, profile, accidentals) {
+    if (role !== "melody" && role !== "bass") return [];
+    var base = Math.floor(profile.unpointed[role] / 12) - 1;
+    var labels = notes.filter(function (n) { return !n.tieIn && n.visible !== false; })
+        .sort(function (a, b) { return b.pitch - a.pitch; })
+        .map(function (n) {
+            var letter = tpcLetter(n.tpc), oct = spelledOctave(n.pitch, n.tpc);
+            var key = letter + oct, alter = tpcAlter(n.tpc);
+            var mark = alter === (accidentals[key] || 0) ? "" :
+                       ({"-2": "𝄫", "-1": "♭", "0": "♮", "1": "♯", "2": "𝄪"})[alter];
+            accidentals[key] = alter;
+            return {digit: String(degree(letter)), mark: mark, octave: oct - base};
+        });
+    if (labels.length === 2 && labels[0].digit === labels[1].digit &&
+            labels[0].octave === labels[1].octave + 1 && isOctavePair(notes)) {
+        labels[1].doubleOctave = true;
+        labels[1].mark = labels[1].mark || labels[0].mark;
+        return [labels[1]];
+    }
+    return labels;
 }

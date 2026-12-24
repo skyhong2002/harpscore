@@ -1,0 +1,120 @@
+// Place pitch labels in existing white space. Distances are in staff spaces.
+// The normal window supplies MuseScore boxes. The batch adapter can also
+// supply the printed page as packed 1-bit rows, most useful for sloped beams.
+function inkBands(row, left, right, upper, lower) {
+    var bands = [], page = row.page;
+    if (page) {
+        var px = row.px, x0 = Math.floor(left*px), x1 = Math.ceil(right*px);
+        var stride = Math.ceil(page.width/8)*2, first = Math.floor(x0/4), last = Math.ceil(x1/4);
+        var start = -1, end = Math.ceil(lower*px);
+        for (var y = Math.floor(upper*px); y <= end; y++) {
+            var occupied = false;
+            if (y < end) for (var z=first; z<last; z++) {
+                var nibble = parseInt(page.bits.charAt(y*stride+z),16);
+                if (z === first) nibble &= 15 >> (x0%4);
+                if (z === last-1 && x1%4) nibble &= 15 << (4-x1%4);
+                if (nibble) { occupied = true; break; }
+            }
+            if (occupied && start < 0) start = y;
+            if (!occupied && start >= 0) {
+                bands.push([start/px, y/px]);
+                start = -1;
+            }
+        }
+    } else {
+        for (var i=0; i<row.ink.length; i++) {
+            var b = row.ink[i];
+            if (b.r >= left && b.l <= right && b.t < lower && b.b > upper)
+                bands.push([b.t,b.b]);
+        }
+        bands.sort(function (a,b) {return a[0]-b[0];});
+    }
+    return bands;
+}
+
+// Each chord has one main baseline. Octave dots extend its ink but do not
+// bounce the digits up and down within a run.
+function metrics(item) {
+    var above = Math.max(item.labels[0].mark ? 1.69 : 1.48, 1.42 + 0.46*Math.max(0,item.labels[0].octave));
+    var below = 0.06, accidental = false;
+    for (var j=0; j<item.labels.length; j++) {
+        var l = item.labels[j];
+        if (l.mark) accidental = true;
+        below += 0.46*Math.max(0,-l.octave);
+        if (j) below += 1.65 + 0.46*Math.max(0,l.octave);
+    }
+    return {above:above, below:below, left:accidental ? 1.1 : 0.46, right:item.labels[0].doubleOctave ? 1.47 : 0.46};
+}
+
+function candidates(row, item, minX, maxX, tight) {
+    var result = [], m = metrics(item), stack = item.labels.length>1;
+    var upper = Math.max(item.ceiling, item.y-8.2), lower = item.y-0.23;
+    var scales = stack ? [0.82,0.73,0.65,0.6] : [1,0.91,0.81,0.73,0.67];
+    var shifts = [0, -0.36, 0.36, -0.72, 0.72, -1.1, 1.1, -1.4, 1.4, -1.72, 1.72, -2.06, 2.06, -2.4, 2.4];
+    var pad = tight ? 0.105 : 0.25;
+    if (tight) {
+        scales = [0.79,0.73,0.67,0.62,0.59];
+        shifts = [0];
+        for (var d=1; d<=30; d++) shifts.push(-d/10,d/10);
+        minX -= 0.45;
+        maxX += 0.45;
+    }
+    for (var s=0; s<scales.length; s++) {
+        var scale = scales[s];
+        if (tight && s===scales.length-1) { lower = item.y-0.15; pad=0.08; }
+        for (var k=0; k<shifts.length; k++) {
+            var dx = shifts[k], x = item.x + dx;
+            if ((dx<0 && x-m.left*scale<minX) || (dx>0 && x+m.right*scale>maxX)) continue;
+            var bands = inkBands(row,x-m.left*scale-pad,x+m.right*scale+pad,upper,lower);
+            var top = upper;
+            for (var i=0; i<=bands.length; i++) {
+                var bottom = i<bands.length ? bands[i][0]-pad : lower;
+                var a = top+m.above*scale, b = bottom-m.below*scale;
+                if (b>=a) {
+                    result.push({a:a, b:b, cost:Math.abs(dx)*3.8 + s*1.45, scale:scale, dx:dx});
+                }
+                if (i<bands.length) top = Math.max(top,bands[i][1]+pad);
+            }
+            if (result.length && k===0 && s===0 && result[result.length-1].b>item.y-3.7) return result;
+        }
+        if (result.length && s>0) break;
+    }
+    return result;
+}
+
+function placePitchRow(row, group) {
+    var i, j;
+    for (i=0; i<group.length; i++) {
+        var e=group[i];
+        var minX = i ? (group[i-1].x+e.x)/2+0.07 : e.x-3.5;
+        var maxX = i+1<group.length ? (group[i+1].x+e.x)/2-0.07 : e.x+3.5;
+        e.slots = candidates(row,e,minX,maxX,false);
+        if (!e.slots.length) e.slots = candidates(row,e,minX,maxX,true);
+        e.preferred = e.y-1.23;
+        if (e.slots.length) e.preferred = Math.min(e.preferred,Math.max.apply(null,e.slots.map(function(q){return q.b;})));
+    }
+    for (i=0; i<group.length; i++) {
+        var item=group[i], target=item.preferred;
+        for (j=Math.max(0,i-4); j<=Math.min(group.length-1,i+4); j++)
+            if (group[j].bar===item.bar && Math.abs(group[j].x-item.x)<24)
+                target = Math.min(target,group[j].preferred);
+        var best = Infinity;
+        for (var slot of item.slots) {
+            var baseline = Math.max(slot.a,Math.min(slot.b,target));
+            var cost = slot.cost+Math.abs(baseline-target)+0.55*Math.max(0,item.y-baseline-2.4);
+            if (cost < best) {
+                best=cost;
+                item.baseline=baseline-item.y;
+                item.scale=slot.scale;
+                item.shift=slot.dx;
+            }
+        }
+        if (!item.slots.length) {
+            item.scale=item.labels.length>1 ? 0.65 : 0.73;
+            item.baseline=-1.45;
+            item.shift=0;
+            item.tight=true;
+        }
+        delete item.slots;
+    }
+}

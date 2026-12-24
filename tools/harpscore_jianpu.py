@@ -7,6 +7,7 @@ This script only wraps the batch path and checks the result:
 
   python3 tools/harpscore_jianpu.py install
   python3 tools/harpscore_jianpu.py convert staff.mscz numbered.mscz
+  python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
   python3 tools/harpscore_jianpu.py verify staff.mscz numbered.mscz
   python3 tools/harpscore_jianpu.py inspect numbered.mscz audit
   python3 tools/harpscore_jianpu.py inspect staff.mscz audit --rebuild
@@ -452,13 +453,60 @@ def layout_source(src, folder, options):
     return target
 
 
-def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None, clearance=None):
+def strip_pitch_labels(root):
+    """Exclude old pitch numbers from the ink used to fit their replacements."""
+    removed = 0
+    for voice in root.findall("./Score/Staff/Measure/voice"):
+        for el in voice.findall("StaffText"):
+            c = el.find("color")
+            if c is not None and tuple(c.get(k) for k in "rgba") == ("1", "0", "2", "255"):
+                voice.remove(el)
+                removed += 1
+    return {"removed": removed}
+
+
+def pitch_ink(mscore, rasterizer, src, work, plugin_dir):
+    """Render a clean staff copy. Keep the score and page masks private."""
+    clean = work / ("staff" + src.suffix)
+    if src.suffix.lower() == ".mscz":
+        shutil.copyfile(src, clean)
+        rewrite_mscz(clean, strip_pitch_labels)
+    else:
+        root = read_mscx(src)
+        strip_pitch_labels(root)
+        ET.ElementTree(root).write(clean, encoding="utf-8", xml_declaration=True)
+    pdf = work / "staff.pdf"
+    for cmd in ([mscore, str(clean), "-o", str(pdf)],
+                [rasterizer, "-r", "240", "-mono", str(pdf), str(work / "page")]):
+        proc = subprocess.run(cmd, capture_output=True, timeout=600)
+        if proc.returncode:
+            raise ValueError(f"Pitch label render failed ({proc.returncode}): {proc.stderr[-400:]!r}")
+    pages = sorted(work.glob("page-*.pbm"), key=lambda p: int(p.stem.split("-")[-1]))
+    if not pages:
+        raise ValueError("No pages rendered for pitch labels")
+    with (plugin_dir / "ink.json").open("w", encoding="ascii") as stream:
+        stream.write("[")
+        for i, page in enumerate(pages):
+            magic, dimensions, data = page.read_bytes().split(b"\n", 2)
+            w, h = map(int, dimensions.split())
+            if magic != b"P4" or len(data) != ((w+7)//8)*h:
+                raise ValueError(f"Invalid monochrome render for page {i+1}")
+            if i:
+                stream.write(",")
+            json.dump({"width": w, "height": h, "bits": data.hex()}, stream)
+        stream.write("]")
+    shutil.copyfile(Path(__file__).with_name("PitchLabelsFit.qml"), plugin_dir / "PitchLabelsFit.qml")
+
+
+def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_dir=None, clearance=None, pitch_labels=False):
+    if pitch_labels and (layout or clearance):
+        raise ValueError("pitch labels preserve the staff layout and cannot use Jianpu layout options")
     src, dst = Path(src).resolve(), Path(dst).resolve()
     if src == dst:
         raise SystemExit("write to a new file; keep the staff edition as the source")
     plugin_dir = copy_plugin(isolated_dir) if isolated_dir else install(plugin_root)
     report_file = plugin_dir / "last-run.json"
-    if report_file.exists():
+    if report_file.exists() and not pitch_labels:
         report_file.unlink()
     mscore = find_mscore(mscore)
     started = time.time()
@@ -469,7 +517,21 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_di
         tmp.unlink()
     with tempfile.TemporaryDirectory() as folder:
         source = layout_source(src, folder, layout) if layout else src
-        if isolated_dir:
+        if pitch_labels:
+            # A prior run must never leave page data next to the installed plugin.
+            with tempfile.TemporaryDirectory(dir=plugin_dir.parent, prefix="hspitch") as private:
+                ext = copy_plugin(Path(private))
+                rasterizer = shutil.which("pdftoppm")
+                name = "harpscorepitchlabels.qml"
+                if rasterizer:
+                    pitch_ink(mscore, rasterizer, src, Path(folder), ext)
+                    name = "pitchlabelsfit.qml"
+                uri = f"musescore://extensions/v1/{ext.name}/{name}"
+                code, output = run_plugin(mscore, source, tmp, uri=uri)
+                if code or not (ext / "last-run.json").is_file():
+                    raise ValueError(f"Pitch label conversion failed (exit {code}): {output[-500:]}")
+                report = json.loads((ext / "last-run.json").read_text(encoding="utf-8"))
+        elif isolated_dir:
             name = "harpscorejianpu.qml"
             if clearance:
                 name = "jianpuclearance.qml"
@@ -484,10 +546,13 @@ def convert(src, dst, mscore=None, plugin_root=None, layout=None, *, isolated_di
     if not tmp.exists():
         sys.stderr.write(output[-4000:])
         raise SystemExit(f"MuseScore wrote no output (exit {code}); {dst.name} left unchanged")
-    report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
+    if not pitch_labels:
+        report = json.loads(report_file.read_text()) if report_file.exists() else {"errors": ["plugin report missing"]}
+    if pitch_labels and report.get("mode") != "pitch-labels":
+        report.setdefault("errors", []).append("Missing pitch label report")
     if tmp.suffix == ".mscz":
         bind = any(job["kind"] == "margin" for job in clearance or [])
-        report.update(rewrite_mscz(tmp, lambda root: finish_numbered(root, bind), src))
+        report.update(rewrite_mscz(tmp, lambda root: {} if pitch_labels else finish_numbered(root, bind), src))
     else:
         report.update(restDotsHidden=0, bracketsHidden=0)
     # The output must open in MuseScore: playback data can match while a
@@ -524,6 +589,7 @@ def main(argv=None):
     p = sub.add_parser("convert", help="headless conversion of harmonica staves to jianpu")
     p.add_argument("source"); p.add_argument("output")
     p.add_argument("--mscore"); p.add_argument("--plugin-root")
+    p.add_argument("--pitch-labels", action="store_true", help="keep the staff and add handwritten fixed-C pitch numbers above the notes")
     p.add_argument("--print-layout", action="store_true", help="apply print typography and spacing")
     p.add_argument("--systems", help="systems per page, repeat last count (e.g. 4,5)")
     p.add_argument("--move", action="append", default=[], help="move a system boundary, e.g. 2:+1 or 2:-1")
@@ -562,7 +628,7 @@ def main(argv=None):
         return 1 if problems else 0
     try:
         layout = layout_options(args.print_layout, args.systems, args.move, args.gap)
-        report = convert(args.source, args.output, args.mscore, args.plugin_root, layout)
+        report = convert(args.source, args.output, args.mscore, args.plugin_root, layout, pitch_labels=args.pitch_labels)
     except ValueError as exc:
         ap.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=1))

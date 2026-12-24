@@ -10,6 +10,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 | Plugin | Purpose |
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | Choose Chromatic, Chord, Bass or Keep for each part. Applies verified instruments (`harmonica-c16c`, `concertina` reed timbre and `bass-harmonica`) and names (C H. 1, C H. 2, Chord and DB H., D124 and D128). Clears short names so later systems omit labels. For Chord, sets a single rhythmic line with a two-bar percussion clef, no key signature and up-stems. Uses the Large diamond group for short slashes and upright open half and whole notes. Matches hidden reed sizes to the visible head (A07a, A07b). The plugin does not lock breaks. Check existing layouts under V18a. Places chord symbols under the rhythm and dynamics below the symbols (J10). Preserves pitch, duration and velocity. |
+| HarpScore: Staff + Pitch Numbers | Keep staff notation and add handwritten pitch cues above pitched harmonica parts (J16b). |
 | HarpScore Jianpu: Convert / Rebuild | Creates the overlay for harmonica staves. Rerunning removes the old overlay first. Piano and other parts stay in staff notation (J19). |
 | HarpScore Jianpu: Print Layout | Apply print typography and footers. Distribute measure widths using glyph density and rhythm groups. |
 | HarpScore Jianpu: Adjust Layout | Set systems per page, move a measure across a system break or change one staff gap, then rebuild Jianpu. |
@@ -18,6 +19,16 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 | HarpScore Jianpu: Refine Vertical Spacing | Applies curve clearance and adds clearance around parts with vertically stacked pitches. |
 | HarpScore Jianpu: Tighten Chord Accidentals | Tightens ♯ and ♭ spacing against their root or slash-bass letters in existing Jianpu. |
 | HarpScore Jianpu: Separate Octave Dots | Uses rendered glyphs to separate digits, underlines and octave dots. Centers stacked digits, dots, staccato and accents on a common line and adds needed vertical clearance. |
+
+## Pitch numbers above the staff
+
+Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz Text digits indicate pitch while the staff carries rhythm. See J16b for accidentals, octave dots and ⑧. Run again after editing notes, breaks or staff size to replace just these labels. For full Jianpu, start with a fresh copy of the original staff score.
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
+```
+
+The menu uses MuseScore bounding boxes. For dense scores, make Poppler’s `pdftoppm` available on PATH. The command above renders the unlabelled pages in temporary storage, fits the numbers around printed ink and discards the images. Check for `renderedInk` set to true in the report. Without `pdftoppm` it uses the menu’s bounding boxes. Check dense beams, dynamics and ties across breaks at high zoom, especially positions listed in the warnings. Grace notes retain only their native notation.
 
 ## Installation and use
 

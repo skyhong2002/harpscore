@@ -24,14 +24,14 @@ const downloads = [
       <div class="install-overview">
         <p class="platform">MuseScore Studio 4.7</p>
         <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
-        <p>{t('包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。', 'Convert or rebuild Jianpu, set up a harmonica ensemble and refine the layout of an existing Jianpu score.')}</p>
+        <p>{t('可以在五線譜上方加手寫體音高數字，也能轉成完整簡譜、調整版面或設定口琴重奏聲部。', 'Add handwritten pitch numbers above staff notation, convert or rebuild Jianpu, refine the layout or set up a harmonica ensemble.')}</p>
         <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
         <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">
         <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到 MuseScore 偏好設定中所列的插件目錄。', ' folder to the plugin directory listed in MuseScore preferences.')}</p></li>
-        <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
-        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('執行 ', 'Run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
+        <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份副本。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy.')}</p></li>
+        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('保留五線譜加數字請選 ', 'For pitch cues above the staff, run ')}<code>HarpScore: Staff + Pitch Numbers</code>{t('。完整簡譜請選 ', '. For full Jianpu, run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
       </ol>
     </section>
     <EnsembleTemplates />

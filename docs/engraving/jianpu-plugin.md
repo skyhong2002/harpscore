@@ -11,6 +11,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 | 插件 | 用途 |
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | 為每個聲部選 Chromatic／Chord／Bass／Keep，套用驗證過的樂器（`harmonica-c16c`、`concertina` 簧片音色、`bass-harmonica`）與名稱（C H. 1、C H. 2…、Chord、DB H.，D124、D128），並清空短名稱，讓後續大行不顯示名稱。Chord 同時改成單線節奏譜：雙直線打擊樂譜號、不印調號、音桿朝上。大菱形組讓短音用實心斜線，二分與全音符用空心正菱形（A07a）。同一和弦的隱藏簧音同步設定符頭大小（A07b）。插件不鎖定換行，既有譜須另按 V18a 核對。新譜的和弦代號放在節奏下方，力度統一排在代號層之下（J10）。不動音高、時值與力度。 |
+| HarpScore: Staff + Pitch Numbers | 保留原生五線譜，在半音階、低音等有音高的口琴聲部上方加手寫體數字（J16b）。 |
 | HarpScore Jianpu: Convert / Rebuild | 把口琴聲部轉成簡譜覆層；已轉過的譜再執行會先刪除舊覆層再重建。鋼琴等其他聲部保持五線譜（J19）。 |
 | HarpScore Jianpu: Print Layout | 選用印刷版，套用標題和頁尾格式，依減時線與字形密度重排每行的小節寬度。 |
 | HarpScore Jianpu: Adjust Layout | 指定每頁大行數，移動相鄰大行間的一個小節，或調整單一大行的部距，再重建簡譜。 |
@@ -19,6 +20,16 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 | HarpScore Jianpu: Refine Vertical Spacing | 對既有簡譜套用弧線避碰，並增加有上下疊音的聲部與相鄰聲部之間的留白。 |
 | HarpScore Jianpu: Tighten Chord Accidentals | 更新既有簡譜的和弦代號字距，使 ♯／♭ 貼近根音或斜線低音字母。 |
 | HarpScore Jianpu: Separate Octave Dots | 依實際字形分開既有簡譜的數字、減時線和上下加點，對齊疊寫數字、八度點、斷奏與重音的水平中心，並補足垂直淨空。 |
+
+## 五線譜＋數字標音
+
+在五線譜副本執行 **HarpScore: Staff + Pitch Numbers**。MuseJazz Text 手寫體數字只標音高，節奏保留在五線譜。升降、八度點與八度雙音的 ⑧ 見 J16b。改音、換行或改變譜距後重新執行，只重建這個指令加的標音。切換到全簡譜時從原始五線譜另存。
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
+```
+
+選單版依 MuseScore 提供的外框避讓。密集總譜建議安裝 Poppler，讓上列指令能找到 `pdftoppm`。工具在暫存目錄渲染未標音的頁面，依實際墨跡找空位，完成後移除暫存圖。報告中 `renderedInk` 為 true 才有使用這一步。沒有 `pdftoppm` 時沿用選單版的外框估算。兩種方式都要放大檢查密集符槓、力度和跨行連線，特別是報告列出的狹窄位置。裝飾小音符沿用五線譜。
 
 ## 安裝與使用
 

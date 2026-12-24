@@ -16,6 +16,14 @@ HarpScore 在 MuseScore 把口琴五線譜轉成固定 C 簡譜。外掛依字�
 2. 開啟口琴五線譜，另存後執行 `HarpScore Jianpu: Convert / Rebuild`。尚未指定口琴樂器時先執行 Ensemble。
 3. 放大檢查密集段落。命令列工具可比較原生音樂事件，既有簡譜可用個別版面工具補排。
 
+### 保留五線譜，在音符上方加數字
+
+另存五線譜後執行 `HarpScore: Staff + Pitch Numbers`。節奏看五線譜，手寫體數字只提示音高。改音或換行後再執行即可更新。密集總譜可用下列指令搭配 Poppler 的 `pdftoppm`，讓數字避開原譜實際印出的記號。
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
+```
+
 ### 檢查實際渲染
 
 從 skill、Agent 文件包或原始碼根目錄執行下列指令。需要 MuseScore Studio 4.7.7 和 Python 3.9 以上。輸出目錄請用新名稱。

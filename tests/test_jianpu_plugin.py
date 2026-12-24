@@ -44,6 +44,10 @@ const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
+  : c.fn === 'pitchLabels' ? c.bars.map(bar => {
+      const state = {};
+      return bar.map(notes => ctx.pitchLabels(notes, c.role, ctx.profileFor(c.meta), state));
+    })
   : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
   : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars, c.print)
   : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
@@ -103,6 +107,42 @@ def texts(plan, kind=None):
 class CoreRules(unittest.TestCase):
     def plan(self, events, role="melody", **sig):
         return run_core([{"measure": measure(events, **sig), "role": role}])[0]
+
+    def test_pitch_labels_only_sound_attacks_and_reset_spelling_per_bar(self):
+        sharp = ev(0, 120, "F#5")["notes"]
+        natural = ev(0, 120, "F5")["notes"]
+        partial = ev(0, 120, "C4", chord=["E5"], tied=["C4"])["notes"]
+        self.assertEqual(run_core([{"fn": "pitchLabels", "role": "melody",
+                                    "bars": [[sharp, sharp, natural, [], partial], [sharp]]}])[0],
+                         [[[{"digit": "4", "mark": "♯", "octave": 0}],
+                           [{"digit": "4", "mark": "", "octave": 0}],
+                           [{"digit": "4", "mark": "♮", "octave": 0}], [],
+                           [{"digit": "3", "mark": "", "octave": 0}]],
+                          [[{"digit": "4", "mark": "♯", "octave": 0}]]])
+
+    def test_pitch_labels_octave_pairs_bass_and_skipped_roles(self):
+        octave = ev(0, 120, "C3", chord=["C4"])["notes"]
+        hidden = [dict(octave[0], visible=False)]
+        cases = [{"fn": "pitchLabels", "role": role, "meta": {"bass": "C4"},
+                  "bars": [[octave, hidden]]} for role in ["bass", "chord", None]]
+        result = run_core(cases)
+        self.assertEqual(result[0], [[[{"digit": "1", "octave": -1, "mark": "", "doubleOctave": True}], []]])
+        self.assertEqual(result[1:], [[[[], []]], [[[], []]]])
+
+    def test_pitch_layout_uses_printed_ink_and_staff_bounds(self):
+        subprocess.run([NODE, "-e", """
+            const fs = require('fs'), assert = require('node:assert/strict');
+            const ctx = {}; require('vm').runInNewContext(fs.readFileSync(process.argv[1],'utf8'), ctx);
+            const page = {width: 9, height: 3, bits: '000001800000'};
+            assert.equal(JSON.stringify(ctx.inkBands({page, px:1}, 7, 9, 0, 3)), '[[1,2]]');
+            assert.equal(ctx.inkBands({page, px:1}, 4, 7, 0, 3).length, 0);
+            const row = {ink:[{l:4,r:8,t:8,b:10}]};
+            const group = [5,9].map(x=>({x,y:10,ceiling:4,bar:1,labels:[{octave:0}]}));
+            ctx.placePitchRow(row,group);
+            assert.equal(group[0].baseline, group[1].baseline);
+            assert.ok(group[0].baseline < -2 && group[0].baseline > -5);
+            assert.equal(group[0].shift, 0);
+        """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):
         ends = [3, 7, 11, 15, 18, 20]
@@ -482,6 +522,17 @@ class VerifyTool(unittest.TestCase):
         path = Path(tmp) / name
         path.write_text(MSCX.format(**fmt))
         return path
+
+    def test_pitch_label_cleanup_leaves_native_text_and_numbered_overlay(self):
+        root = ET.fromstring("""<museScore><Score><Staff><Measure><voice>
+        <StaffText><color r="1" g="0" b="2" a="255"/><text>5</text></StaffText>
+        <StaffText><text>Solo</text></StaffText>
+        <StaffText><color r="0" g="0" b="1" a="255"/><text>2</text></StaffText>
+        </voice></Measure></Staff></Score></museScore>""")
+        self.assertEqual(tool.strip_pitch_labels(root), {"removed": 1})
+        self.assertEqual([el.text for el in root.iter("text")], ["Solo", "2"])
+        with self.assertRaisesRegex(ValueError, "preserve the staff layout"):
+            tool.convert("in.mscz", "out.mscz", layout={"print": True}, pitch_labels=True)
 
     def test_overlay_only_changes_pass_and_music_changes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:

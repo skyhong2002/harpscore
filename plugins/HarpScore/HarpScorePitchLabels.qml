@@ -1,0 +1,212 @@
+import QtQuick
+import MuseScore 3.0
+import FileIO 3.0
+import "jianpu-core.js" as Core
+import "pitch-layout.js" as Layout
+
+MuseScore {
+    title: "HarpScore: Staff + Pitch Numbers"
+    description: "Add or rebuild handwritten fixed-C pitch numbers above harmonica notes. Keep the staff and its rhythm."
+    categoryCode: "composing-arranging-tools"
+    version: "1.0"
+    requiresScore: true
+    readonly property string labelColor: Core.PITCH_LABEL_COLOR
+    FileIO { id: file; source: decodeURIComponent(Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "")) }
+    property var renderedInk: null
+    property var report: ({mode:"pitch-labels", staves:[], errors:[], warnings:[], removed:0, labels:0})
+
+    function resetLabels() {
+        var old = [];
+        for (var seg = curScore.firstSegment(); seg; seg = seg.next)
+            for (var a of seg.annotations) {
+                if (a.type !== Element.STAFF_TEXT) continue;
+                if (String(a.color) === "#000001")
+                    throw new Error("Start with the staff score, not a converted Jianpu edition.");
+                if (String(a.color) === labelColor) old.push(a);
+            }
+        old.forEach(function (el) { removeElement(el); });
+        report.removed = old.length;
+    }
+
+    // Use real system geometry before inserting anything. All coordinates
+    // below are page coordinates in staff spaces, not absolute screen pixels.
+    function obstacle(row, el) {
+        if (row.page || !el || !el.visible) return;
+        var p = el.pagePos, b = el.bbox;
+        if (b.width > 0 && b.height > 0)
+            row.ink.push({l:p.x+b.x, r:p.x+b.x+b.width, t:p.y+b.y, b:p.y+b.y+b.height});
+    }
+
+    function ledgerInk(row, note, staffY) {
+        // Ledger lines are generated during engraving and have no segment.
+        var p = note.pagePos, x = p.x+note.bbox.x, width = note.bbox.width;
+        var above = p.y < staffY, distance = above ? staffY-p.y : p.y-staffY-4;
+        for (var step=1; step<=distance+0.01; step++) {
+            var y = staffY+(above ? -step : 4+step);
+            row.ink.push({l:x-0.34, r:x+width+0.34, t:y-0.09, b:y+0.09});
+        }
+    }
+
+    function spanInk(systems, sp) {
+        if (!sp || !sp.visible) return;
+        for (var part of sp.spannerSegments)
+            for (var r of systems)
+                if (part.parent && part.parent.is(r.system)) { obstacle(r,part); break; }
+    }
+
+    function collect(roles, profile) {
+        var systems = [], ties = [], m = curScore.firstMeasure;
+        var pages = renderedInk ? JSON.parse(renderedInk.read()) : null;
+        var px = curScore.style.value("spatium") * 240 / 1200;
+        if (pages && pages.length !== curScore.pages.length) throw new Error("Source page count changed");
+        report.renderedInk = !!pages;
+        for (var sys of curScore.systems) {
+            if (!sys.firstMeasure) continue;
+            var row = {ink:[], groups:{}, system:sys, page:pages && pages[sys.parent.pagenumber], px:px, staffY:{}};
+            systems.push(row);
+            var last = sys.lastMeasure.tick.ticks;
+            for (; m && m.tick.ticks <= last; m = m.nextMeasure) {
+                var state = {};
+                if (typeof m.measureNumber === "function") obstacle(row, m.measureNumber(0));
+                for (var seg of m.segments) {
+                    if (!pages && seg.segmentType === Segment.EndBarLine)
+                        row.ink.push({l:seg.pagePos.x-0.15, r:seg.pagePos.x+0.2,
+                                      t:sys.firstMeasure.pagePos.y, b:sys.firstMeasure.pagePos.y+sys.bbox.height});
+                    for (var a of seg.annotations) obstacle(row, a);
+                    for (var st = 0; st < curScore.nstaves; st++) {
+                        var notes = [], anchor = null, voice = 0;
+                        for (var v = 0; v < 4; v++) {
+                            var c = seg.elementAt(st*4+v);
+                            if (!c || !c.visible || c.type === Element.BAR_LINE) continue;
+                            if (c.type === Element.CHORD) row.staffY[st] = c.pagePos.y;
+                            if (c.type === Element.REST && row.staffY[st] === undefined) row.staffY[st] = c.pagePos.y-c.posY;
+                            if (c.type !== Element.CHORD) { obstacle(row,c); continue; }
+                            if (!pages) {
+                                // A beamed chord's union box would fill the white
+                                // space beside its stem, especially for octaves.
+                                if (c.beam && c.stem) {
+                                    obstacle(row,c.stem);
+                                    obstacle(row,c.beam);
+                                } else obstacle(row,c);
+                                obstacle(row,c.tuplet);
+                                for (var art of c.articulations) obstacle(row,art);
+                            }
+                            for (var n of c.notes) {
+                                if (!pages) {
+                                    obstacle(row,n);
+                                    ledgerInk(row,n,c.pagePos.y);
+                                    obstacle(row,n.accidental);
+                                    if (n.tieForward) ties.push(n.tieForward);
+                                }
+                                if (!roles[st] || !n.visible || n.tieBack) continue;
+                                if (!anchor) { anchor = n; voice = v; }
+                                notes.push({pitch:n.pitch+curScore.staves[st].pitchOffset(seg.fraction), tpc:n.tpc1});
+                            }
+                        }
+                        if (!anchor) continue;
+                        var labels = Core.pitchLabels(notes,roles[st].role,profile,state[st] || (state[st]={}));
+                        var x = anchor.pagePos.x + anchor.bbox.x + anchor.bbox.width/2;
+                        var y = anchor.parent.pagePos.y;
+                        var group = row.groups[st] || (row.groups[st] = []);
+                        group.push({x:x, y:y, dx:x-seg.pagePos.x, tick:seg.tick, voice:voice, labels:labels, bar:m.no+1});
+                        roles[st].labels += labels.length;
+                        report.labels += labels.length;
+                    }
+                }
+            }
+        }
+        if (!pages) {
+            for (var sp of curScore.spanners) spanInk(systems,sp);
+            for (var tie of ties) spanInk(systems,tie);
+        }
+        return systems;
+    }
+
+    function glyph(cursor, text, size, x, y, font) {
+        var t = newElement(Element.STAFF_TEXT);
+        t.text = text;
+        cursor.add(t);
+        t.fontFace = font || "MuseJazz Text";
+        t.fontSize = size;
+        t.fontStyle = 0;
+        t.sizeSpatiumDependent = true;
+        t.align = Align.LEFT | Align.BASELINE;
+        t.autoplace = false;
+        t.placement = Placement.ABOVE;
+        t.color = labelColor;
+        t.offset = Qt.point(x,y);
+        return {el:t, x:x};
+    }
+
+    function draw(cursor, item, st, marks) {
+        cursor.staffIdx = st;
+        cursor.voice = item.voice;
+        cursor.rewindToTick(item.tick);
+        if (!cursor.segment || cursor.tick !== item.tick) throw new Error("Missing note at tick " + item.tick);
+        var s = item.scale, y = item.baseline - (1.36+0.46*Math.max(0,item.labels[0].octave))*s;
+        item.dx += item.shift;
+        for (var label of item.labels) {
+            var baseline = y + (1.36 + 0.46*Math.max(0,label.octave))*s;
+            marks.push(glyph(cursor,label.digit,9*s,item.dx,baseline));
+            if (label.doubleOctave) {
+                report.octaves++;
+                marks.push(glyph(cursor,"⑧",4.75*s,item.dx+0.93*s,baseline-0.57*s,"Arial"));
+            }
+            if (label.mark)
+                marks.push(glyph(cursor,label.mark,6.6*s,item.dx-0.75*s,baseline-0.57*s,
+                                 label.mark.length > 1 ? "Edwin" : "MuseJazz Text"));
+            for (var j = 0; j < Math.abs(label.octave); j++) {
+                var dot = label.octave > 0 ? -1.7-j*0.46 : 0.34+j*0.46;
+                marks.push(glyph(cursor,"•",5*s,item.dx,baseline+(dot+0.35)*s,"Arial"));
+            }
+            y += (1.65+0.46*Math.abs(label.octave))*s;
+        }
+    }
+
+    onRun: {
+        var started = false;
+        try {
+            var profile = Core.profileFor({chromatic:curScore.metaTag("jianpuChromaticUnpointedC"),
+                                           bass:curScore.metaTag("jianpuBassUnpointedC")});
+            var roles = {};
+            for (var p of curScore.parts) {
+                var role = Core.roleForPart(p.instrumentId,[p.longName,p.shortName,p.partName]);
+                if (!p.show || !role || role === "chord" || !curScore.staves[p.startTrack/4].show) continue;
+                var st = p.startTrack/4;
+                roles[st] = {staff:st+1,role:role,labels:0};
+                report.staves.push(roles[st]);
+            }
+            if (!report.staves.length) throw new Error("No pitched harmonica parts found.");
+            curScore.startCmd("HarpScore pitch numbers");
+            started = true;
+            resetLabels();
+            var rows = collect(roles,profile);
+            report.octaves=0;
+            var cursor = curScore.newCursor(), marks = [];
+            for (var row of rows)
+                for (var key in row.groups) {
+                    var ceiling = 1.0;
+                    for (var prev = Number(key)-1; prev>=0; prev--) {
+                        if (row.staffY[prev] !== undefined) { ceiling = row.staffY[prev]+4.23; break; }
+                    }
+                    var group = row.groups[key];
+                    for (var e of group) e.ceiling = ceiling;
+                    Layout.placePitchRow(row,group);
+                    for (var e of group) if (e.tight) {
+                        report.warnings.push("Check bar "+e.bar+", staff "+(Number(key)+1)+", tick "+e.tick);
+                    }
+                    for (var item of row.groups[key]) draw(cursor,item,Number(key),marks);
+                }
+            curScore.doLayout(fraction(0,1),fraction(-1,1));
+            for (var mark of marks) {
+                var t = mark.el, b = t.bbox;
+                t.offset = Qt.point(mark.x-b.x-b.width/2,t.offset.y);
+            }
+            curScore.endCmd();
+        } catch (err) {
+            if (started) curScore.endCmd(true);
+            report.errors.push(String(err)+" "+err.stack);
+        }
+        file.write(JSON.stringify(report,null,1));
+    }
+}
