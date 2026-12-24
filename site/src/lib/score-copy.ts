@@ -103,6 +103,11 @@ export function scoreCopy(value: string, locale: Locale) {
   return (locale === 'en' ? english : chinese).get(value) ?? value;
 }
 
+/** The amber bar marks drafts, on the catalogue and on each piece. */
+export function isDraft(status: string) {
+  return status.startsWith('編曲候選');
+}
+
 /** Whether an edition's status says its listening review is still to come. */
 export function reviewPending(status: string) {
   return status.includes('待聽奏驗收');

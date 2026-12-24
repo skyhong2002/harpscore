@@ -23,7 +23,6 @@ const nav = [
   { id: 'jianpu', label: t('簡譜對照', 'Compare') },
   { id: 'pieces', label: t('曲目展示', 'Scores') },
   { id: 'docs', label: t('文件', 'Docs') },
-  { id: 'rules', label: t('規則', 'Rules') },
   { id: 'brief', label: t('編曲需求', 'Brief') },
   { id: 'download', label: t('下載', 'Downloads') },
 ];
@@ -56,12 +55,12 @@ const nav = [
         </a>
         <nav aria-label={t('主要導覽', 'Main navigation')}>
           {nav.map((item) => (
-            <a href={page(`${item.id}/`)} aria-current={item.id === current ? 'page' : undefined}>{item.label}</a>
+            <a href={page(`${item.id}/`)} aria-current={item.id === (current === 'rules' ? 'docs' : current) ? 'page' : undefined}>{item.label}</a>
           ))}
         </nav>
         <a class="language-switch" href={pageUrl(switchLocale, route)} lang={switchLocale} hreflang={switchLocale}
           data-language-switch={!notFound || undefined}>
-          {t('English', '繁體中文')}
+          <span>{t('English', '繁體中文')}</span><span aria-hidden="true">{t('EN', '中文')}</span>
         </a>
       </div>
     </header>

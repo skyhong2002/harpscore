@@ -3674,6 +3674,111 @@ MuseScore {
         reportFile.write(JSON.stringify(report, null, 1));
     }
 
+    // Everything this plugin stores in the score. MuseScore writes tags outside
+    // the undo history, so cancelling a command does not bring them back.
+    readonly property var scoreTags: [
+        "jianpuAutoStretch", "jianpuBarlineSpacing", "jianpuBassUnpointedC",
+        "jianpuChordDynamics", "jianpuChromaticUnpointedC", "jianpuClearanceMargins",
+        "jianpuHairpinTrims", "jianpuLayoutRequest", "jianpuOpeningGap",
+        "jianpuPrintLayout", "jianpuRowLayout", "jianpuSystemGaps",
+        "jianpuTuplets"
+    ]
+    function readTags() {
+        return scoreTags.map(function (tag) { return curScore.metaTag(tag); });
+    }
+    function restoreTags(saved) {
+        scoreTags.forEach(function (tag, i) {
+            if (curScore.metaTag(tag) !== saved[i]) curScore.setMetaTag(tag, saved[i]);
+        });
+    }
+
+    // A read-only fingerprint of what a rebuild can edit: notes, marks,
+    // breaks, spacers, overlays, style, part names and the tags above. The host does not say
+    // whether a cancelled command restored the score, so compare two of these.
+    // Null means the score could not be read, never that it is unchanged.
+    function scoreState() {
+        try {
+            var out = [], tracks = curScore.nstaves * 4;
+            function look(el) {
+                return [el.type, el.track, el.visible, String(el.color), el.offsetX, el.offsetY];
+            }
+            for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
+                out.push("m", m.tick.ticks, m.ticks.ticks, m.userStretch);
+                for (var e = 0; e < m.elements.length; e++)
+                    if (m.elements[e].type === Element.LAYOUT_BREAK) out.push("b", m.elements[e].layoutBreakType);
+                for (var staff = 0; staff < curScore.nstaves; staff++) {
+                    var up = m.vspacerUp(staff), down = m.vspacerDown(staff);
+                    if (up || down) out.push("s", staff, up ? up.space : -1, down ? down.space : -1);
+                }
+                for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+                    var marks = seg.annotations;
+                    // Undo can restore marks on one beat in another storage order.
+                    var beat = [];
+                    for (var a = 0; a < marks.length; a++)
+                        beat.push(JSON.stringify([look(marks[a]), String(marks[a].text || "")]));
+                    out.push(beat.sort());
+                    for (var t = 0; t < tracks; t++) {
+                        var el = seg.elementAt(t);
+                        if (!el) continue;
+                        out.push(seg.tick, look(el));
+                        if (el.type === Element.CHORD)
+                            for (var n = 0; n < el.notes.length; n++)
+                                out.push(el.duration.ticks, el.notes[n].pitch, el.notes[n].tpc, el.notes[n].visible);
+                    }
+                }
+            }
+            var lines = curScore.spanners, spans = [];
+            for (var i = 0; i < lines.length; i++)
+                spans.push(JSON.stringify([lines[i].spannerTick.ticks, lines[i].spannerTicks.ticks, look(lines[i]), String(lines[i].lineColor)]));
+            out.push(spans.sort());
+            for (var p = 0; p < curScore.parts.length; p++)
+                out.push(curScore.parts[p].longName, curScore.parts[p].shortName, curScore.parts[p].show);
+            out.push(readTags());
+            ["minMeasureWidth", "staffDistance", "minSystemDistance", "maxSystemDistance", "pageHeight", "pageWidth",
+             "spatium", "measureSpacing", "lastSystemFillLimit"].forEach(function (key) { out.push(String(curScore.style.value(key))); });
+            return JSON.stringify(out);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Printed first and last measure of every system as laid out now. A score
+    // that already has a fixed row layout keeps these rows when it is rebuilt.
+    // Other scores can wrap differently, so only show the numbers for those.
+    function currentRows() {
+        try {
+            return {fixed: curScore.metaTag("jianpuRowLayout") === "1",
+                    rows: musicSystems().map(function (row) {
+                        return {first: row.firstMeasure.no + 1, last: row.lastMeasure.no + 1,
+                                single: row.firstMeasure.tick.ticks === row.lastMeasure.tick.ticks};
+                    })};
+        } catch (e) {
+            return {fixed: false, rows: []};
+        }
+    }
+
+    // A dialog can rebuild again after a stopped attempt. Drop everything the
+    // previous attempt collected, including references to removed elements.
+    function resetRun() {
+        report = {version: root.version, staves: [], warnings: [], errors: []};
+        profile = Core.DEFAULT_PROFILE;
+        currentDynamic = 80;
+        chordNameY = 4.4;
+        anchorVoiceFor = {};
+        fermataBars = {};
+        numberedStaffSet = {};
+        irregularBars = {};
+        floatingTexts = [];
+        createdLines = [];
+        createdTies = [];
+        createdTexts = [];
+        numberedChords = [];
+        numberedDynamics = [];
+        inkTexts = [];
+        timeSigTexts = [];
+        accidentalPairs = [];
+    }
+
     onRun: {
         if (!layoutDialog) convertScore(null);
     }
@@ -3729,7 +3834,9 @@ MuseScore {
     }
 
     function convertScore(options) {
+        var savedTags = null;
         try {
+            savedTags = readTags();
             fermataBars = ({});
             report.score = curScore.scoreName;
             // Octave base of the unpointed 1 from the score itself (J01).
@@ -3819,6 +3926,7 @@ MuseScore {
         } catch (e) {
             report.errors.push(String(e) + (e.stack ? " " + e.stack : ""));
             try { curScore.endCmd(true); } catch (e2) {}
+            try { if (savedTags) restoreTags(savedTags); } catch (e3) {}
         }
         writeReport();
     }

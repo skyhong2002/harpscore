@@ -3,6 +3,7 @@
 Load the real dialogs and JS. Stand in for MuseScore's current score and
 capture the rebuild request without invoking the engraving engine.
 """
+import faulthandler
 import json
 import os
 from pathlib import Path
@@ -76,7 +77,15 @@ MuseScore {
     property bool layoutDialog
     property var report: ({errors: [], warnings: []})
     property var received: null
-    function convertScore(options) { received = options }
+    // Null when the host cannot be read, as in a real rebuild.
+    property var state: null
+    property var stateAfter: null
+    property int runs: 0
+    function scoreState() { return state }
+    function convertScore(options) { received = options; runs++; state = stateAfter }
+    function resetRun() { report = {errors: [], warnings: []} }
+    property var rows: ({fixed: false, rows: []})
+    function currentRows() { return rows }
 }""")
         for filename in (name + ".qml", "jianpu-core.js"):
             shutil.copy(PLUGIN / filename, root)
@@ -181,14 +190,13 @@ MuseScore {
         self.view.resize(425, 380)
         QTest.keyClick(self.view, Qt.Key_4)
         QTest.qWait(50)
-        top = self.qml("systemHelp.y")
-        self.assertEqual(self.qml("systemHelp.text"), "For the measure move and staff gap below.")
+        top = self.qml("move.mapToItem(form, 0, 0).y")
         QTest.keyClick(self.view, Qt.Key_Comma)
         QTest.keyClick(self.view, Qt.Key_Tab)
         QTest.qWait(50)
-        self.assertTrue(self.qml("row.activeFocus && systemHelp.visible && !applyButton.enabled"))
-        self.assertEqual(self.qml("systemHelp.y"), top)
-        for field in ("systemHelp.text", "row.Accessible.description", "move.Accessible.description"):
+        self.assertTrue(self.qml("row.activeFocus && !systemHelp.visible && !applyButton.enabled"))
+        self.assertEqual(self.qml("move.mapToItem(form, 0, 0).y"), top)
+        for field in ("row.Accessible.description", "move.Accessible.description"):
             self.assertEqual(self.qml(field), "For the measure move and staff gap below.")
         self.assertIn("remove the comma", self.qml("pageHelp.text"))
         self.assertTrue(self.qml("received === null"))
@@ -618,22 +626,181 @@ MuseScore {
         self.assertTrue(self.qml("copyButton.parent === requestedHeader && requestedHeader.y > undoStep.y"))
         self.assertLess(self.qml("settings.y - requestedHeader.y - requestedHeader.height"), 24)
         self.assertIn("Paste settings", self.qml("reuseHelp.text"))
-        self.assertTrue(self.qml("reuseHelp.text.startsWith('To reuse') && reviewStep.text.startsWith('1.') && undoStep.text.startsWith('2.')"))
-        self.assertIn("only if this rebuild changed the score and is still the latest edit", self.qml("undoStep.text"))
-        self.assertIn("compare with a saved copy", self.qml("undoStep.text"))
+        self.assertTrue(self.qml("reuseHelp.text.startsWith('To reuse') && !checks.visible && !backButton.visible"))
+        self.assertIn("applied. Check it before saving", self.qml("scoreStatus.text"))
+        self.assertIn("Undo before making other edits", self.qml("undoStep.text"))
         self.assertLessEqual(self.qml("undoStep.y + undoStep.height"), self.qml("results.availableHeight"))
 
     def test_failed_rebuild_names_requested_systems_and_overlay_checks(self):
         self.open_dialog()
         self.qml('move.currentIndex = 2; row.value = 2; gap.checked = true; staff.value = 4; '
                  'report.errors.push("move would leave an empty system"); applyButton.clicked()')
-        self.assertIn("systems 2 and 3", self.qml("reviewStep.text"))
-        self.assertIn("page breaks", self.qml("overlayStep.text"))
+        self.assertTrue(self.qml("scoreCheck === 'unknown' && !reviewStep.visible && !backButton.visible"))
+        self.assertIn("may have changed", self.qml("scoreStatus.text"))
+        self.click_control("checks")
+        self.assertTrue(self.qml("reviewStep.visible && overlayStep.visible"))
+        self.assertIn("Systems 2 and 3", self.qml("reviewStep.text"))
+        self.assertIn("Page breaks", self.qml("overlayStep.text"))
         self.assertIn("missing or duplicate Jianpu numbers", self.qml("overlayStep.text"))
         self.assertIn("moved measure", self.qml("reviewStep.text"))
         self.assertIn("gap above staff 4 in system 2", self.qml("reviewStep.text"))
-        self.assertIn("3. Use Undo only if", self.qml("undoStep.text"))
+        self.assertIn("compare it with a saved copy. Undo only if", self.qml("undoStep.text"))
         self.assertFalse(self.qml("applyButton.enabled"))
+
+    def test_stopped_rebuild_that_left_the_score_alone_returns_to_the_same_form(self):
+        self.open_dialog()
+        self.qml('pages.text = "4,5"; row.value = 2; move.currentIndex = 1; state = "a"; stateAfter = "a"; '
+                 'report.errors.push("move would leave an empty system"); applyButton.clicked()')
+        self.assertTrue(self.qml("unchanged && backButton.activeFocus && checks.visible && !reviewStep.visible && !reuseHelp.visible"))
+        self.assertIn("unchanged", self.qml("scoreStatus.text"))
+        self.assertEqual(self.qml("closeButton.text"), "Close")
+        reason = self.qml("outcome")
+        QTest.keyClick(self.view, Qt.Key_Space)
+        # Returning keeps the draft and the reason, and never rebuilds by itself.
+        self.assertTrue(self.qml("form.visible && !outcome && runs === 1 && move.activeFocus"))
+        self.assertTrue(self.qml("pages.text === '4,5' && row.value === 2 && move.currentIndex === 1"))
+        self.assertTrue(self.qml("moveReason.visible && !pageReason.visible && !gapReason.visible && !applyButton.enabled"))
+        self.assertEqual(self.qml("moveReason.text"), reason)
+        QTest.keyClick(self.view, Qt.Key_Return)
+        self.qml("applyButton.clicked()")
+        self.assertTrue(self.qml("runs === 1"))
+        # The same request stays blocked, even when it is typed in again.
+        self.qml("row.value = 3")
+        self.assertTrue(self.qml("!moveReason.visible && applyButton.enabled"))
+        self.qml("row.value = 2")
+        self.assertTrue(self.qml("moveReason.visible && !applyButton.enabled"))
+        self.qml("move.currentIndex = 0")
+        self.assertTrue(self.qml("!moveReason.visible && applyButton.enabled"))
+        self.qml("applyButton.clicked()")
+        self.assertTrue(self.qml("runs === 2 && closed"))
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"systems": [4, 5]})
+
+    def test_only_a_matching_score_offers_the_way_back(self):
+        for before, after, check in [("a", "b", "changed"), ("a", "", "unknown"), ("", "a", "unknown")]:
+            with self.subTest(check=check, before=before):
+                self.open_dialog()
+                self.qml(f'pages.text = "4"; state = "{before}" || null; stateAfter = "{after}" || null; '
+                         'report.errors.push("Failed"); applyButton.clicked()')
+                self.assertEqual(self.qml("scoreCheck"), check)
+                self.assertTrue(self.qml("!backButton.visible && checks.visible && closeButton.activeFocus"))
+                self.qml("backToSettings()")
+                self.assertTrue(self.qml("!!outcome && runs === 1 && !form.visible"))
+                self.view.close()
+
+    def test_a_stopped_gap_or_page_count_is_explained_beside_its_field(self):
+        for setup, error, field in [('gap.checked = true', "cannot insert staff spacer", "gapReason"),
+                                    ('pages.text = "4"', "requested layout does not fit", "pageReason")]:
+            for size in ((510, 560), (320, 240)):
+                with self.subTest(field=field, size=size):
+                    self.open_dialog()
+                    self.view.resize(*size)
+                    self.qml(f'{setup}; state = "a"; stateAfter = "a"; report.errors.push("{error}"); '
+                             'for (var i = 0; i < 6 && !outcome; i++) applyButton.clicked()')
+                    self.click_control("backButton")
+                    QTest.qWait(80)
+                    self.assertTrue(self.qml(f"{field}.visible && !moveReason.visible && !applyButton.enabled"))
+                    self.assertGreaterEqual(self.qml(f"{field}.mapToItem(form, 0, 0).y"), 0)
+                    self.assertLessEqual(self.qml(f"{field}.mapToItem(form, 0, {field}.height).y"), self.qml("form.availableHeight") + 1)
+                    self.view.close()
+
+    def rows(self, sizes, fixed=True):
+        first, rows = 1, []
+        for size in sizes:
+            rows.append({"first": first, "last": first + size - 1, "single": size == 1})
+            first += size
+        return json.dumps({"fixed": fixed, "rows": rows})
+
+    def test_selected_system_names_its_current_measures(self):
+        self.open_dialog()
+        self.qml(f"layoutRows = {self.rows([4, 4, 1, 4])}")
+        self.qml("row.value = 2")
+        self.assertEqual(self.qml("systemHelp.text"), "Now measures 5–8 · 4 systems")
+        self.assertEqual(self.qml("systemHelp.lineCount"), 1)
+        self.view.resize(320, 240)
+        QTest.qWait(50)
+        self.assertFalse(self.qml("systemHelp.visible"))
+        self.click_control("jumpButton")
+        QTest.qWait(50)
+        self.assertLessEqual(self.qml("gap.mapToItem(form, 0, gap.height).y"), self.qml("form.availableHeight"))
+        self.view.resize(510, 560)
+        QTest.qWait(50)
+        self.qml("move.currentIndex = 2")
+        self.assertIn("Send measure 8", self.qml("move.displayText"))
+        self.assertIn("measure 8, the last of system 2, to system 3", self.qml("requestSummary"))
+        self.qml("move.currentIndex = 0; row.value = 9")
+        self.assertEqual(self.qml("systemHelp.text"), "The score now has 4 systems.")
+
+    def test_fixed_rows_refuse_a_move_that_would_empty_a_system(self):
+        self.open_dialog()
+        self.qml(f"layoutRows = {self.rows([4, 4, 1, 4])}; row.value = 2; move.currentIndex = 1")
+        self.assertIn("System 3 has one measure", self.qml("systemHelp.text"))
+        self.assertTrue(self.qml("!applyButton.enabled && systemHelp.font.bold"))
+        self.qml("row.value = 4; move.currentIndex = 2")
+        self.assertIn("The score has 4 systems", self.qml("systemHelp.text"))
+        self.qml("row.value = 1")
+        self.assertTrue(self.qml("applyButton.enabled"))
+
+    def test_rows_that_may_reflow_never_block_or_name_a_measure(self):
+        self.open_dialog()
+        self.qml(f"layoutRows = {self.rows([4, 4, 1, 4], False)}; row.value = 2; move.currentIndex = 1")
+        self.assertTrue(self.qml("applyButton.enabled"))
+        self.assertIn("may reflow", self.qml("systemHelp.text"))
+        self.assertNotIn("measure 9", self.qml("requestSummary"))
+        self.assertIn("first measure of system 3", self.qml("requestSummary"))
+
+    def test_no_harmonica_part_never_suggests_undo(self):
+        self.open_dialog()
+        self.qml('pages.text = "4"; report.staves = []; '
+                 'report.warnings.push("no harmonica parts found; set instruments first (HarpScore Ensemble)"); applyButton.clicked()')
+        self.assertTrue(self.qml("nothingApplied && !undoStep.visible && !backButton.visible"))
+        self.assertIn("not changed", self.qml("scoreStatus.text"))
+        self.assertEqual(self.qml("closeButton.text"), "Close")
+
+    def test_a_second_stop_does_not_claim_the_new_settings_were_copied(self):
+        self.open_dialog()
+        stop = 'state = "a"; stateAfter = "a"; report.errors.push("Failed"); applyButton.clicked()'
+        self.qml(f'pages.text = "4"; {stop}')
+        self.click_control("copyButton")
+        self.assertEqual(self.qml("copyButton.text"), "Settings copied")
+        self.click_control("backButton")
+        self.qml(f'pages.text = "5"; {stop}')
+        self.assertTrue(self.qml("unchanged && copyButton.text === 'Copy settings' && results.contentItem.contentY === 0"))
+        self.click_control("copyButton")
+        self.assertEqual(self.app.clipboard().text(), "HarpScore layout v1\nSystems per page 5")
+
+    def test_applied_layout_with_warnings_never_offers_to_repeat(self):
+        self.open_dialog()
+        self.qml('move.currentIndex = 1; state = "a"; stateAfter = "a"; report.warnings.push("Review"); applyButton.clicked()')
+        self.assertTrue(self.qml("!backButton.visible && !unchanged && closeButton.activeFocus"))
+
+    def test_staff_list_offers_only_eligible_staves_with_literal_names(self):
+        self.open_dialog(count=4, piano=(3,))
+        self.qml('staffNames = ["", "", "<b>C H. 2</b>", "Piano", "Chord"]; gap.checked = true')
+        self.assertEqual(json.loads(self.qml("JSON.stringify(staff.model)")), [2, 4])
+        self.assertEqual(self.qml("staff.displayText"), "2 · <b>C H. 2</b>")
+        self.qml("staff.forceActiveFocus()")
+        QTest.keyClick(self.view, Qt.Key_Down)
+        self.assertTrue(self.qml("staff.value === 4 && staff.displayText === '4 · Chord' && validStaff"))
+
+    def test_layout_settles_after_edits_and_resizes_that_once_froze_the_window(self):
+        # These sequences made the rows around the form show and hide without end,
+        # which blocks the host. Python cannot interrupt that, so stop the process.
+        faulthandler.dump_traceback_later(30, exit=True)
+        self.addCleanup(faulthandler.cancel_dump_traceback_later)
+        self.addCleanup(QLocale.setDefault, QLocale())
+        gap = 'row.value = 2; gap.checked = true; staff.value = 3; distance.text = "9.5"; pages.text = "4,5"'
+        for locale in ("en_US", "zh_TW"):
+            QLocale.setDefault(QLocale(locale))
+            for steps in ([(510, 560), "move.forceActiveFocus(); move.currentIndex = 1", gap],
+                          [(272, 430), 'pages.text = "4,5,6,7,8,9,10,11,12"', "distance.forceActiveFocus()", "row.value = 7", (431, 568)],
+                          [(575, 541), 'pages.text = "4"; distance.text = "9."; pages.text = ""', "move.currentIndex = 2",
+                           (273, 531), "row.value = 0", 'distance.text = "9."', "row.value = 1"]):
+                self.open_dialog()
+                for step in steps:
+                    self.view.resize(*step) if isinstance(step, tuple) else self.qml(step)
+                    QTest.qWait(10)
+                self.assertTrue(self.qml("form.visible && received === null"))
+                self.view.close()
 
     def test_multiple_page_count_warnings_skip_a_short_final_page(self):
         self.open_dialog()
@@ -976,7 +1143,7 @@ MuseScore {
         self.assertLessEqual(self.qml("distance.mapToItem(form, 0, distance.height).y"), self.qml("form.availableHeight"))
         QTest.keyClick(self.view, Qt.Key_Tab)
         self.assertTrue(self.qml("staff.activeFocus"))
-        QTest.keyClick(self.view, Qt.Key_Up)
+        QTest.keyClick(self.view, Qt.Key_Down)
         QTest.keyClick(self.view, Qt.Key_Tab)
         self.assertTrue(self.qml("distance.activeFocus"))
         self.qml('distance.text = "11"; gap.forceActiveFocus()')
@@ -1084,13 +1251,13 @@ MuseScore {
         self.assertTrue(self.qml("pages.activeFocus && form.contentItem.contentY === 0 && !jumpButton.returning"))
         self.assertTrue(self.qml("row.value === 2 && !applyButton.enabled && received === null"))
         QTest.keyClick(self.view, Qt.Key_4)
-        self.assertTrue(self.qml("!editHint.visible && applyButton.enabled && applyButton.text === 'Review changes'"))
+        self.assertTrue(self.qml("editHint.visible && editHint.text === '1 edit' && applyButton.enabled && applyButton.text === 'Review changes'"))
         self.click_control("applyButton")
         self.assertTrue(self.qml("applyButton.text === 'Apply and rebuild' && received === null"))
 
     def test_compact_invalid_count_keeps_review_label_when_preview_stops_scrolling(self):
         self.open_dialog()
-        self.view.resize(389, 380)
+        self.view.resize(389, 340)
         QTest.qWait(50)
         QTest.keyClick(self.view, Qt.Key_4)
         QTest.qWait(50)
@@ -1098,21 +1265,21 @@ MuseScore {
         self.assertEqual(self.qml("applyButton.text"), "Review changes")
         QTest.keyClick(self.view, Qt.Key_Comma)
         QTest.qWait(50)
-        # Larger system fonts can keep the fields scrollable at 389 × 380.
+        # Larger system fonts can keep the fields scrollable at 389 × 340.
         if self.qml("jumpButton.visible"):
-            self.view.resize(389, 380 + int(self.qml("form.endY")) + 20)
+            self.view.resize(389, 340 + int(self.qml("form.endY")) + 20)
             QTest.qWait(50)
         self.assertTrue(self.qml("!jumpButton.visible && !preview.visible && !applyButton.enabled"))
         self.assertEqual(self.qml("applyButton.text"), "Review changes")
         QTest.keyClick(self.view, Qt.Key_5)
-        self.view.resize(389, 380)
+        self.view.resize(389, 340)
         QTest.qWait(50)
         self.assertTrue(self.qml("applyButton.enabled && form.needsReview && received === null"))
         self.assertEqual(self.qml("applyButton.text"), "Review changes")
 
     def test_invalid_count_preserves_review_until_corrected_across_window_sizes(self):
         self.open_dialog()
-        for width, height, action in [(425, 380, "Review changes"), (440, 380, "Review changes"),
+        for width, height, action in [(425, 380, "Apply and rebuild"), (440, 380, "Apply and rebuild"),
                                       (510, 560, "Apply and rebuild")]:
             with self.subTest(width=width, height=height):
                 self.view.resize(width, height)
@@ -1132,13 +1299,13 @@ MuseScore {
 
     def test_count_edits_keep_fields_aligned_and_review_reveals_the_summary(self):
         self.open_dialog()
-        self.view.resize(425, 380)
+        self.view.resize(425, 340)
         geometry = None
-        system_state = self.qml("JSON.stringify([systemHelp.text, move.displayText, gap.text, pasteHelp.text])")
+        system_state = self.qml("JSON.stringify([move.displayText, gap.text, pasteHelp.text])")
         for key in (Qt.Key_4, Qt.Key_Comma, Qt.Key_5):
             QTest.keyClick(self.view, key)
             QTest.qWait(50)
-            positions = self.qml("""JSON.stringify([pages, pageHelp, row, systemHelp, move, gap, staff, distance, gapHelp]
+            positions = self.qml("""JSON.stringify([pages, pageHelp, row, move, gap, staff, distance, gapHelp]
                 .map(function (item) {
                     var p = item.mapToItem(form, 0, 0);
                     return [p.x, p.y, item.width, item.height];
@@ -1146,9 +1313,9 @@ MuseScore {
             if geometry is None:
                 geometry = positions
             self.assertEqual(positions, geometry)
-            self.assertEqual(self.qml("JSON.stringify([systemHelp.text, move.displayText, gap.text, pasteHelp.text])"),
+            self.assertEqual(self.qml("JSON.stringify([move.displayText, gap.text, pasteHelp.text])"),
                              system_state)
-            self.assertTrue(self.qml("systemHelp.visible && form.contentItem.contentY === 0"))
+            self.assertTrue(self.qml("form.contentItem.contentY === 0"))
             if key == Qt.Key_Comma:
                 self.assertTrue(self.qml("!preview.visible && !applyButton.enabled && addingCount"))
             else:
@@ -1166,7 +1333,7 @@ MuseScore {
         self.qml("gap.checked = true; row.value = 3; staff.value = 12")
         QTest.qWait(50)
         self.assertEqual(self.qml("gap.text"), "System 3 · above staff 12")
-        self.assertEqual(self.qml("staffLabel.text"), "Staff · Chromatic")
+        self.assertEqual(self.qml("staff.displayText"), "12 · Chromatic")
         self.assertEqual(self.qml("staff.Accessible.description"), "staff 12 (Chromatic)")
         self.assertLessEqual(self.qml("gap.implicitWidth"), self.qml("gap.width"))
         self.assertEqual(self.qml("gap.Accessible.name"), "System 3 · gap above staff 12 (Chromatic)")
@@ -1174,13 +1341,14 @@ MuseScore {
         self.view.resize(260, 240)
         self.qml('staffNames = staffNames.map(function (name) { return name.repeat(8); })')
         QTest.qWait(50)
-        self.assertTrue(self.qml("gap.text.includes('3') && gap.text.endsWith('staff 12') && staffLabel.truncated"))
+        self.assertTrue(self.qml("gap.text.includes('3') && gap.text.endsWith('staff 12') && staff.displayText.startsWith('12 · ')"))
+        self.assertGreater(self.qml("staff.width"), 60)
         self.assertLessEqual(self.qml("gap.implicitWidth"), self.qml("gap.width"))
         self.assertLessEqual(self.qml("distance.mapToItem(gapFields, distance.width, 0).x"), self.qml("gapFields.width"))
 
     def test_correcting_count_after_resize_restores_the_visible_preview_action(self):
         self.open_dialog()
-        self.view.resize(425, 380)
+        self.view.resize(425, 340)
         self.qml('pages.text = "4"')
         QTest.qWait(50)
         self.assertTrue(self.qml("form.needsReview && applyButton.enabled"))
@@ -1195,17 +1363,18 @@ MuseScore {
         self.qml('pages.text = "4,5,"')
         self.assertTrue(self.qml("!applyButton.enabled && applyButton.text === 'Apply and rebuild'"))
 
-    def test_compact_links_show_selected_actions_and_only_short_page_counts(self):
+    def test_compact_links_keep_one_name_and_the_edit_count_stays_beside_them(self):
         self.open_dialog()
         self.view.resize(320, 240)
         QTest.qWait(30)
-        for move, gap, label in [(0, False, "Moves and gaps ↓"), (2, False, "Send last · 1 → 2 ↓"),
-                                 (1, True, "Take first · 2 → 1 + gap ↓"), (0, True, "Gap above staff 2 ↓")]:
+        for move, gap, count in [(0, False, "1 edit"), (2, False, "2 edits"), (1, True, "3 edits"), (0, True, "2 edits")]:
             self.qml(f'move.currentIndex = {move}; gap.checked = {str(gap).lower()}; pages.text = "4,5"')
-            self.assertEqual(self.qml("jumpButton.text"), label)
+            self.assertEqual(self.qml("jumpButton.text"), "Moves and gaps ↓")
+            self.assertTrue(self.qml(f"editHint.visible && editHint.text === '{count}'"))
             self.assertLessEqual(self.qml("jumpButton.implicitWidth"), self.qml("form.width"))
         self.click_control("jumpButton")
-        self.assertEqual(self.qml("jumpButton.text"), "↑ Systems per page · 4,5")
+        self.assertEqual(self.qml("jumpButton.text"), "↑ Systems per page")
+        self.assertTrue(self.qml("editHint.visible"))
         self.assertLessEqual(self.qml("jumpButton.implicitWidth"), self.qml("form.width"))
         self.qml('pages.text = "4,5,6,7,8,9,10"')
         self.assertEqual(self.qml("jumpButton.text"), "↑ Systems per page")
@@ -1226,10 +1395,10 @@ MuseScore {
         self.assertTrue(self.qml("editHint.visible && editCount === 3 && form.needsReview"))
         self.assertEqual(self.qml("editHint.text"), "3 edits")
         self.assertGreaterEqual(self.qml("editHint.x"), self.qml("jumpButton.x + jumpButton.implicitWidth"))
-        self.assertTrue(self.qml("staffLabel.text === 'Staff · C H. 2' && !staffLabel.truncated"))
+        self.assertTrue(self.qml("staff.displayText === '2 · C H. 2'"))
         QTest.keyClick(self.view, Qt.Key_Tab)
-        QTest.keyClick(self.view, Qt.Key_Up)
-        self.assertTrue(self.qml("staffLabel.text === 'Staff · C H. 3' && editCount === 3"))
+        QTest.keyClick(self.view, Qt.Key_Down)
+        self.assertTrue(self.qml("staff.displayText === '3 · C H. 3' && staff.value === 3 && editCount === 3"))
         self.qml('distance.text = "0"')
         self.assertTrue(self.qml("!editHint.visible && gapFix.visible && !applyButton.enabled"))
         self.qml('distance.text = "11"; gap.checked = false')
@@ -1409,7 +1578,7 @@ MuseScore {
                  'report.warnings = ["systems per page limited; check pageStarts", "Host detail"]; applyButton.clicked()')
         self.assertIn("第 1 頁有 2 大行", self.qml("outcome"))
         self.assertIn("2 則警告", self.qml("outcomeTitle.text"))
-        self.assertIn("儲存", self.qml("reviewStep.text"))
+        self.assertIn("核對後再儲存", self.qml("scoreStatus.text"))
         self.assertIn("Host detail", self.qml("otherWarnings[0]"))
         self.assertTrue(self.qml("closeButton.activeFocus && !applyButton.enabled"))
 
@@ -1473,7 +1642,8 @@ MuseScore {
         self.click_control("jumpButton")
         QTest.keyClick(self.view, Qt.Key_4)
         self.assertTrue(self.qml("pages.activeFocus && pages.text === '4' && jumpButton.visible && !jumpButton.returning"))
-        self.assertEqual(self.qml("jumpButton.text"), "Take first · 2 → 1 ↓")
+        self.assertEqual(self.qml("jumpButton.text"), "Moves and gaps ↓")
+        self.assertTrue(self.qml("editHint.visible && editHint.text === '2 edits'"))
         self.assertEqual(self.qml("applyButton.text"), "Review changes")
         QTest.keyClick(self.view, Qt.Key_Comma)
         self.assertTrue(self.qml("!applyButton.enabled && applyButton.text === 'Review changes'"))

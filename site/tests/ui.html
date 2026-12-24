@@ -28,7 +28,47 @@
     checks++;
     if (!condition) failures.push(frame.src + ' — ' + name);
   }
+  async function editions(prefix) {
+    await load(prefix + 'pieces/entertainer/#edition-' + 'missing');
+    const cards = visible('[data-ensemble]');
+    check(cards.length === 3 && visible('[data-ensemble] article').length === 3, 'one edition per ensemble card');
+    const links = [...doc().querySelectorAll('[data-notation-link]')];
+    check(links.length === 6, 'every notation has a switch');
+    for (const width of [320, 390, 900, 1440]) {
+      frame.width = width;
+      check(doc().documentElement.scrollWidth <= width, 'editions fit at ' + width);
+      check(links.every(link => link.clientHeight >= 44 && link.scrollWidth <= link.clientWidth), 'notation switches fit at ' + width);
+    }
+    for (const link of links) {
+      const card = link.closest('[data-ensemble]');
+      const top = card.getBoundingClientRect().top;
+      link.click();
+      const shown = [...card.querySelectorAll('article')].filter(article => article.getClientRects().length);
+      check(shown.length === 1 && '#' + shown[0].id === link.hash && link.getAttribute('aria-current') === 'true' &&
+        card.querySelectorAll('[aria-current="true"]').length === 1 && shown[0].querySelector('a[download]'), 'switch to ' + link.hash);
+      check(frame.contentWindow.location.hash === link.hash && Math.abs(card.getBoundingClientRect().top - top) < 1, 'switching stays in place');
+      check(get('[data-language-switch]').hash === link.hash, 'language switch keeps the edition');
+    }
+    const last = links.at(-1).hash;
+    // Both notations stay readable and clickable when scripts do not run.
+    await load(prefix + 'pieces/p-1aecdd36a7c6/');
+    for (const width of [390, 700, 1440]) {
+      frame.width = width;
+      const card = get('[data-ensemble]');
+      card.removeAttribute('data-enhanced');
+      const boxes = visible('.edition-preview').map(link => link.getBoundingClientRect());
+      check(boxes.length === 2 && boxes[1].top >= boxes[0].bottom && visible('[data-ensemble] a[download]').length === 2,
+        'both notations are listed without scripts at ' + width);
+      check(visible('.edition-notation').length === 2, 'each listed notation is named at ' + width);
+      card.setAttribute('data-enhanced', '');
+    }
+    await load('404.html');
+    await load(prefix + 'pieces/entertainer/' + last);
+    check(visible(last).length === 1 && get(last).closest('[data-ensemble]').hasAttribute('data-target'), 'an edition address opens its notation');
+    frame.width = 390;
+  }
   async function exercise(prefix) {
+    await editions(prefix);
     await load(prefix);
     check(get('#templates .plugin-download + p + .template-list') && get('#templates .plugin-download + p').textContent.includes('.mscz'),
       'template instructions follow the plugin ZIP and introduce the score files');
@@ -219,11 +259,11 @@
         strip.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: Math.floor(rect.right - 12) }));
         const area = get('.detail-paper');
         const voices = visible('.duo-reader .voice');
-        const larger = get('.larger-reader input');
+        const larger = get('.max');
         check(area.getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 125 &&
-          get('.larger-reader').clientWidth >= 42, 'two mobile rows leave space for the score and zoom toggle');
+          larger.offsetHeight >= 44 && larger.offsetWidth >= 40 && visible('.scale button').length === 3, 'two mobile rows leave space for the score and one three-step scale');
         const normal = get('.spread .strip').clientWidth;
-        check(!larger.checked && area.scrollHeight === area.clientHeight && area.scrollWidth > area.clientWidth * 1.8,
+        check(larger.getAttribute('aria-pressed') === 'false' && area.scrollHeight === area.clientHeight && area.scrollWidth > area.clientWidth * 1.8,
           'all four parts fit in the default mobile comparison');
         larger.click();
         const large = get('.spread .strip').clientWidth;
@@ -234,7 +274,7 @@
         area.dispatchEvent(new Event('scroll'));
         check(voices[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
           'last part reachable in magnified comparison');
-        larger.click();
+        get('.zoom').click();
         check(large > normal * 1.3 && area.scrollWidth > area.clientWidth * 1.8 &&
           area.scrollHeight === area.clientHeight, 'compact comparison fits four parts at 390 by 844');
         check(get('.pan button[aria-current="true"]').textContent === String(parseInt(passage) + (i < 4 ? 1 : 3)) &&
@@ -258,7 +298,7 @@
       gutterStyle.textContent = '.detail-paper::-webkit-scrollbar {width:17px;height:12px} .detail-paper {scrollbar-gutter:stable}';
       doc().head.append(gutterStyle);
       rows[0].click();
-      get('.larger-reader input').click();
+      get('.max').click();
       const paperWithGutter = get('.detail-paper');
       if (paperWithGutter.clientWidth === paperWithGutter.offsetWidth) paperWithGutter.style.borderRight = '17px solid transparent';
       check(paperWithGutter.clientWidth <= 343, 'non-overlay scrollbar space reserved');
@@ -273,7 +313,8 @@
             id + ' whole enlarged bar ' + button.textContent + ' with scrollbar');
         }
       }
-      get('.larger-reader input').click();
+      get('[data-solo="numbered"]').click();
+      check(!get('dialog').hasAttribute('data-max') && visible('.scale button').length === 2, 'the largest step is only offered for paired scores');
       get('dialog form button').click();
       gutterStyle.remove();
       paperWithGutter.style.borderRight = '';
@@ -307,6 +348,16 @@
               + parseFloat(frame.contentWindow.getComputedStyle(area).paddingLeft);
             const column = get('.spread').getBoundingClientRect().width / 2;
             const middle = ((column || area.clientWidth) + inset) / 2;
+            if (mode !== 'both' && width > 870) {
+              const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + mode + '"] img');
+              const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+              for (const [index, button] of visible('.pan button').entries()) {
+                button.click();
+                const box = ruler.getBoundingClientRect(), view = area.getBoundingClientRect();
+                check(button.getAttribute('aria-current') === 'true' && box.left + box.width * edges[index] >= view.left + inset - 2 &&
+                  box.left + box.width * edges[index + 1] <= view.left + area.clientWidth + 2, mode + ' whole selected bar ' + index + ' at ' + width);
+              }
+            }
             if (mode === 'both') {
               for (const [index, button] of visible('.pan button').entries()) {
                 button.click();
@@ -327,7 +378,10 @@
               area.scrollWidth - area.clientWidth - 2, area.scrollWidth]) {
               area.scrollLeft = left;
               area.dispatchEvent(new Event('scroll'));
-              const center = area.getBoundingClientRect().left + middle;
+              // The reading point of a wide single score follows the scroll position.
+              const travelled = area.scrollLeft / Math.max(1, area.scrollWidth - area.clientWidth);
+              const center = area.getBoundingClientRect().left + (mode !== 'both' && width > 870
+                ? inset + travelled * (area.clientWidth - inset) + (travelled ? -.5 : .5) : middle);
               const sources = mode === 'both' ? ['numbered', 'staff'] : [mode];
               const readings = sources.flatMap(id => {
                 const parts = mode === 'both' ? visible('.spread [data-source="' + id + '"] span') : [ruler];
@@ -339,7 +393,8 @@
                   return parseInt(passage) + lines.filter(line => box.left + line * box.width <= point).length;
                 });
               });
-              check(readings.every(bar => String(bar) === get('.pan button[aria-current="true"]').textContent),
+              // With nothing to scroll, every bar is in view and the selection stays.
+              if (area.scrollWidth > area.clientWidth) check(readings.every(bar => String(bar) === get('.pan button[aria-current="true"]').textContent),
                 mode + ' matches active bar when panning ' + passage + ' at ' + width + ' and ' + left);
             }
           }
@@ -417,7 +472,7 @@
             (!i || grid[i - 1].offsetTop < row.offsetTop);
         }) && area.scrollHeight === area.clientHeight && get('.staff-marker').textContent === '35',
           'two synchronized columns align the four parts vertically and mark both bars');
-        get('.compact-reader input').click();
+        get('[data-reading="parts"]').click();
         const detailMap = get('.navigator .voice[data-voice="0"] .strip');
         const mapRect = detailMap.getBoundingClientRect();
         detailMap.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: mapRect.left + 10 }));
@@ -428,7 +483,7 @@
         mapVoice.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
         check(doc().activeElement === get('.pan button') && mapVoice.getAttribute('role') === 'button',
           'keyboard selection of a part on the map returns focus to the current measure');
-        get('.compact-reader input').click();
+        get('[data-reading="columns"]').click();
         get('dialog form button').click();
         frame.width = 390;
       }
@@ -495,16 +550,23 @@
     check(pair[0].getBoundingClientRect().right < pair[1].getBoundingClientRect().left, 'side by side');
     await pair[0].querySelector('img').decode();
     for (const [i, excerpt] of pair.entries()) {
-      if (i === 0) frame.height = 620;
+      if (i === 0) frame.height = 420;
       const rect = excerpt.querySelector(i % 2 ? '.first, .second' : '.aligned').getBoundingClientRect();
       excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1,
         clientX: rect.right - 12, clientY: rect.bottom - 24 }));
       check(visible('.pan button[aria-current="true"]')[0]?.textContent === (i < 2 ? '34' : '36'), 'desktop bar selection');
       const paper = get('.detail-paper');
-      check(paper.scrollWidth > paper.clientWidth * 1.5, 'desktop magnification');
-      if (i % 2) check(paper.scrollTop > 0, 'desktop lower part in view');
+      check(paper.scrollWidth > paper.clientWidth, 'desktop magnification');
+      const lastPart = () => visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= paper.getBoundingClientRect().bottom + 1;
+      if (i) {
+        check(paper.scrollHeight === paper.clientHeight && lastPart(), 'zoom keeps all four parts in view');
+        get('.max').click();
+        check(paper.scrollWidth > paper.clientWidth * 1.5 && lastPart(), 'max is larger and keeps the selected lower part in view');
+        get('.zoom').click();
+      }
       if (i === 0) {
-        check(paper.scrollTop > 0, 'selected part requires scrolling in a short viewport');
+        get('.max').click();
+        check(paper.scrollTop > 0 && lastPart(), 'max scrolls to the selected part in a short viewport');
         frame.height = 930;
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         check(paper.scrollTop === 0, 'resized Jianpu fits vertically');
@@ -519,6 +581,7 @@
       frame.height = before;
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       pair[1].click();
+      get('.max').click();
       const scrollArea = get('.detail-paper');
       check(scrollArea.hasAttribute('data-more'), 'right edge signals more music');
       scrollArea.scrollTop = scrollArea.scrollHeight;
@@ -593,6 +656,8 @@
       'clefs and compact label follow zoom notation');
     check(get('dialog img').src === pair[1].href && jumps[2].getAttribute('aria-current') === 'true', 'switch notation without losing bar');
     checkBarMarker(2);
+    await get('dialog img').decode();
+    check(Math.abs(get('dialog .highlight').clientHeight - get('dialog img').clientHeight) < 2, 'the selected bar is tinted over all four parts after switching');
     const controls = () => ['.scale', '.original', 'dialog form button'].flatMap(selector => {
       const { x, y } = get(selector).getBoundingClientRect();
       return [x, y];
@@ -607,6 +672,18 @@
       && get('.overview').scrollWidth === get('.overview').clientWidth, 'two full-width pairs in mobile staff overview');
     check(visible('.overview .part-labels small').length === 8, 'clefs beside both pairs');
     frame.width = 1440;
+    const everything = () => ['dialog', '.scale', '.original', 'dialog form button', '.notation', '.pan button'].flatMap(selector => {
+      const { left, top } = get(selector).getBoundingClientRect();
+      return [left, top];
+    });
+    for (const width of [900, 1100, 1440]) {
+      frame.width = width;
+      const fixed = everything();
+      for (const step of ['.zoom', '.duet', '.fit', '[data-solo="numbered"]', '.zoom', '[data-solo="staff"]', '.fit']) {
+        get(step).click();
+        check(everything().every((v, i) => Math.abs(v - fixed[i]) < 1), 'window and every control stay put after ' + step + ' at ' + width);
+      }
+    }
     const desktopToolbar = controls();
     get('[data-solo][aria-pressed="false"]').click();
     check(controls().every((v, i) => Math.abs(v - desktopToolbar[i]) < 1), 'desktop controls stay put when switching notation');
@@ -621,7 +698,8 @@
     fitImage.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1,
       clientX: fitRect.left + fitRect.width * .62, clientY: fitRect.bottom - 30 }));
     check(get('.zoom').getAttribute('aria-pressed') === 'true' && doc().activeElement === jumps[2] &&
-      get('.detail-paper').scrollTop > 0, 'desktop fit magnifies the chosen bar and part');
+      visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= get('.detail-paper').getBoundingClientRect().bottom + 1,
+      'desktop fit magnifies the chosen bar and part');
     get('.fit').click();
     get('.detail-paper').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     check(doc().activeElement === jumps[2], 'keyboard zoom retains the measure');
@@ -668,7 +746,10 @@
     check(recovered.length === 2 && recovered.every(part => part.href === image.src), 'open either recovered half in a new tab');
   }
   try {
-    for (const prefix of ['', 'en/']) await exercise(prefix);
+    // Add ?locale=zh or ?locale=en to run the two independent halves in separate tabs.
+    const only = new URLSearchParams(location.search).get('locale');
+    const locales = { zh: '', en: 'en/' };
+    for (const prefix of only ? [locales[only]] : Object.values(locales)) await exercise(prefix);
     report.textContent = failures.length ? failures.join('\n') : 'PASS · ' + checks + ' checks';
   } catch (error) {
     report.textContent = [...failures, frame.src, error.stack].join('\n');

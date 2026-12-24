@@ -944,5 +944,17 @@ class PluginFiles(unittest.TestCase):
         self.assertIn('roles[curScore.nstaves - 1] === "chord"', text)
 
 
+
+class StoredTagTests(unittest.TestCase):
+    def test_a_cancelled_rebuild_restores_every_tag_the_plugin_uses(self):
+        # MuseScore keeps tags outside the undo history. One missing here would be
+        # lost after a stopped rebuild while the dialog says nothing changed.
+        source = (Path(__file__).resolve().parents[1] / "plugins/HarpScore/HarpScoreJianpu.qml").read_text()
+        listed = source[source.index("readonly property var scoreTags"):]
+        listed = listed[:listed.index("]")]
+        used = set(re.findall(r'"(jianpu[A-Z]\w+)"', source))
+        self.assertEqual(set(re.findall(r'"(jianpu[A-Z]\w+)"', listed)), used)
+
+
 if __name__ == "__main__":
     unittest.main()
