@@ -15,6 +15,11 @@ const { ensembles, levels } = briefOptions(locale);
       <p class="muted note">
         {t('也可以安裝 ', 'You can also install the ')}<a href={page('download/#resources')}>HarpScore skill</a>{t(' 供日後使用。已有口琴五線譜時，可直接使用', ' for future projects. For existing harmonica staff notation, use the ')}<a href={page('download/')}>{t('簡譜外掛', 'Jianpu plugin')}</a>{t('。', '.')}
       </p>
+      <ol class="steps" role="list">
+        <li><strong>{t('填寫需求', 'Fill in the brief')}</strong><span>{t('曲名與參考來源必填，其他可用預設值。', 'Only the title and reference are required.')}</span></li>
+        <li><strong>{t('複製指令', 'Copy the prompt')}</strong><span>{t('產生後會顯示在表單下方。', 'It appears below the form.')}</span></li>
+        <li><strong>{t('交給 agent', 'Give it to your agent')}</strong><span>{t('附上參考檔與 Agent 文件包。', 'Attach the reference and the agent reference kit.')}</span></li>
+      </ol>
       <p><a href={url(t('examples/brief.json', 'examples/brief.en.json'))} download>{t('下載需求範例 JSON', 'Download example brief JSON')}</a></p>
     </header>
 
@@ -210,6 +215,10 @@ const { ensembles, levels } = briefOptions(locale);
 <style>
   .brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3rem; align-items: start; }
   .note { font-size: 0.92rem; border-left: 3px solid var(--mark); padding-left: 1rem; }
+  .steps { display: grid; gap: .9rem; margin: 1.6rem 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .8rem; counter-increment: step; }
+  .steps li::before { content: counter(step); grid-row: 1 / 3; display: grid; place-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+  .steps span { color: var(--muted); font-size: .92rem; line-height: 1.6; }
   form { margin-top: 3.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: clamp(1rem, 3vw, 1.75rem); }
   label { min-width: 0; display: grid; gap: 0.35rem; font-weight: 600; font-size: 0.92rem; }
   label[for] { margin-bottom: .35rem; }
@@ -242,6 +251,8 @@ const { ensembles, levels } = briefOptions(locale);
   @media (max-width: 860px) {
     .brief-layout { grid-template-columns: 1fr; gap: 0; }
     form { margin-top: 0; }
+    /* On narrow screens the form comes first. */
+    .steps { display: none; }
     #result { margin-top: 1.25rem; gap: 1rem; }
     .two { grid-template-columns: minmax(0, 1fr); }
   }

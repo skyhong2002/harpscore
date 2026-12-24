@@ -198,7 +198,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <div class="scale" role="group" aria-label={t('檢視範圍', 'View')}>
         <button class="fit" type="button" aria-pressed="false">{t('全段', 'Fit')}</button>
         <button class="zoom" type="button" aria-pressed="true">{t('放大', 'Zoom')}</button>
-        <button class="max" type="button" aria-pressed="false">{t('加大', 'Max')}</button>
+        <button class="max" type="button" aria-pressed="false">{t('最大', 'Max')}</button>
       </div>
       <span class="phone-piece"><b>{piece}</b>{t('拍號 2/2', 'Meter 2/2')}</span>
       <a class="original" aria-label={t('開啟原圖', 'Open image')}><span>{t('開啟原圖', 'Open image')}</span><span>{t('原圖', 'Image')}</span></a>
@@ -222,6 +222,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         <button type="button" data-reading="parts" aria-pressed="false">{t('逐聲部＋全段', 'By part + map')}</button>
       </div>
       <p class="pan">{t('捲動譜面或選擇小節', 'Scroll the score or select a bar')}</p>
+      <div class="part-filter" role="group" aria-label={t('顯示聲部', 'Parts shown')}>
+        <button type="button" data-part="" aria-pressed="true">{t('四部', 'All')}</button>
+        {parts.map((name, i) => <button type="button" data-part={i} aria-pressed="false">{name}</button>)}
+      </div>
       <p id="fit-hint" class="fit-hint">{t('點選譜面放大', 'Select the score to zoom')}</p>
       <span class="bar-marker" aria-hidden="true" data-label={t('簡譜', 'Jianpu')}></span>
       <span class="staff-marker" aria-hidden="true" data-label={t('五線譜', 'Staff')}></span>
@@ -378,6 +382,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
     function centerPart() {
       if (pairedOverview.clientHeight) {
+        if (pairedOverview.dataset.only) voice = Number(pairedOverview.dataset.only);
         const row = pairedOverview.querySelectorAll<HTMLElement>('.voice')[Math.floor(current / 2) * 4 + voice];
         pairedOverview.scrollTop += row.getBoundingClientRect().top - pairedOverview.getBoundingClientRect().top - (pairedOverview.clientHeight - row.clientHeight) / 2;
         pairedTop = pairedOverview.scrollTop;
@@ -557,6 +562,14 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       jump(i);
       if (isFit()) centerPart();
     }));
+    // On phones, one part at a time puts all four bars on one screen.
+    const partFilter = [...dialog.querySelectorAll<HTMLButtonElement>('.part-filter button')];
+    for (const button of partFilter) button.addEventListener('click', () => {
+      pairedOverview.dataset.only = button.dataset.part!;
+      if (button.dataset.part) voice = Number(button.dataset.part);
+      for (const other of partFilter) other.setAttribute('aria-pressed', String(other === button));
+      centerPart();
+    });
     const readings = [...dialog.querySelectorAll<HTMLButtonElement>('[data-reading]')];
     for (const button of readings) button.addEventListener('click', () => {
       rememberPart();
@@ -593,7 +606,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const center = pairedOverview.getBoundingClientRect().top + pairedOverview.clientHeight / 2;
       const offsets = Array.from(pairedOverview.querySelectorAll('.voice'), row => {
         const box = row.getBoundingClientRect();
-        return Math.abs(box.top + box.height / 2 - center);
+        return box.height ? Math.abs(box.top + box.height / 2 - center) : Infinity;
       });
       const row = offsets.indexOf(Math.min(...offsets));
       voice = row % 4;
@@ -606,9 +619,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       position();
     });
     const modes = [fit, zoom, max];
-    // Phones offer the largest step for a paired score only.
+    // A single score already fills a phone at Zoom. A larger step would cut its longest bar.
+    const phone = matchMedia('(max-width: 560px)');
     function keepScale() {
-      if (dialog.hasAttribute('data-max') && !max.getClientRects().length) setScale(zoom);
+      max.disabled = phone.matches && !isDuet();
+      if (max.disabled && dialog.hasAttribute('data-max')) setScale(zoom);
     }
     function setScale(mode: HTMLButtonElement) {
       for (const button of modes) button.setAttribute('aria-pressed', String(button === mode));
@@ -893,7 +908,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .detail-paper { display: grid; grid-template-columns: 3rem minmax(0, 1fr); position: relative; overflow: auto; padding: 1rem; overscroll-behavior: contain; }
   @media (max-height: 550px) { .detail-legend > span, p.pan { display: none; } }
   .spread { display: contents; }
-  .reading-mode, .staff-marker { display: none; }
+  .reading-mode, .staff-marker, .part-filter { display: none; }
+  .paired-overview[data-only="0"] .voice:not([data-voice="0"]),
+  .paired-overview[data-only="1"] .voice:not([data-voice="1"]),
+  .paired-overview[data-only="2"] .voice:not([data-voice="2"]),
+  .paired-overview[data-only="3"] .voice:not([data-voice="3"]) { display: none; }
+  .paired-overview:not([data-only=""])[data-only] .voice { padding-block: .6rem; border-top: 0; }
   .lane { display: contents; }
   /* Follow each engraving’s original bar spacing, in two separate bands. */
   .navigator .music, dialog:has(.fit[aria-pressed="true"]) .spread .music {
@@ -1237,6 +1257,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       --track: 112cqw;
     }
     dialog[data-max] .detail-paper { --track: 160cqw !important; }
+    dialog[data-duet][data-map][data-max]:has(.fit[aria-pressed="false"]) .detail-paper {
+      container-type: inline-size;
+      & .duo-reader { padding-right: 1rem; min-width: max(240%, min(299cqw + 2.99rem, 360cqw - 10.4rem, 100rem)); }
+    }
     dialog[data-duet]:has(.fit[aria-pressed="false"]):not([data-map]) .detail-paper .duo-reader {
       width: calc(50cqw + var(--track) + 3.5rem); min-width: 0;
     }
@@ -1276,8 +1300,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
   }
   .phone-piece, .original span:last-child { display: none; }
-  /* A single row already fills a phone at Zoom. A larger one would cut its longest bar. */
-  @media (max-width: 560px) { dialog:not([data-duet]) .max { display: none; } }
+  .max:disabled { opacity: .45; cursor: default; background: transparent; }
   @media (min-width: 390px) and (max-width: 560px) {
     .detail-bar, dialog[data-duet] .detail-bar { padding-block: .25rem; justify-content: space-between; }
     .detail-bar .original { margin: 0; }
@@ -1293,4 +1316,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     dialog .detail-tools div.pan > span { display: none; }
     .detail-tools div.pan button { min-width: 44px; padding-inline: .25rem; }
   }
+  @media (max-width: 560px) {
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) .part-filter {
+      display: flex; flex-basis: 100%; gap: .15rem; margin: .1rem .5rem 0;
+      & button { flex: 1; padding-inline: .2rem; font-size: .8rem; border: 1px solid var(--line); }
+    }
+    dialog[data-duet]:has(.fit[aria-pressed="true"]) .fit-hint { display: none; }
+  }
+  /* The paired toolbar already names the bars and the layout. */
+  dialog[data-duet] .detail-tools > p.pan { display: none !important; }
 </style>

@@ -3595,6 +3595,12 @@ MuseScore {
             bars.push(m);
         }
         var ends = musicSystems().map(function (row) { return index[row.lastMeasure.tick.ticks]; });
+        // The dialog named a measure in its summary. Never move another one.
+        if (request.measure && moves.length) {
+            var end = ends[moves[0][0] - 1], moved = bars[moves[0][1] > 0 ? end + 1 : end];
+            if (!moved || moved.no + 1 !== request.measure)
+                throw new Error("move names another measure after the rebuild");
+        }
         var plan = Core.layoutRows(ends, moves, sizes);
         ends.forEach(function (end, i) {
             if (i === ends.length - 1) return;
@@ -3742,13 +3748,18 @@ MuseScore {
         }
     }
 
-    // Printed first and last measure of every system as laid out now. A score
-    // that already has a fixed row layout keeps these rows when it is rebuilt.
-    // Other scores can wrap differently, so only show the numbers for those.
+    // Printed first and last measure of every system as laid out now. Rows stay
+    // as they are in a rebuild only when each one ends in a break. A deleted
+    // break or a row that wrapped by itself can change them.
     function currentRows() {
         try {
-            return {fixed: curScore.metaTag("jianpuRowLayout") === "1",
-                    rows: musicSystems().map(function (row) {
+            var systems = musicSystems();
+            var broken = systems.slice(0, -1).every(function (row) {
+                var mark = layoutBreakAt(row.lastMeasure);
+                return !!mark && mark.layoutBreakType !== LayoutBreak.NOBREAK;
+            });
+            return {fixed: broken && curScore.metaTag("jianpuRowLayout") === "1",
+                    rows: systems.map(function (row) {
                         return {first: row.firstMeasure.no + 1, last: row.lastMeasure.no + 1,
                                 single: row.firstMeasure.tick.ticks === row.lastMeasure.tick.ticks};
                     })};

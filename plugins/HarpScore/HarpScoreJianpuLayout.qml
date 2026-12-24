@@ -343,6 +343,9 @@ HarpScoreJianpu {
             var source = move.currentIndex === 1 ? row.value + 1 : row.value;
             return chinese ? "第 " + source + " 大行將沒有小節。移出前須有至少兩個小節。" : "System " + source + " would be empty. Move from a system with at least two measures.";
         }
+        if (reason.includes("move names another measure"))
+            return root.ui("The systems changed, so a different measure would move. Check the selected system again.",
+                           "大行有變動，實際會移動其他小節。請重新核對所選大行。");
         if (reason.includes("move needs two adjacent systems"))
             return chinese ? "第 " + row.value + " 大行之後沒有大行。請選前面的大行。" : "System " + row.value + " needs a following system. Choose an earlier system.";
         if (reason.includes("gap needs a numbered staff"))
@@ -819,13 +822,12 @@ HarpScoreJianpu {
                                 function option(direction) {
                                     if (direction < 0) return "";
                                     if (!row.value || !direction) return model[direction];
-                                    var action = direction === 1 ? "Take first · " : "Send last · ";
-                                    var systems = systemsFor(direction);
+                                    var take = direction === 1, systems = systemsFor(direction);
                                     var bar = root.movedMeasure(row.value, direction);
-                                    if (root.chinese) return (direction === 1 ? "移入" : "移出") + (bar ? "第 " + bar + " 小節 · " : (direction === 1 ? "首" : "末") + "小節 · ") + systems;
-                                    if (bar) action = (direction === 1 ? "Take measure " : "Send measure ") + bar + " · ";
-                                    var full = action + "system " + systems;
-                                    return moveMetrics.advanceWidth(full) <= availableWidth ? full : action + systems;
+                                    var what = root.chinese ? (bar ? "第 " + bar + " 小節" : take ? "移入首小節" : "移出末小節")
+                                                            : bar ? "Measure " + bar : take ? "Take first" : "Send last";
+                                    var full = what + " · " + (root.chinese ? "第 " + systems.replace("→ ", "→ 第 ") + " 大行" : "system " + systems);
+                                    return moveMetrics.advanceWidth(full) <= availableWidth ? full : what + " · " + systems;
                                 }
                                 delegate: ItemDelegate {
                                     required property int index
@@ -1430,6 +1432,8 @@ HarpScoreJianpu {
                     var options = {};
                     if (root.counts) options.systems = root.counts.split(",").map(Number);
                     if (move.currentIndex) options.moves = [[row.value, move.currentIndex === 1 ? 1 : -1]];
+                    var named = move.currentIndex ? root.movedMeasure(row.value, move.currentIndex) : 0;
+                    if (named) options.measure = named;
                     if (gap.checked) options.gaps = [[row.value, staff.value, Number(distance.text)]];
                     var before = root.scoreState();
                     root.convertScore(options);

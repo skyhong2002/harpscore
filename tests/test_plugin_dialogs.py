@@ -725,8 +725,11 @@ MuseScore {
         self.view.resize(510, 560)
         QTest.qWait(50)
         self.qml("move.currentIndex = 2")
-        self.assertIn("Send measure 8", self.qml("move.displayText"))
+        self.assertEqual(self.qml("move.displayText"), "Measure 8 · system 2 → 3")
         self.assertIn("measure 8, the last of system 2, to system 3", self.qml("requestSummary"))
+        self.qml("for (var i = 0; i < 6 && !received; i++) applyButton.clicked()")
+        # The rebuild checks that it moves the measure named in the summary.
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"moves": [[2, -1]], "measure": 8})
         self.qml("move.currentIndex = 0; row.value = 9")
         self.assertEqual(self.qml("systemHelp.text"), "The score now has 4 systems.")
 
@@ -747,6 +750,8 @@ MuseScore {
         self.assertIn("may reflow", self.qml("systemHelp.text"))
         self.assertNotIn("measure 9", self.qml("requestSummary"))
         self.assertIn("first measure of system 3", self.qml("requestSummary"))
+        self.qml("applyButton.clicked()")
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"moves": [[2, 1]]})
 
     def test_no_harmonica_part_never_suggests_undo(self):
         self.open_dialog()

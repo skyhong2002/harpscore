@@ -50,8 +50,18 @@
       check(get('[data-language-switch]').hash === link.hash, 'language switch keeps the edition');
     }
     const last = links.at(-1).hash;
-    // Both notations stay readable and clickable when scripts do not run.
+    // One ensemble in two notations has its own wide layout.
     await load(prefix + 'pieces/p-1aecdd36a7c6/');
+    for (const width of [390, 700, 900, 1440]) {
+      frame.width = width;
+      for (const link of visible('[data-notation-link]')) {
+        link.click();
+        const preview = visible('.edition-preview'), download = visible('[data-ensemble] a[download]');
+        check(preview.length === 1 && download.length === 1 && get(link.hash).contains(preview[0]) && get(link.hash).contains(download[0]) &&
+          download[0].textContent.toLowerCase().includes(link.textContent.toLowerCase()) && download[0].scrollWidth <= download[0].clientWidth && download[0].clientHeight < 60, 'preview and download match ' + link.textContent + ' at ' + width);
+      }
+    }
+    // Both notations stay readable and clickable when scripts do not run.
     for (const width of [390, 700, 1440]) {
       frame.width = width;
       const card = get('[data-ensemble]');
@@ -136,10 +146,10 @@
       get('.review-key').textContent.includes(prefix ? 'Listening and rehearsal reviews pending' : '尚未完成聽奏與排練驗收'), 'distinguish pending editions from drafts');
     check(get('.page-head').textContent.includes(prefix ? 'Inclusion does not indicate listening or rehearsal approval' : '收錄不代表已通過聽奏或排練驗收'),
       'explain review status before the list');
-    check(visible('.review-status').every(status => {
-      const draft = status.textContent.startsWith(prefix ? 'Draft' : '候選版');
-      return (parseFloat(frame.contentWindow.getComputedStyle(status).borderLeftWidth) > 0) === draft;
-    }), 'reserve the accent for drafts');
+    check(new Set(visible('.review-status').map(status => {
+      const style = frame.contentWindow.getComputedStyle(status);
+      return [style.color, style.borderLeftWidth, style.fontWeight].join();
+    })).size === 1, 'no status looks approved next to another');
     await doc().fonts.ready;
     const toggle = get('.filter-toggle');
     check(!visible('#piece-filters select').length && toggle.clientHeight >= 44, 'mobile search first, filters on demand');
@@ -314,7 +324,7 @@
         }
       }
       get('[data-solo="numbered"]').click();
-      check(!get('dialog').hasAttribute('data-max') && visible('.scale button').length === 2, 'the largest step is only offered for paired scores');
+      check(!get('dialog').hasAttribute('data-max') && visible('.scale button').length === 3 && get('.max').disabled, 'a single score keeps the largest step in place but disabled on phones');
       get('dialog form button').click();
       gutterStyle.remove();
       paperWithGutter.style.borderRight = '';
@@ -407,7 +417,20 @@
         }
         get('.fit').click();
         check(visible('.paired-overview .voice').length === 8, 'dual fit shows all pairs');
-        check(visible('.pan button').length === 4 && visible('.fit-hint').length, 'comparison overview keeps its navigation and zoom hint');
+        check(visible('.pan button').length === 4 && visible('.part-filter button').length === 5, 'comparison overview keeps its navigation and offers each part');
+        for (const button of visible('.part-filter button').slice(1)) {
+          button.click();
+          const rows = visible('.paired-overview .voice');
+          check(rows.length === 2 && rows.every(row => row.dataset.voice === button.dataset.part) &&
+            get('.paired-overview').scrollHeight === get('.paired-overview').clientHeight && button.getAttribute('aria-pressed') === 'true',
+            'one part shows all four bars without scrolling: ' + button.textContent);
+        }
+        visible('.pan button')[2].click();
+        visible('.paired-overview .voice')[1].click();
+        check(get('.pan [aria-current=true]').textContent === '35', 'zoom from a single part keeps its bar');
+        get('.fit').click();
+        visible('.part-filter button')[0].click();
+        check(visible('.paired-overview .voice').length === 8, 'all parts return');
         visible('.pan button')[3].click();
         check(get('.paired-overview').scrollTop > 0 && get('.pan [aria-current=true]').textContent === '36', 'jump to the last pair without changing scale');
         // Tabbing from the last jump traverses the first pair before the
@@ -483,6 +506,21 @@
         mapVoice.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
         check(doc().activeElement === get('.pan button') && mapVoice.getAttribute('role') === 'button',
           'keyboard selection of a part on the map returns focus to the current measure');
+        const mapped = area.scrollWidth;
+        get('.max').click();
+        check(area.scrollWidth > mapped * 1.2, 'max enlarges the score beside the map');
+        for (const [index, button] of visible('.pan button').entries()) {
+          button.click();
+          for (const id of ['numbered', 'staff']) {
+            const image = get('[data-passage-panel="33-36"] [data-notation="' + id + '"] img');
+            const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+            const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
+            check(box.left + box.width * edges[index] >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
+              box.left + box.width * edges[index + 1] <= area.getBoundingClientRect().left + area.clientWidth + 1,
+              'whole bar beside the map at max ' + index + ' ' + id);
+          }
+        }
+        get('.zoom').click();
         get('[data-reading="columns"]').click();
         get('dialog form button').click();
         frame.width = 390;
