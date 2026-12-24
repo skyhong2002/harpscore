@@ -80,6 +80,19 @@ MuseScore {
                 if (part.parent && part.parent.is(r.system)) { obstacle(r,part); break; }
     }
 
+    // A generated multimeasure rest draws copies with transient IDs. Use
+    // their printed bounds, but save and edit the source annotations so a
+    // rebuild can restore the heading even when the rests regroup.
+    function sourceText(measure, tick, printed) {
+        for (var segment of measure.segments) {
+            if (segment.tick!==tick) continue;
+            for (var a of segment.annotations)
+                if (a.type===Element.STAFF_TEXT && a.track===printed.track && a.text===printed.text)
+                    return a;
+        }
+        return null;
+    }
+
     function collect(roles, profile, directions) {
         var systems = [], ties = [], m = curScore.firstMeasure;
         var pages = !directions && renderedInk ? JSON.parse(renderedInk.read()) : null;
@@ -105,10 +118,12 @@ MuseScore {
                         var box = obstacle(row,a);
                         if (!directions || !box || a.type!==Element.STAFF_TEXT) continue;
                         var text = String(a.text).replace(/<[^>]*>/g,"").trim();
-                        box.el=a; box.staff=Math.floor(a.track/4); box.tick=seg.tick; box.bar=m.no+1;
+                        box.el=m.mmRest ? sourceText(m,seg.tick,a) : a;
+                        if (!box.el) continue;
+                        box.staff=Math.floor(a.track/4); box.tick=seg.tick; box.bar=m.no+1;
                         if (String(a.color)===labelColor) box.pitch=text;
                         else if (a.placement===Placement.ABOVE) {
-                            box.cue=/^(one|two)(?:$|\s*[,·])/i.test(text);
+                            box.cue=Layout.isPitchCue(text);
                             box.heading=!box.cue && !a.autoplace;
                         }
                     }

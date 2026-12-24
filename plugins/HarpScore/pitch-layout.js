@@ -181,6 +181,15 @@ function placePitchLine(row, group, size) {
     return true;
 }
 
+// Bare instrument names and prefixed player directions use the same lane.
+// Italics alone are ambiguous: tempo and character text may use them too.
+function isPitchCue(text) {
+    if (/^(?:one|two)(?:$|\s*[,·])|^(?:lead|reply|solo)\s*·\s*\S/i.test(text)) return true;
+    return /^(?:harps?|piano|voice|strings|violins?|violas?|cellos?|harpsichord)$/i.test(text) ||
+           /^(?:flutes?|piccolos?|oboes?|clarinets?|bassoons?|horns?|trumpets?|trombones?|tubas?|recorders?|tin whistle)$/i.test(text) ||
+           /^(?:(?:alto |tenor |soprano |baritone )?sax(?:ophone)?|marimba|vibraphone|(?:e\. |electric )?(?:guitar|bass)|percussion|erhu|taiko)$/i.test(text);
+}
+
 // Work on the final engraved boxes. In particular, the left edge of an
 // attack can be a sharp, and its highest ink can be an octave dot.
 function fitPlayerCues(ink, left) {
@@ -208,7 +217,10 @@ function fitPlayerCues(ink, left) {
         if (slot.l < left || ink.some(function (b) {
             return b!==cue && overlaps(slot,b,b.pitch && b.tick<cue.tick ? gap+0.15 : 0.32);
         })) continue;
-        moved.push({staff:cue.staff, y:cue.t, bar:cue.bar});
+        // A section may start with rests. Its heading can precede the cue
+        // by one or more bars, but only up to the first printed attack.
+        var firstAttack=!digits.some(function (b) { return b.staff===cue.staff && b.tick<cue.tick; });
+        moved.push({staff:cue.staff, y:cue.t, bar:cue.bar, firstAttack:firstAttack});
         shift(cue,slot.l-cue.l,slot.t-cue.t);
     }
 
@@ -217,7 +229,8 @@ function fitPlayerCues(ink, left) {
     // item independently or change the text's horizontal attachment.
     for (var old of moved) {
         var heads=ink.filter(function (b) {
-            return b.heading && b.staff===old.staff && b.bar===old.bar && b.b<old.y;
+            return b.heading && b.staff===old.staff && b.b<old.y &&
+                   (b.bar===old.bar || (old.firstAttack && b.bar<old.bar));
         });
         if (!heads.length) continue;
         var bottom=Math.max.apply(null,heads.map(function (b) { return b.b; }));

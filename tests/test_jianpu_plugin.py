@@ -208,6 +208,31 @@ class CoreRules(unittest.TestCase):
             assert.equal(ctx.reclaimedSpace([{l:8,r:9,b:title.t-2}],row,edits),0.75);
         """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
+    def test_instrument_cues_after_opening_rests_share_the_section_heading(self):
+        subprocess.run([NODE, "-e", """
+            const fs = require('fs'), assert = require('node:assert/strict');
+            const ctx = {}; require('vm').runInNewContext(fs.readFileSync(process.argv[1],'utf8'), ctx);
+            for (const cue of ['one','two','one · Marimba','Harp','Violins','E. Guitar',
+                               'Oboes','Lead · Cello','Reply · Flute','Solo · E. Bass'])
+                assert.ok(ctx.isPitchCue(cue),cue);
+            for (const other of ['Con moto','Triumphant','Strings attached','Solo','one more','tr.'])
+                assert.ok(!ctx.isPitchCue(other),other);
+            function layout(earlier) {
+                const heading = {l:6,r:20,t:4,b:6,bar:1,staff:0,heading:true};
+                const tempo = {...heading,l:21,r:26};
+                const cue = {l:19,r:24,t:8,b:9,tick:12,staff:0,bar:3,cue:ctx.isPitchCue('Harp')};
+                const attack = {l:19,r:20,t:11,b:13,tick:12,staff:0,pitch:'3'};
+                const row = [heading,tempo,cue,attack];
+                if (earlier) row.push({...attack,l:7,r:8,tick:6});
+                ctx.fitPlayerCues(row,4);
+                assert.ok(cue.r < attack.l && cue.t > attack.t);
+                assert.equal(heading.t,tempo.t);
+                return heading.t;
+            }
+            assert.ok(layout(false)>4);
+            assert.equal(layout(true),4);
+        """, str(CORE.with_name("pitch-layout.js"))], check=True)
+
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):
         ends = [3, 7, 11, 15, 18, 20]
         cases = [{"fn": "rows", "ends": ends, "moves": moves, "sizes": [1, 2]}
