@@ -48,9 +48,12 @@ HarpScoreJianpu {
         gapTargets = targets;
         if (targets.length) staff.value = targets[0];
         layoutRows = currentRows();
+        var last = parseSettings(savedRequest());
+        lastSettings = last && fitsScore(last) ? last : null;
         pristine = true;
     }
     property var layoutRows: ({fixed: false, rows: []})
+    property var lastSettings: null
     property bool pristine: false
     property bool justPasted: false
     property string pasteError: ""
@@ -193,11 +196,22 @@ HarpScoreJianpu {
             pasteError = root.ui("Nothing pasted. Use settings copied from Adjust Layout.", "未貼上。請使用從「調整版面」複製的設定。");
             return;
         }
-        if ((draft.gap && !gapTargets.includes(draft.staff))
-                || (measureCount && draft.system + (draft.move ? 2 : 0) > measureCount)) {
+        if (!fitsScore(draft)) {
             pasteError = root.ui("Nothing pasted. The system or staff does not fit this score.", "未貼上。大行或譜表不適用於此樂譜。");
             return;
         }
+        propose(draft);
+    }
+
+    function fitsScore(draft) {
+        return !(draft.gap && !gapTargets.includes(draft.staff))
+            && !(measureCount && draft.system + (draft.move ? 2 : 0) > measureCount);
+    }
+
+    // Copied settings and the last ones take the same path. Neither replaces an
+    // edited form, nor repeats a move, without being confirmed.
+    function propose(draft) {
+        if (pendingSettings || outcome) return;
         if (pristine) {
             fillForm(draft);
             return;
@@ -217,6 +231,7 @@ HarpScoreJianpu {
     function fillForm(draft) {
         if (!draft || outcome) return;
         pendingSettings = null;
+        lastSettings = null;
         edited();
         confirmMove.checked = false;
         pages.text = draft.pages;
@@ -421,7 +436,7 @@ HarpScoreJianpu {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: root.width < 425 ? 12 : 18
+        anchors.margins: root.width < 425 || root.height < 420 ? 12 : 18
         spacing: 10
 
         ScrollView {
@@ -666,29 +681,35 @@ HarpScoreJianpu {
                 id: fields
                 width: form.availableWidth
                 spacing: root.height < 350 ? 4 : systemFields.columns === 2 ? 3 : 5
+                Button {
+                    id: lastButton
+                    visible: !!root.lastSettings
+                    Layout.fillWidth: true
+                    text: root.ui("Load last settings", "載入上次設定")
+                    Accessible.description: root.lastSettings ? root.describeLayout(root.lastSettings.pages, root.lastSettings.system, root.lastSettings.move, root.lastSettings.gap, root.lastSettings.staff) : ""
+                    onActiveFocusChanged: form.reveal(this)
+                    onClicked: root.propose(root.lastSettings)
+                }
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: 8
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        wrapMode: Text.WordWrap
+                        text: root.ui("Systems per page", "每頁大行數")
+                        font.bold: true
+                    }
                     Button {
                         id: pasteButton
-                        text: root.ui("Paste settings", "貼上設定")
+                        text: root.justPasted ? root.ui("Filled in", "已填入") : root.width < 360 ? root.ui("Paste", "貼上") : root.ui("Paste settings", "貼上設定")
                         horizontalPadding: 10
-                        Accessible.description: pasteHelp.text + (root.pristine ? root.ui(" Fills all fields.", "將填入整份表單。") : root.ui(" Asks before replacing.", "取代前會先確認。"))
+                        verticalPadding: 2
+                        Accessible.name: root.ui("Paste settings", "貼上設定")
+                        Accessible.description: root.ui("Only fills the form.", "只會填入表單。") + (root.pristine ? root.ui(" Fills all fields.", "將填入整份表單。") : root.ui(" Asks before replacing.", "取代前會先確認。"))
                         onActiveFocusChanged: form.reveal(this)
                         onClicked: root.pasteSettings()
                     }
-                    Label {
-                        id: pasteHelp
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: root.justPasted ? root.ui("Settings pasted.", "已貼上設定。")
-                              : root.width < 360 ? root.ui("Form only.", "只改表單。") : root.ui("Only fills the form.", "只會填入表單。")
-                    }
-                }
-                ToolSeparator { visible: root.height >= 350; orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 0 }
-                Label {
-                    text: root.ui("Systems per page", "每頁大行數")
-                    font.bold: true
-                    Layout.topMargin: root.height < 350 ? 0 : 3
                 }
                 TextField {
                     id: pages
@@ -1373,7 +1394,7 @@ HarpScoreJianpu {
                     visible: !root.unchanged
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: root.ui("To reuse, reopen Adjust Layout after review and choose Paste settings.", "如需沿用，核對樂譜後重開「調整版面」，再選「貼上設定」。")
+                    text: root.ui("To try again after review, reopen Adjust Layout and choose Load last settings.", "核對樂譜後要再調整，重開「調整版面」並選「載入上次設定」。")
                 }
                 Item { Layout.fillHeight: true }
             }
@@ -1480,11 +1501,15 @@ HarpScoreJianpu {
                         var page = warnings.findIndex(function (w) { return w.includes("systems per page limited"); });
                         if (page < 0) page = warnings.findIndex(function (w) { return w.includes("pageStarts"); });
                         var reason = root.failed ? report.errors[0] : warnings.splice(Math.max(0, page), 1)[0];
+                        root.saveRequest(root.settingsText());
                         root.nothingApplied = !root.failed && !!report.staves && !report.staves.length;
                         root.outcome = root.explain(reason);
                         root.otherWarnings = warnings.map(root.explain);
                         (root.unchanged ? backButton : closeButton).forceActiveFocus();
-                    } else quit();
+                    } else {
+                        root.saveRequest("");
+                        quit();
+                    }
                 }
             }
         }

@@ -24,6 +24,15 @@ MuseScore {
 
     FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
 
+    FileIO { id: requestFile; source: Qt.resolvedUrl("last-layout.txt").toString().replace(/^file:\/\//, "") }
+    // Layout values only, for reopening the dialog after a review. No score or part names.
+    function saveRequest(text) {
+        try { requestFile.write(text); } catch (e) {}
+    }
+    function savedRequest() {
+        try { return requestFile.exists() ? String(requestFile.read()).trim() : ""; } catch (e) { return ""; }
+    }
+
     property var report: ({version: "0.3.4", staves: [], warnings: [], errors: []})
     property var profile: Core.DEFAULT_PROFILE
     property bool printLayout: false

@@ -410,7 +410,10 @@
             const ruler = get(mode === 'both' ? '.spread .strip' : 'dialog img');
             const inset = mode === 'both' ? ruler.offsetLeft : get('dialog .part-labels').offsetWidth
               + parseFloat(frame.contentWindow.getComputedStyle(area).paddingLeft);
-            const column = get('.spread').getBoundingClientRect().width / 2;
+            const sideBySide = get('.spread').getBoundingClientRect().width > 0;
+            const lanes = [...get('.spread .voice').querySelectorAll('.lane')].map(lane => lane.getBoundingClientRect());
+            const column = sideBySide ? lanes[0].right - area.getBoundingClientRect().left : 0;
+            const ratio = sideBySide ? lanes[0].width / lanes[1].width : 1;
             const middle = ((column || area.clientWidth) + inset) / 2;
             if (mode !== 'both' && width > 870) {
               const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + mode + '"] img');
@@ -429,11 +432,10 @@
                   const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
                   const edges = [0, ...linesFor(passage, id, true), 1];
                   const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
-                  const shift = id === 'staff' ? column : 0;
-                  const start = box.left - shift + box.width * edges[index];
-                  const end = box.left - shift + box.width * edges[index + 1];
-                  check(start >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
-                    end <= area.getBoundingClientRect().left + (column || area.clientWidth) + 1,
+                  const lane = lanes[Number(id === 'staff')];
+                  const from = sideBySide ? lane.left : get('.spread .part-name').getBoundingClientRect().right;
+                  const to = sideBySide ? lane.right : area.getBoundingClientRect().left + area.clientWidth;
+                  check(box.left + box.width * edges[index] >= from - 1 && box.left + box.width * edges[index + 1] <= to + 1,
                     id + ' entire selected bar visible at ' + width + ' for ' + passage + ' index ' + index);
                 }
               }
@@ -453,7 +455,7 @@
                 const lines = linesFor(passage, id, mode === 'both');
                 return parts.map(part => {
                   const box = part.getBoundingClientRect();
-                  const point = center + (id === 'staff' ? column : 0);
+                  const point = id === 'staff' && sideBySide ? lanes[1].left + (center - lanes[0].left) / ratio : center;
                   // Within a pixel of a barline, either neighbour is right.
                   return [-1, 1].map(slack => parseInt(passage) + lines.filter(line => box.left + line * box.width <= point + slack).length);
                 });
@@ -546,6 +548,21 @@
         check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('.bar-marker').textContent === '35',
           'desktop notation switch retains scale and bar');
         const grid = visible('.spread .voice');
+        const [digits, staves] = grid[0].querySelectorAll('.strip');
+        check(digits.clientWidth > staves.clientWidth * 1.25, 'Jianpu is drawn larger than the staff side by side');
+        get('.max').click();
+        const chip = get('.below');
+        // The last part was selected, so Max opened on it. Start from the top.
+        area.scrollTop = 0;
+        area.dispatchEvent(new Event('scroll'));
+        check(chip.getClientRects().length && chip.textContent.includes('Chord'), 'name the part below the view');
+        chip.click();
+        area.dispatchEvent(new Event('scroll'));
+        check(!chip.getClientRects().length && visible('.spread .part-name')[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          'jump to the part below');
+        area.scrollTop = 0;
+        get('.zoom').click();
+        check(!chip.getClientRects().length && visible('.position').length === 1, 'no hint when every part is in view');
         check(grid.length === 4 && grid.every((row, i) => {
           const [a,b] = row.querySelectorAll('.strip');
           const left = a.getBoundingClientRect(), right = b.getBoundingClientRect();
@@ -646,7 +663,7 @@
     check(pair[0].getBoundingClientRect().right < pair[1].getBoundingClientRect().left, 'side by side');
     await pair[0].querySelector('img').decode();
     for (const [i, excerpt] of pair.entries()) {
-      if (i === 0) frame.height = 420;
+      if (i === 0) frame.height = 470;
       const rect = excerpt.querySelector(i % 2 ? '.first, .second' : '.aligned').getBoundingClientRect();
       excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1,
         clientX: rect.right - 12, clientY: rect.bottom - 24 }));

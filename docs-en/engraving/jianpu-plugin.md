@@ -41,7 +41,9 @@ If you see **Rebuild failed**, the plugin found a change or could not complete t
 
 Before using Undo, check whether you made any later edits. Use it only if this rebuild changed the score and is still the latest edit. If you cannot verify both conditions, keep the current version to avoid undoing other work. When a rebuild is **Completed** with warnings, the layout has been applied. To go back, use Undo before making other edits.
 
-To reuse settings, check **Requested layout** in the result and choose **Copy settings** there. When you see **Settings copied**, close the dialog. Closing without copying leaves the clipboard unchanged. After checking the score, reopen **Adjust Layout** and choose **Paste settings**.
+After a result with an error or warning, the plugin remembers the layout values you used. Review the score, reopen **Adjust Layout** and choose **Load last settings** to fill the form. Nothing is applied for you, and a move must be confirmed again. A rebuild without warnings leaves nothing to load. Only layout values are kept, never score or part names.
+
+To use settings in another score, check **Requested layout** in the result and choose **Copy settings** there. When you see **Settings copied**, close the dialog. Closing without copying leaves the clipboard unchanged. After checking the score, reopen **Adjust Layout** and choose **Paste settings**.
 
 If you have edited the form, wide windows show each **Current settings** value on the left and its **New settings** value on the right. Narrow windows list the current settings first, then **Copied settings**, with **Current → New** for short page counts. Check any entries marked incomplete (such as `4,`) or invalid (such as `0,` or `4,,`) and the list of settings that will be cleared or reset.
 

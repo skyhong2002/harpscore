@@ -35,7 +35,7 @@ class DialogTests(unittest.TestCase):
         QLocale.setDefault(QLocale("en_US"))
         cls.app = QGuiApplication.instance() or QGuiApplication([])
 
-    def open_dialog(self, name="HarpScoreJianpuLayout", count=5, *, piano=(), hidden=()):
+    def open_dialog(self, name="HarpScoreJianpuLayout", count=5, *, piano=(), hidden=(), saved=""):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
@@ -84,9 +84,14 @@ MuseScore {
     function scoreState() { return state }
     function convertScore(options) { received = options; runs++; state = stateAfter }
     function resetRun() { report = {errors: [], warnings: []} }
+    property string saved: ""
+    function saveRequest(text) { saved = text }
+    function savedRequest() { return "SAVED" }
     property var rows: ({fixed: false, rows: []})
     function currentRows() { return rows }
 }""")
+        base = root / "HarpScoreJianpu.qml"
+        base.write_text(base.read_text().replace('"SAVED"', json.dumps(saved)))
         for filename in (name + ".qml", "jianpu-core.js"):
             shutil.copy(PLUGIN / filename, root)
         self.view = QQuickView()
@@ -527,7 +532,7 @@ MuseScore {
         self.assertTrue(self.qml("pasteButton.enabled && !hasChanges"))
         self.click_control("pasteButton")
         self.assertTrue(self.qml("confirmMove.visible && confirmMove.activeFocus && pasteButton.enabled"))
-        self.assertIn("Settings pasted", self.qml("pasteHelp.text"))
+        self.assertEqual(self.qml("pasteButton.text"), "Filled in")
         self.assertIn("system 2 to system 3", self.qml("requestSummary"))
         self.assertIn("9.5 sp above staff 3", self.qml("requestSummary"))
         self.assertTrue(self.qml("received === null"))
@@ -594,7 +599,7 @@ MuseScore {
         QTest.keyClick(self.view, Qt.Key_4)
         QTest.qWait(30)
         self.assertTrue(self.qml("pasteButton.visible && pasteButton.enabled"))
-        self.assertEqual(self.qml("pasteHelp.text"), "Form only.")
+        self.assertIn("Only fills the form", self.qml("pasteButton.Accessible.description"))
         self.assertIn("Asks before replacing", self.qml("pasteButton.Accessible.description"))
         self.assertEqual(self.qml("pages.y"), top)
 
@@ -625,8 +630,8 @@ MuseScore {
         self.assertLess(self.qml("reuseHelp.y - settings.y - settings.height"), 24)
         self.assertTrue(self.qml("copyButton.parent === requestedHeader && requestedHeader.y > undoStep.y"))
         self.assertLess(self.qml("settings.y - requestedHeader.y - requestedHeader.height"), 24)
-        self.assertIn("Paste settings", self.qml("reuseHelp.text"))
-        self.assertTrue(self.qml("reuseHelp.text.startsWith('To reuse') && !checks.visible && !backButton.visible"))
+        self.assertIn("Load last settings", self.qml("reuseHelp.text"))
+        self.assertTrue(self.qml("reuseHelp.text.startsWith('To try again') && !checks.visible && !backButton.visible"))
         self.assertIn("applied. Check it before saving", self.qml("scoreStatus.text"))
         self.assertIn("Undo before making other edits", self.qml("undoStep.text"))
         self.assertLessEqual(self.qml("undoStep.y + undoStep.height"), self.qml("results.availableHeight"))
@@ -792,6 +797,37 @@ MuseScore {
         self.assertIn("first measure of system 3", self.qml("requestSummary"))
         self.qml("applyButton.clicked()")
         self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"moves": [[2, 1]]})
+
+    def test_last_settings_return_after_a_review_and_still_confirm_a_move(self):
+        self.open_dialog()
+        self.assertFalse(self.qml("lastButton.visible"))
+        self.qml('pages.text = "3"; row.value = 2; move.currentIndex = 1; report.warnings.push("Review"); applyButton.clicked()')
+        saved = self.qml("saved")
+        self.assertEqual(saved, "HarpScore layout v1\nSystems per page 3\nSystem 2\nTake first from next system")
+        self.view.close()
+        self.open_dialog(saved=saved)
+        self.assertTrue(self.qml("lastButton.visible && !pages.text && received === null"))
+        self.click_control("lastButton")
+        self.assertTrue(self.qml("pages.text === '3' && row.value === 2 && move.currentIndex === 1 && !lastButton.visible"))
+        self.assertTrue(self.qml("confirmMove.visible && !confirmMove.checked && !applyButton.enabled && received === null"))
+        self.view.close()
+        # An edited form is compared first, and a clean rebuild leaves nothing behind.
+        self.open_dialog(saved=saved)
+        self.qml('pages.text = "5"')
+        self.click_control("lastButton")
+        self.assertTrue(self.qml("!!pendingSettings && pages.text === '5'"))
+        self.view.close()
+        self.open_dialog()
+        self.qml('saved = "old"; pages.text = "5"; applyButton.clicked()')
+        self.assertTrue(self.qml("closed && saved === ''"))
+
+    def test_last_settings_that_do_not_fit_or_parse_are_not_offered(self):
+        for saved in ("", "nonsense", "HarpScore layout v1\nSystem 99\nTake first from next system",
+                      "HarpScore layout v1\nSystem 1\nMinimum gap 9 sp above staff 40"):
+            with self.subTest(saved=saved):
+                self.open_dialog(saved=saved)
+                self.assertFalse(self.qml("lastButton.visible"))
+                self.view.close()
 
     def test_no_harmonica_part_never_suggests_undo(self):
         self.open_dialog()
@@ -1027,7 +1063,7 @@ MuseScore {
                 self.view.resize(510, 560)
                 self.qml(f'pages.forceActiveFocus(); pages.text = "{draft}"')
                 self.assertEqual(self.qml("addingCount"), note == "incomplete")
-                self.assertEqual(self.qml("pasteHelp.text"), "Only fills the form.")
+                self.assertIn("Only fills the form", self.qml("pasteButton.Accessible.description"))
                 self.assertIn("Asks before replacing", self.qml("pasteButton.Accessible.description"))
                 self.click_control("pasteButton")
                 expected = f"Systems per page · {draft} ({note})"
@@ -1346,7 +1382,7 @@ MuseScore {
         self.open_dialog()
         self.view.resize(425, 340)
         geometry = None
-        system_state = self.qml("JSON.stringify([move.displayText, gap.text, pasteHelp.text])")
+        system_state = self.qml("JSON.stringify([move.displayText, gap.text, pasteButton.text])")
         for key in (Qt.Key_4, Qt.Key_Comma, Qt.Key_5):
             QTest.keyClick(self.view, key)
             QTest.qWait(50)
@@ -1358,7 +1394,7 @@ MuseScore {
             if geometry is None:
                 geometry = positions
             self.assertEqual(positions, geometry)
-            self.assertEqual(self.qml("JSON.stringify([move.displayText, gap.text, pasteHelp.text])"),
+            self.assertEqual(self.qml("JSON.stringify([move.displayText, gap.text, pasteButton.text])"),
                              system_state)
             self.assertTrue(self.qml("form.contentItem.contentY === 0"))
             if key == Qt.Key_Comma:
