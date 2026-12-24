@@ -2,6 +2,7 @@
 import { localize } from '../lib/i18n';
 import { url } from '../lib/site';
 import assets from '../data/jianpu-demo.json';
+import clefShapes from '../data/clefs.json';
 
 const { t, page } = localize(Astro.currentLocale);
 const piece = 'The Entertainer';
@@ -14,9 +15,12 @@ const passages = ['9-12', '33-36'] as const;
 // Interior barlines in the original MuseScore crops. The spacing differs by
 // notation. Use the same boundaries to wrap pairs and navigate magnified bars.
 const barlines = {
-  '9-12': { numbered: [300, 558, 891], staff: [195, 368, 559] },
-  '33-36': { numbered: [307, 608, 880], staff: [192, 377, 551] },
+  '9-12': { numbered: [300, 558, 891], staff: [195, 368, 559], paired: [194.67, 362.67, 579] },
+  '33-36': { numbered: [307, 608, 880], staff: [192, 377, 551], paired: [198.5, 393, 568.5] },
 };
+// Paired views use a second MuseScore render of the same staff. Only the
+// measure stretch differs, so its barlines fall where the Jianpu ones do.
+// Single and side-by-side views keep the original proportions.
 // Coordinates use the original 160 dpi crop. Only pixel-based zoom navigation
 // needs the scale of the 480 dpi staff and 640 dpi numbered exports.
 function viewport(file: keyof typeof assets) {
@@ -37,6 +41,7 @@ const cuts = {
 const staffCuts = [[9, 9], [130, 130], [219, 219], [318, 318], [409, 409]];
 const parts = ['C H. 1', 'C H. 2', 'DB H.', 'Chord'];
 const clefs = [t('高音', 'Treble'), t('高音', 'Treble'), t('低音', 'Bass'), t('單線', '1 line')];
+const shapes = [clefShapes.treble, clefShapes.treble, clefShapes.bass, null];
 const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`, `Bars ${passage.replace('-', '–')}`);
 ---
 <figure class="comparison" id="comparison" data-comparison data-format="numbered" data-passage="9-12" aria-labelledby="comparison-title">
@@ -70,7 +75,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   </div>
   <div class="comparison-paper">
     {passages.map((passage) => (
-      <div class="versions" data-passage-panel={passage}>
+      <div class="versions" data-passage-panel={passage} data-pair={url(`images/jianpu/entertainer-paired-${passage}.webp`)}
+        data-pair-lines={barlines[passage].paired.map(x => x / viewport(`entertainer-paired-${passage}.webp`).width).join(',')}>
         <strong class="passage-title">{bars(passage)}</strong>
         {[false, true].map(continuation => formats.map((format) => {
           if (format.id === 'both') return null;
@@ -100,7 +106,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
               </span>
               <span class="fragment">
                 <span class="part-labels">{parts.map((name, i) =>
-                  <span style={`--paired: ${staffCenters[i] / staff.height * 100}%; top: ${centers[i] / height * 100}%`}>{name}{format.id === 'staff' && <small>{clefs[i]}</small>}</span>
+                  <span style={`--paired: ${staffCenters[i] / staff.height * 100}%; top: ${centers[i] / height * 100}%`}>{name}{format.id === 'staff' && <small>{shapes[i] && <svg class="clef" aria-hidden="true" viewBox={shapes[i]!.viewBox}><path d={shapes[i]!.d} /></svg>}{clefs[i]}</small>}</span>
                 )}</span>
                 {format.id === 'numbered' && (
                   <span class="aligned" aria-hidden="true" style={`aspect-ratio: ${staffWidth} / ${staff.height}`}>
@@ -144,16 +150,15 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           const start = parseInt(passage, 10) + 2 * half;
           const title = full ? bars(passage) : bars(`${start}-${start+1}`);
           const Row = full ? 'div' : 'button';
-          const ruler = (id: 'numbered' | 'staff') => {
-            const {width} = viewport(`entertainer-${id}-${passage}.webp`);
-            const edges = [0, ...barlines[passage][id], width];
-            return <div class="ruler" aria-hidden="true">
-              <span>{id === 'staff' ? t('五線譜', 'Staff') : t('簡譜', 'Jianpu')}</span>
-              {edges.slice(1).map((edge,i) => <span style={`flex: ${edge - edges[i]}`}>{parseInt(passage,10) + i}</span>)}
-            </div>;
-          };
+          // One ruler serves both renders, because their barlines line up.
+          const {width: whole} = viewport(`entertainer-numbered-${passage}.webp`);
+          const edges = [0, ...barlines[passage].numbered, whole];
+          const ruler = <div class="ruler" aria-hidden="true">
+            <span>{t('小節', 'Bar')}</span>
+            {edges.slice(1).map((edge,i) => <span style={`flex: ${edge - edges[i]}`}>{parseInt(passage,10) + i}</span>)}
+          </div>;
           return <div class={full ? 'duo-source' : 'duo'} data-half={half}>
-            {full && ruler('numbered')}
+            {full && ruler}
             {!full && <strong>{title} · {t('簡譜與五線譜', 'Jianpu & staff')}
               <button type="button" class="zoom-action" aria-label={t(`放大${title}`, `Zoom ${title}`)}>
                 <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -164,29 +169,29 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
             </strong>}
             {parts.map((name, i) => (
               <Row class="voice" data-voice={i} type={full ? undefined : 'button'}>
-                <span class="part-name">{name}<span>{clefs[i]}</span></span>
+                <span class="part-name">{name}<span>{shapes[i] && <svg class="clef" aria-hidden="true" viewBox={shapes[i]!.viewBox}><path d={shapes[i]!.d} /></svg>}{clefs[i]}</span></span>
                 <span class="music">
                   {(['numbered', 'staff'] as const).map(id => {
-                    const {width, height} = viewport(`entertainer-${id}-${passage}.webp`);
-                    const middle = barlines[passage][id][1];
+                    const render = id === 'staff' ? 'paired' : id;
+                    const {width, height} = viewport(`entertainer-${render}-${passage}.webp`);
+                    const middle = barlines[passage][render][1];
                     const span = full ? width : (half ? width - middle : middle) + 1;
                     const edges = id === 'staff' ? staffCuts : cuts[passage];
                     const [a,b] = edges[i], [c,d] = edges[i+1];
                     const h = d - a;
                     const y = (n: number) => 100 * n / height + '%';
-                    const [one, two, three] = barlines[passage][id].map(x => 100 * x / width);
+                    const [one, two, three] = barlines[passage][render].map(x => 100 * x / width);
                     return <span class="lane" data-name={name} data-clef={clefs[i]}><span class="strip" data-source={id}
                       style={`aspect-ratio: ${span}/${h}; --one: ${one}%; --two: ${two}%; --three: ${three}%`}>
                       <span style={`width: ${100 * width / span}%; aspect-ratio: ${width}/${height};
                         ${half === 1 ? 'right' : 'left'}: 0; top: ${-100 * a / h}%;
                         clip-path: polygon(0 ${y(a)},80% ${y(a)},80% ${y(b)},100% ${y(b)},100% ${y(d)},80% ${y(d)},80% ${y(c)},0 ${y(c)})`} />
-                    </span></span>;
+                    </span>{id === 'staff' && shapes[i] && <svg class="clef" aria-hidden="true" viewBox={shapes[i]!.viewBox}><path d={shapes[i]!.d} /></svg>}</span>;
                   })}
                 </span>
                 {!full && <span class="sr-only">{title} · {t('放大對照', 'Zoom comparison')}</span>}
               </Row>
             ))}
-            {full && ruler('staff')}
           </div>;
         })}
       </div>
@@ -201,7 +206,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         <button class="max" type="button" aria-pressed="false">{t('最大', 'Max')}</button>
       </div>
       <span class="phone-piece"><b>{piece}</b>{t('拍號 2/2', 'Meter 2/2')}</span>
-      <a class="original" aria-label={t('開啟原圖', 'Open image')}><span>{t('開啟原圖', 'Open image')}</span><span>{t('原圖', 'Image')}</span></a>
+      <a class="original" data-numbered={t('開啟簡譜原圖', 'Open Jianpu image')} data-staff={t('開啟五線譜原圖', 'Open staff image')}><span></span><span>{t('原圖', 'Image')}</span></a>
       <form method="dialog"><button autofocus>{t('關閉', 'Close')} ×</button></form>
     </div>
     <div class="detail-tools">
@@ -231,7 +236,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <span class="staff-marker" aria-hidden="true" data-label={t('五線譜', 'Staff')}></span>
     </div>
     <div class="detail-paper" tabindex="0" role="region" aria-labelledby="detail-title">
-      <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{clefs[i]}</small></span>)}</span>
+      <span class="part-labels">{parts.map((name, i) => <span>{name}<small>{shapes[i] && <svg class="clef" aria-hidden="true" viewBox={shapes[i]!.viewBox}><path d={shapes[i]!.d} /></svg>}{clefs[i]}</small></span>)}</span>
       <img alt="" />
       <span class="highlight" aria-hidden="true"></span>
       <div class="duo-reader" role="img" aria-label={t('同聲部簡譜與五線譜對照', 'Jianpu and staff notation paired by part')}><div class="spread"></div></div>
@@ -314,6 +319,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const spread = reader.querySelector<HTMLElement>('.spread')!;
     const staffMarker = dialog.querySelector<HTMLElement>('.staff-marker')!;
     const passageMap = dialog.querySelector<HTMLElement>('.navigator .duo-reader')!;
+    const pairImages = new Map<HTMLElement, HTMLImageElement>();
     const isDuet = () => duet.getAttribute('aria-pressed') === 'true';
     const ruler = () => isDuet() ? reader.querySelector<HTMLElement>('.strip')! : detail;
     const anchors = () => isDuet() ? reader.querySelectorAll<HTMLElement>('.part-name') : labels;
@@ -346,7 +352,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const other = panel.dataset.notation === 'staff' ? 'numbered' : 'staff';
       alternate = passage.querySelector<HTMLImageElement>(`[data-notation="${other}"] img`)!;
       dialog.toggleAttribute('data-clefs', panel.dataset.notation === 'staff');
-      allowComparison(!!alternate.naturalWidth);
+      const paired = passage as HTMLElement;
+      allowComparison(!!alternate.naturalWidth && !!pairImages.get(paired)?.naturalWidth);
       spread.replaceChildren(...Array.from(passage.querySelectorAll('.duo-source > *'), row => row.cloneNode(true)));
       passageMap.replaceChildren(...Array.from(spread.children, row => row.cloneNode(true)));
       for (const row of passageMap.querySelectorAll<HTMLElement>('.voice')) {
@@ -354,7 +361,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         row.setAttribute('role', 'button');
       }
       pairedOverview.replaceChildren(...Array.from(passage.querySelectorAll('.duo'), pair => pair.cloneNode(true)));
-      for (const id of ['numbered', 'staff']) dialog.style.setProperty('--' + id, passage.style.getPropertyValue('--' + id));
+      for (const id of ['numbered', 'pair']) dialog.style.setProperty('--' + id, passage.style.getPropertyValue('--' + id));
       if (!alternate.complete) alternate.loading = 'eager';
       detail.src = image.src;
       detail.alt = image.alt;
@@ -372,13 +379,17 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         pair.querySelector('.part-labels')!.replaceChildren(...Array.from(rows, row => row.cloneNode(true)));
       });
       heading.textContent = image.alt;
-      dialog.querySelector('a')!.href = image.src;
+      const original = dialog.querySelector<HTMLAnchorElement>('.original')!;
+      original.href = image.src;
+      const label = original.dataset[panel.dataset.notation!]!;
+      original.setAttribute('aria-label', label);
+      original.firstElementChild!.textContent = label;
       const firstBar = parseInt(passage.dataset.passagePanel!, 10);
       jumps.forEach((button, i) => button.textContent = String(firstBar + i));
       boundaries = measureLines(image);
       const source = (id: string) => passage.querySelector<HTMLImageElement>(`[data-notation="${id}"] img`)!;
       numbered = measureLines(source('numbered'));
-      staff = measureLines(source('staff'));
+      staff = [0, ...passage.dataset.pairLines!.split(',').map(Number), 1];
     }
     function centerPart() {
       if (pairedOverview.clientHeight) {
@@ -423,7 +434,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       for (const button of solos) button.setAttribute('aria-pressed', String(!both && button.dataset.solo === primary()));
       dialog.toggleAttribute('data-duet', both);
       heading.textContent = both ? heading.dataset.duetTitle! : detail.alt;
-      keepScale();
     }
     for (const solo of solos) {
       solo.addEventListener('click', () => {
@@ -484,20 +494,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
           : lines.slice(1, -1).filter(x => x <= center).length;
       }
-      if (isDuet()) {
-        // The two renderers space bars differently. Follow the same fraction
-        // of the same bar at the reading point. Translate the intact staff
-        // render, never stretch its notes or cut a slur at a barline.
-        const panning = paper.scrollWidth > paper.clientWidth;
-        const i = numbered.slice(1, -1).filter(x => x <= center).length;
-        const fraction = (center - numbered[i]) / (numbered[i + 1] - numbered[i]);
-        const offset = center - (staff[i] + fraction * (staff[i + 1] - staff[i]));
-        // Space on both sides of the strips accommodates the full offset
-        // even at a scroll limit. Clamping it to the remaining scroll range
-        // could put the staff a measure ahead of the numbered score.
-        const shift = panning ? offset * rect.width : 0;
-        reader.style.setProperty('--shift', shift + 'px');
-      }
       paper.style.setProperty('--start', lines[current] * 100 + '%');
       paper.style.setProperty('--end', lines[current + 1] * 100 + '%');
       paper.style.setProperty('--bar-start', (track.offsetLeft + lines[current] * track.clientWidth) + 'px');
@@ -531,6 +527,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           dialog.style.setProperty('--' + name + '-start', grid[current] * 100 + '%');
           dialog.style.setProperty('--' + name + '-end', grid[current + 1] * 100 + '%');
         }
+        // Each half shows two bars. Shade the bar through both renders.
+        for (const [i, duo] of [...pairedOverview.querySelectorAll<HTMLElement>('.duo')].entries()) {
+          const from = numbered[i * 2], span = numbered[i * 2 + 2] - from;
+          duo.toggleAttribute('data-located', i === Math.floor(current / 2));
+          duo.style.setProperty('--start', (numbered[current] - from) / span * 100 + '%');
+          duo.style.setProperty('--end', (numbered[current + 1] - from) / span * 100 + '%');
+        }
       }
       marker.textContent = staffMarker.textContent = jumps[current].textContent;
       for (const [i, pair] of pairs.entries()) {
@@ -553,7 +556,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const center = (lines[index] + lines[index + 1]) / 2;
       const width = readingWidth(), inset = readingInset(track);
       const target = track.clientWidth * center + track.offsetLeft;
-      paper.scrollLeft = index === 0 ? 0 : index === 3 ? paper.scrollWidth
+      // A bar wider than the view starts beside the part names.
+      const bar = track.clientWidth * (lines[index + 1] - lines[index]);
+      paper.scrollLeft = bar > width - inset ? track.offsetLeft + track.clientWidth * lines[index] - inset : index === 0 ? 0 : index === 3 ? paper.scrollWidth
         : travels() ? (target - inset) / (1 + (width - inset) / Math.max(1, scrollRange()))
         : target - (width + inset) / 2;
       position();
@@ -580,7 +585,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     });
     window.addEventListener('resize', () => {
       if (!dialog.open) return;
-      keepScale();
       centerPart();
       jump(current);
     });
@@ -619,12 +623,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       position();
     });
     const modes = [fit, zoom, max];
-    // A single score already fills a phone at Zoom. A larger step would cut its longest bar.
-    const phone = matchMedia('(max-width: 560px)');
-    function keepScale() {
-      max.disabled = phone.matches && !isDuet();
-      if (max.disabled && dialog.hasAttribute('data-max')) setScale(zoom);
-    }
     function setScale(mode: HTMLButtonElement) {
       for (const button of modes) button.setAttribute('aria-pressed', String(button === mode));
       dialog.toggleAttribute('data-max', mode === max);
@@ -713,11 +711,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const row = (event.target as HTMLElement).closest<HTMLElement>('.voice');
       if (!row) return;
       const strip = (event.target as HTMLElement).closest<HTMLElement>('.strip') ?? row.querySelector<HTMLElement>('.strip')!;
-      const lines = strip.dataset.source === 'staff' ? staff : numbered;
       voice = Number(row.dataset.voice);
-      magnify(halfIndex(event, row, strip, lines));
+      magnify(halfIndex(event, row, strip));
     });
-    function halfIndex(event: MouseEvent, row: HTMLElement, strip: HTMLElement, lines: number[]) {
+    function halfIndex(event: MouseEvent, row: HTMLElement, strip: HTMLElement) {
+      const lines = strip.dataset.source === 'staff' ? staff : numbered;
       const rect = strip.getBoundingClientRect();
       const second = row.parentElement!.dataset.half === '1';
       if (!event.detail && dialog.open && second === (current >= 2)) return current;
@@ -731,7 +729,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           const image = passage.querySelector<HTMLImageElement>(`[data-notation="${strip.dataset.source}"] img`)!;
           if (!dialog.showModal) { location.href = image.src; return; }
           showScore(image);
-          const index = halfIndex(event, row, strip, boundaries);
+          const index = halfIndex(event, row, strip);
           voice = Number(row.dataset.voice);
           notation(true);
           setScale(zoom);
@@ -777,12 +775,28 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       function loaded() {
         const passage = panel.parentElement!;
         passage.style.setProperty('--' + panel.dataset.notation, `url("${image.src}")`);
-        if ([...passage.querySelectorAll('img')].every(img => img.complete && img.naturalWidth)) {
+        // Pairs need the matched render too. Until it arrives, or if it fails,
+        // the two original renders stay on the page.
+        const pair = pairImages.get(passage) ?? new Image();
+        const ready = () => {
+          if (![pair, ...passage.querySelectorAll('img')].every(img => img.complete && img.naturalWidth)) return;
+          passage.style.setProperty('--pair', `url("${pair.src}")`);
           passage.setAttribute('data-ready', '');
+          if (alternate && passage.contains(alternate)) {
+            dialog.style.setProperty('--pair', `url("${pair.src}")`);
+            allowComparison(true);
+          }
+          updateHint();
+        };
+        if (!pairImages.has(passage)) {
+          pairImages.set(passage, pair);
+          pair.addEventListener('load', ready);
+          pair.src = passage.dataset.pair!;
         }
+        ready();
         if (image === alternate) {
           dialog.style.setProperty('--' + panel.dataset.notation, `url("${image.src}")`);
-          allowComparison(true);
+          allowComparison(!!pairImages.get(passage)?.naturalWidth);
         }
         if (error.hidden) return;
         link.href = continuation.href = image.src;
@@ -915,9 +929,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .paired-overview[data-only="3"] .voice:not([data-voice="3"]) { display: none; }
   .paired-overview:not([data-only=""])[data-only] .voice { padding-block: .6rem; border-top: 0; }
   .lane { display: contents; }
-  /* Follow each engraving’s original bar spacing, in two separate bands. */
+  /* Follow each engraving’s original bar spacing, shaded through both renders. */
   .navigator .music, dialog:has(.fit[aria-pressed="true"]) .spread .music {
-    display: grid; grid-template-columns: minmax(0, 1fr); row-gap: .5rem; padding-block: .2rem;
+    display: grid; grid-template-columns: minmax(0, 1fr);
     & .strip::before {
       content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
       background: linear-gradient(to right, transparent var(--one), rgb(67 66 141 / 6%) var(--one) var(--two),
@@ -927,6 +941,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .detail-paper:focus-visible { outline-offset: -3px; }
   .detail-paper img { width: 100%; min-width: 0; max-width: none; }
   .scale { display: flex; border-radius: 6px; background: white; box-shadow: 0 0 0 1px var(--line); }
+  /* Room for either notation, so the scale beside it stays in place. */
+  @media (min-width: 561px) { .detail-bar .original { min-width: 8.4rem; } }
   .detail-bar form button { color: var(--accent); }
   p.pan::before, p.pan::after { content: ''; width: 1.3rem; color: var(--accent); }
   dialog:has([data-previous]) p.pan::before { content: '←' / ''; }
@@ -1068,15 +1084,14 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .part-name span { color: var(--muted); font-weight: 400; }
   .strip { display: block; position: relative; overflow: hidden; }
   .strip span { position: absolute; background: var(--numbered) center / 100% auto no-repeat; }
-  [data-source="staff"] span { background-image: var(--staff); }
+  [data-source="staff"] span { background-image: var(--pair); }
   .notation button:disabled { color: var(--muted); opacity: .65; cursor: default; }
   dialog[data-duet] .detail-paper > :is(img, .part-labels) { display: none; }
   dialog[data-duet] .duo-reader { grid-column: 1 / -1; display: block; }
   /* Cover the full lane, including the stepped gap between voice crops. */
-  .duo-reader .strip::after, .paired-overview .strip span::after { pointer-events: none; content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent var(--start), rgb(239 186 60 / 13%) var(--start) var(--end), transparent var(--end)); }
-  :is(.duo-reader, .paired-overview) [data-source="numbered"] { --start: var(--numbered-start); --end: var(--numbered-end); }
-  :is(.duo-reader, .paired-overview) [data-source="staff"] { --start: var(--staff-start); --end: var(--staff-end); }
-  dialog:has(.fit[aria-pressed="false"]) .detail-paper .duo-reader [data-source="staff"] { transform: translateX(var(--shift)); }
+  .duo-reader .strip::after, .paired-overview [data-located] .strip::after { pointer-events: none; content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent var(--start), rgb(239 186 60 / 13%) var(--start) var(--end), transparent var(--end)); }
+  .duo-reader [data-source="numbered"] { --start: var(--numbered-start); --end: var(--numbered-end); }
+  .duo-reader [data-source="staff"] { --start: var(--staff-start); --end: var(--staff-end); }
   /* All verified barline offsets are between -0.50% and +3.02%.
      Move the entire clipped strip in these margins, preserving its edges. */
   dialog[data-duet]:has(.fit[aria-pressed="false"]) .detail-paper .duo-reader .music { margin-inline: .75% 3.25%; }
@@ -1290,9 +1305,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       & .spread [data-source="numbered"]::after { display: none; }
       & .spread .lane + .lane::before {
         content: attr(data-name) "\A" attr(data-clef); white-space: pre; position: absolute; left: 50%; inset-block: 0;
-        display: flex; align-items: center; padding-left: .5rem;
+        display: flex; align-items: center; padding: 0 0 1.4rem .5rem;
         font: 650 .75rem/1.45 var(--sans); color: var(--accent-ink); border-left: 2px solid var(--control);
       }
+      & .spread .lane .clef { display: block; position: absolute; left: calc(50% + .6rem); top: calc(50% + .55rem); height: 1.7rem; margin: 0; }
       & .spread .strip {
         width: calc(var(--track) * .96); margin-left: calc(var(--track) * .0075);
         translate: var(--pan-x, 0px);
@@ -1300,7 +1316,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
   }
   .phone-piece, .original span:last-child { display: none; }
-  .max:disabled { opacity: .45; cursor: default; background: transparent; }
+  @media (max-width: 870px) {
+    dialog:not([data-duet])[data-max]:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: max(310%, clamp(62rem, 360vw, 128rem)); }
+  }
   @media (min-width: 390px) and (max-width: 560px) {
     .detail-bar, dialog[data-duet] .detail-bar { padding-block: .25rem; justify-content: space-between; }
     .detail-bar .original { margin: 0; }
@@ -1325,4 +1343,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   }
   /* The paired toolbar already names the bars and the layout. */
   dialog[data-duet] .detail-tools > p.pan { display: none !important; }
+  .clef { display: block; height: 2em; width: auto; margin-block: .15rem .05rem; fill: var(--ink); overflow: visible; }
+  .lane .clef { display: none; }
 </style>

@@ -1498,7 +1498,7 @@ MuseScore {
                 QTest.qWait(50)
                 self.assertTrue(self.qml("gapFix.visible && jumpButton.visible && !applyButton.enabled"))
                 self.assertIn("小數點" if locale == "zh_TW" else "digit", self.qml("gapHelp.text"))
-                self.assertEqual(self.qml("gapFix.text"), "修正部距" if locale == "zh_TW" else "Fix gap")
+                self.assertEqual(self.qml("gapFix.text"), "修正間距" if locale == "zh_TW" else "Fix gap")
                 self.assertTrue(self.qml("gapHelp.color === errorInk && gapHelp.lineCount === 1"))
                 self.assertGreaterEqual(self.qml("gapFix.x"), self.qml("jumpButton.x + jumpButton.width"))
                 self.assertLessEqual(self.qml("gapFix.mapToItem(root, gapFix.width, 0).x"), width)

@@ -66,6 +66,7 @@ HarpScoreJianpu {
     // command, so Undo would take back the user's own last edit.
     property bool nothingApplied: false
     property bool settingsCopied: false
+    readonly property bool copyInFooter: !!outcome && !unchanged && height < 350 && width >= 300
     property bool settingsTooLong: false
     // The same request would stop again. Explain it beside its field until it differs.
     property string stoppedRequest: ""
@@ -93,7 +94,7 @@ HarpScoreJianpu {
     function labelForStaff(number) {
         return root.ui("staff " + number, "第 " + number + " 譜表") + (staffNames[number] ? " (" + staffNames[number] + ")" : "");
     }
-    readonly property string systemPurpose: ui("For the measure move and staff gap below.", "下方的小節移動與部距調整都套用於此大行。")
+    readonly property string systemPurpose: ui("For the measure move and staff gap below.", "下方的小節移動與間距調整都套用於此大行。")
     readonly property bool targetsSystem: move.currentIndex > 0 || gap.checked
     readonly property int editCount: (counts ? 1 : 0) + (move.currentIndex > 0 ? 1 : 0) + (gap.checked ? 1 : 0)
     readonly property bool hasChanges: editCount > 0
@@ -279,13 +280,19 @@ HarpScoreJianpu {
                                              : systemIssue ? root.ui("Check the selected system.", "請檢查所選大行。")
                                              : !validStaff ? root.ui("Choose a numbered staff with a visible staff above it.", "請選用簡譜且上方有可見譜表的聲部。")
                                              : incompleteDecimal ? decimalHint
-                                             : !validGap ? ui("Set gap > 0 sp, e.g. 9.5", "部距須大於 0 sp，例如 9.5")
+                                             : !validGap ? ui("Set gap > 0 sp, e.g. 9.5", "間距須大於 0 sp，例如 9.5")
                                              : !hasChanges ? root.ui("Choose a change to rebuild.", "請先選擇要變更的項目。") : ""
 
     function describeLayout(pageCounts, system, direction, gapSize, staffNumber, previousCount) {
         var summary = [];
         if (pageCounts) summary.push(root.ui("Systems per page", "每頁大行數") + (previousCount || " · ") + pageCounts.replace(/\s/g, ""));
         var bar = direction ? movedMeasure(system, direction) : 0;
+        // A narrow window names just the measure and where it goes, on one line.
+        var target = direction === 1 ? system : system + 1;
+        if (bar && width < 425) {
+            summary.push(chinese ? "第 " + bar + " 小節移至第 " + target + " 大行。" : (direction === 1 ? "Take" : "Send") + " measure " + bar + " to system " + target + ".");
+            direction = 0;
+        }
         if (chinese) {
             if (direction === 1) summary.push("第 " + (system + 1) + " 大行首小節" + (bar ? "（第 " + bar + " 小節）" : "") + "移入第 " + system + " 大行。");
             if (direction === 2) summary.push("第 " + system + " 大行末小節" + (bar ? "（第 " + bar + " 小節）" : "") + "移至第 " + (system + 1) + " 大行。");
@@ -315,7 +322,7 @@ HarpScoreJianpu {
                 else details.push("Clears move of " + (take ? "first" : "last") + " measure",
                              "from system " + (take ? system + 1 : system) + " to " + (take ? system : system + 1) + ".");
             }
-            if (gap.checked) details.push(chinese ? "清除第 " + staff.value + " 譜表的 " + distance.text.trim() + " sp 部距。" : "Clears gap " + distance.text.trim() + " sp, staff " + staff.value + ".");
+            if (gap.checked) details.push(chinese ? "清除第 " + staff.value + " 譜表的 " + distance.text.trim() + " sp 間距。" : "Clears gap " + distance.text.trim() + " sp, staff " + staff.value + ".");
             if (system !== 1) details.push(chinese ? "所選大行 " + system + " → 1。" : "Selected system " + system + " → 1.");
             // Allow for the scrollbar even when swapping the text changes its visibility.
             if (details.every(function (line) { return noticeMetrics.advanceWidth(line) <= replacement.parent.width - 14; }))
@@ -324,7 +331,7 @@ HarpScoreJianpu {
         var changes = [];
         if (counts && !draft.pages) changes.push(root.ui("page counts", "每頁大行數"));
         if (move.currentIndex && !draft.move) changes.push(root.ui("measure move", "小節移動"));
-        if (gapEdited && !draft.gap) changes.push(root.ui("staff gap", "部距"));
+        if (gapEdited && !draft.gap) changes.push(root.ui("staff gap", "間距"));
         var notice = changes.length ? (chinese ? "將清除" + changes.join("、") + "。" : "Clears the " + changes.join(" and ") + ".") : "";
         if (!draft.move && !draft.gap && row.value !== 1)
             notice += (notice ? " " : "") + root.ui("Resets the selected system to 1.", "所選大行重設為第 1 大行。");
@@ -344,8 +351,8 @@ HarpScoreJianpu {
             return chinese ? "第 " + source + " 大行將沒有小節。移出前須有至少兩個小節。" : "System " + source + " would be empty. Move from a system with at least two measures.";
         }
         if (reason.includes("move names another measure"))
-            return root.ui("The systems changed, so a different measure would move. Check the selected system again.",
-                           "大行有變動，實際會移動其他小節。請重新核對所選大行。");
+            return root.ui("A different measure would move. Check the selected system again. If this repeats, rebuild once with No move.",
+                           "實際會移動其他小節。請重新核對所選大行。若再次出現，請先選「不移動」重建一次。");
         if (reason.includes("move needs two adjacent systems"))
             return chinese ? "第 " + row.value + " 大行之後沒有大行。請選前面的大行。" : "System " + row.value + " needs a following system. Choose an earlier system.";
         if (reason.includes("gap needs a numbered staff"))
@@ -429,7 +436,7 @@ HarpScoreJianpu {
             onNeedsReviewChanged: if (visible && !activeFocus) cancelButton.forceActiveFocus(Qt.TabFocusReason)
 
             function gapDescription(system, staffNumber, size) {
-                return root.chinese ? "第 " + system + " 大行 · 部距 ≥ " + size + " sp\n" + root.labelForStaff(staffNumber) + " 上方"
+                return root.chinese ? "第 " + system + " 大行 · 間距 ≥ " + size + " sp\n" + root.labelForStaff(staffNumber) + " 上方"
                                     : "System " + system + " · gap ≥ " + size + " sp\nabove " + root.labelForStaff(staffNumber);
             }
 
@@ -519,12 +526,12 @@ HarpScoreJianpu {
                         id: currentGap
                         visible: root.gapEdited || (replacement.sideBySide && !!root.pendingSettings.gap)
                         color: root.validGap && root.validStaff ? palette.windowText : root.errorInk
-                        text: !root.gapEdited ? root.ui("No staff gap set", "未設定部距")
+                        text: !root.gapEdited ? root.ui("No staff gap set", "未設定間距")
                               : replacement.sideBySide && gap.checked && !root.systemIssue && root.validGap && root.validStaff
                                 ? replacement.gapDescription(row.value, staff.value, distance.text.trim())
                               : root.chinese ? (row.value ? "第 " + row.value + " 大行 · " : "") + root.labelForStaff(staff.value)
-                              + " 上方最小部距 " + (distance.text.trim() ? distance.text.trim() + " sp" : "空白")
-                              + (root.validGap ? "" : "（部距無效）") + (root.validStaff ? "" : "（譜表不適用）")
+                              + " 上方最小間距 " + (distance.text.trim() ? distance.text.trim() + " sp" : "空白")
+                              + (root.validGap ? "" : "（間距無效）") + (root.validStaff ? "" : "（譜表不適用）")
                               + (gap.checked ? "" : "（未勾選）")
                               : (row.value ? "System " + row.value + " · " : "") + "Minimum gap "
                               + (distance.text.trim() ? distance.text.trim() + " sp" : "empty")
@@ -537,7 +544,7 @@ HarpScoreJianpu {
                         visible: replacement.sideBySide && currentGap.visible
                         text: root.pendingSettings && root.pendingSettings.gap
                               ? replacement.gapDescription(root.pendingSettings.system, root.pendingSettings.staff, root.pendingSettings.gap)
-                              : root.ui("No staff gap set", "未設定部距")
+                              : root.ui("No staff gap set", "未設定間距")
                     }
                     Label {
                         visible: !replacement.sideBySide && !root.hasChanges && !currentTarget.visible && !root.gapEdited
@@ -758,7 +765,7 @@ HarpScoreJianpu {
                                 wrapMode: Text.WordWrap
                                 text: root.width < 290 ? root.ui("System", "大行")
                                       : systemHelp.shortWindow && root.rowRange(row.value) ? root.ui("System · m. ", "大行 · ") + root.rowRange(row.value) + root.ui("", " 小節")
-                                      : root.width < 480 ? root.ui("Selected system", "所選大行") : root.ui("Selected system for move and gap", "所選大行（移動與部距共用）")
+                                      : root.width < 480 ? root.ui("Selected system", "所選大行") : root.ui("Selected system for move and gap", "所選大行（移動與間距共用）")
                                 font.bold: true
                             }
                             SpinBox {
@@ -785,7 +792,7 @@ HarpScoreJianpu {
                                 textFromValue: function (n, locale) {
                                     return n ? String(n) : invalidDraft;
                                 }
-                                Accessible.name: root.ui("Selected system from the start of the score for move and gap", "從全曲第一大行起算，指定移動小節和部距調整的大行")
+                                Accessible.name: root.ui("Selected system from the start of the score for move and gap", "從全曲第一大行起算，指定移動小節和間距調整的大行")
                                 Accessible.description: root.systemIssue || [root.systemPlace, root.systemPurpose].filter(Boolean).join(" ")
                                 onActiveFocusChanged: form.reveal(this)
                             }
@@ -863,11 +870,11 @@ HarpScoreJianpu {
                             readonly property bool compactLabel: root.width < 425 || gapMetrics.advanceWidth(selectedGap) > labelWidth
                             text: {
                                 if (root.chinese) {
-                                    if (!selectedGap) return row.value ? "設定第 " + row.value + " 大行的部距" : "設定部距";
+                                    if (!selectedGap) return row.value ? "設定第 " + row.value + " 大行的聲部間距" : "設定間距";
                                     if (root.width < 290) return "大行 " + row.value + " · 譜表 " + staff.value + " 上方";
                                     return compactLabel ? "第 " + row.value + " 大行 · 第 " + staff.value + " 譜表上方" : selectedGap;
                                 }
-                                if (!selectedGap) return row.value > 0 ? "Set gap on system " + row.value : root.ui("Set staff gap", "設定部距");
+                                if (!selectedGap) return row.value > 0 ? "Set gap on system " + row.value : root.ui("Set staff gap", "設定間距");
                                 if (!compactLabel) return selectedGap;
                                 var target = "System " + row.value + " · above staff " + staff.value;
                                 if (gapMetrics.advanceWidth(target) <= labelWidth) return target;
@@ -930,7 +937,7 @@ HarpScoreJianpu {
                                 Label {
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
-                                    text: root.width < 290 ? root.ui("Gap (sp)", "部距 (sp)") : root.width < 360 ? root.ui("Min. gap (sp)", "最小部距 (sp)") : root.ui("Minimum gap (sp)", "最小部距 (sp)")
+                                    text: root.width < 290 ? root.ui("Gap (sp)", "間距 (sp)") : root.width < 360 ? root.ui("Min. gap (sp)", "最小間距 (sp)") : root.ui("Minimum gap (sp)", "最小間距 (sp)")
                                     font.bold: true
                                 }
                                 TextField {
@@ -939,7 +946,7 @@ HarpScoreJianpu {
                                     Layout.fillWidth: true
                                     enabled: gap.checked
                                     text: "9"
-                                    Accessible.name: root.ui("Minimum gap in staff spaces", "最小部距，單位為譜距")
+                                    Accessible.name: root.ui("Minimum gap in staff spaces", "最小間距，單位為譜距")
                                     Accessible.description: gapFix.visible ? root.disabledReason : gapHelp.text
                                     onActiveFocusChanged: form.reveal(this)
                                 }
@@ -957,9 +964,9 @@ HarpScoreJianpu {
                             onHeightChanged: if (distance.activeFocus) Qt.callLater(form.reveal, distance)
                             text: !root.validStaff ? root.ui("Eligible staff numbers · ", "可選譜表 · ") + root.gapTargets.join(", ")
                                   : root.incompleteDecimal ? root.decimalHint
-                                  : gapFix.visible ? root.ui("Gap > 0 sp, e.g. 9.5", "部距須大於 0，例如 9.5")
-                                  : !root.validGap ? root.ui("Invalid gap. Enter a value above 0 sp, such as 9.5.", "請輸入大於 0 的部距，例如 9.5。")
-                                  : root.staffCount < 2 ? root.ui("Gaps need two staves.", "調整部距至少需要兩個譜表。")
+                                  : gapFix.visible ? root.ui("Gap > 0 sp, e.g. 9.5", "間距須大於 0，例如 9.5")
+                                  : !root.validGap ? root.ui("Invalid gap. Enter a value above 0 sp, such as 9.5.", "請輸入大於 0 的間距，例如 9.5。")
+                                  : root.staffCount < 2 ? root.ui("Gaps need two staves.", "調整間距至少需要兩個譜表。")
                                   : !gap.enabled ? root.ui("A gap needs a numbered staff with a visible staff above it.", "簡譜譜表的上方須有可見譜表。")
                                   : root.chinese && root.width < 290 ? "1 sp 為相鄰線距。"
                                   : root.width < 360 ? root.ui("1 sp = one line spacing.", "1 sp 等於相鄰兩線的距離。")
@@ -974,7 +981,7 @@ HarpScoreJianpu {
                     Layout.topMargin: 6
                     visible: !form.compact && !root.hasChanges && !root.pasteError
                     wrapMode: Text.WordWrap
-                    text: root.ui("Choose page counts, a move or a gap to rebuild.", "請設定每頁大行數、小節移動或部距，再套用重建。")
+                    text: root.ui("Choose page counts, a move or a gap to rebuild.", "請設定每頁大行數、小節移動或間距，再套用重建。")
                 }
                 ColumnLayout {
                     id: preview
@@ -1008,7 +1015,11 @@ HarpScoreJianpu {
                     visible: !!root.requestSummary
                     Layout.fillWidth: true
                     ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
-                    Label { text: root.ui("On apply", "套用後"); font.bold: true }
+                    Label {
+                        id: previewHeading
+                        text: root.repeatsStopped ? root.ui("Current settings, cannot apply yet", "目前設定，尚不能套用") : root.ui("On apply", "套用後")
+                        font.bold: true
+                    }
                     Label {
                         id: intent
                         Layout.fillWidth: true
@@ -1066,14 +1077,14 @@ HarpScoreJianpu {
                 readonly property bool fixPages: returning && !root.validPages
                 text: {
                     if (fixPages) return root.incompleteCount ? root.ui("↑ Add count after comma", "↑ 請補上逗號後的大行數") : root.ui("↑ Fix systems per page", "↑ 請修正每頁大行數");
-                    if (gapFix.visible && gapFix.compact && !returning) return root.ui("Gap ↓", "部距 ↓");
+                    if (gapFix.visible && gapFix.compact && !returning) return root.ui("Gap ↓", "間距 ↓");
                     if (confirmLink.visible && returning)
                         return root.width < 300 ? root.ui("↑ Pages", "↑ 分頁") : root.ui("↑ Page counts", "↑ 每頁大行數");
                     if (root.width < 300 && returning) return root.ui("↑ Page counts", "↑ 每頁大行數");
-                    if (root.width < 300 && !root.hasChanges) return root.ui("Moves / gaps ↓", "小節與部距 ↓");
+                    if (root.width < 300 && !root.hasChanges) return root.ui("Moves / gaps ↓", "小節與間距 ↓");
                     if (!returning) {
                         if (root.systemIssue) return root.ui("Check selected system ↓", "檢查所選大行 ↓");
-                        return root.ui("Moves and gaps ↓", "小節與部距 ↓");
+                        return root.ui("Moves and gaps ↓", "小節與間距 ↓");
                     }
                     return root.ui("↑ Systems per page", "↑ 每頁大行數");
                 }
@@ -1083,7 +1094,7 @@ HarpScoreJianpu {
                 horizontalPadding: 0
                 font.underline: true
                 Accessible.description: root.disabledReason + " " + (returning ? root.ui("Return to systems per page.", "返回每頁大行數。")
-                                                                              : root.ui("Go to the selected system, move and gap controls.", "前往所選大行、小節移動與部距。"))
+                                                                              : root.ui("Go to the selected system, move and gap controls.", "前往所選大行、小節移動與間距。"))
                 onClicked: {
                     if (returning) {
                         pages.forceActiveFocus(Qt.TabFocusReason);
@@ -1110,15 +1121,23 @@ HarpScoreJianpu {
                 readonly property real room: navigation.parent.width - (form.compact ? jumpButton.implicitWidth + 8 : 0)
                 visible: form.endY > 0 && !move.popup.visible
                          && !!root.requestSummary && !root.promptMove && implicitWidth <= room
-                text: root.chinese ? root.editCount + " 項變更" : root.editCount + (root.editCount === 1 ? " edit" : " edits")
+                palette.buttonText: root.repeatsStopped ? root.errorInk : pages.palette.buttonText
+                text: root.repeatsStopped ? (root.stoppedField === "move" ? root.ui("Fix move", "修正移動") : root.stoppedField === "gap" ? root.ui("Fix gap", "修正間距")
+                                                                                                    : root.ui("Fix counts", "修正大行數"))
+                      : root.chinese ? root.editCount + " 項變更" : root.editCount + (root.editCount === 1 ? " edit" : " edits")
                 flat: true
                 horizontalPadding: 0
                 verticalPadding: 0
                 implicitWidth: Math.ceil(implicitContentWidth)
                 font.underline: true
-                Accessible.name: root.ui("Review ", "檢閱 ") + text
+                Accessible.name: root.repeatsStopped ? text : root.ui("Review ", "檢閱 ") + text
                 Accessible.description: root.requestSummary
-                onClicked: form.contentItem.contentY = form.previewY
+                onClicked: {
+                    if (root.repeatsStopped) {
+                        root.stoppedControl().forceActiveFocus(Qt.TabFocusReason);
+                        root.revealStopped();
+                    } else form.contentItem.contentY = form.previewY;
+                }
             }
             Button {
                 id: confirmLink
@@ -1146,9 +1165,9 @@ HarpScoreJianpu {
             onActiveFocusChanged: if (activeFocus) Qt.callLater(form.revealGapError)
             visible: form.visible && !root.pasteError && root.validPages && !root.systemIssue
                      && root.validStaff && !root.validGap && !root.addingDecimal
-            text: compact ? root.ui("Fix gap", "修正部距") : root.disabledReason
+            text: compact ? root.ui("Fix gap", "修正間距") : root.disabledReason
             implicitWidth: Math.ceil(implicitContentWidth)
-            Accessible.description: root.disabledReason + " " + root.ui("Return to the minimum gap field.", "回到最小部距欄位。")
+            Accessible.description: root.disabledReason + " " + root.ui("Return to the minimum gap field.", "回到最小間距欄位。")
             flat: true
             horizontalPadding: 0
             verticalPadding: 0
@@ -1270,10 +1289,10 @@ HarpScoreJianpu {
                     wrapMode: Text.WordWrap
                     text: {
                         if (root.unchanged) return root.ui("Notes, marks, breaks, gaps, Jianpu numbers and page settings are the same as before the rebuild.",
-                                                           "音符、記號、換行、部距、簡譜數字與頁面設定，都和重建前相同。");
+                                                           "音符、記號、換行、間距、簡譜數字與頁面設定，都和重建前相同。");
                         if (root.chinese) {
                             var steps = move.currentIndex ? "第 " + row.value + "、" + (row.value + 1) + " 大行間是否已有小節移動。" : "";
-                            if (gap.checked) steps += "第 " + row.value + " 大行第 " + staff.value + " 譜表上方的部距。";
+                            if (gap.checked) steps += "第 " + row.value + " 大行第 " + staff.value + " 譜表上方的間距。";
                             return "• " + (steps || "換行位置與每頁大行數。");
                         }
                         var check = move.currentIndex ? "Systems " + row.value + " and " + (row.value + 1) + " for a moved measure."
@@ -1309,6 +1328,8 @@ HarpScoreJianpu {
                     }
                     Button {
                         id: copyButton
+                        // Next to Close in a short window, where the request itself is offscreen.
+                        parent: root.copyInFooter ? copySlot : requestedHeader
                         onActiveFocusChanged: if (activeFocus) results.revealAction()
                         text: root.settingsTooLong ? root.ui("Too large to paste", "設定過長，無法貼上")
                               : root.settingsCopied ? root.ui("Settings copied", "已複製設定") : root.ui("Copy settings", "複製設定")
@@ -1356,6 +1377,10 @@ HarpScoreJianpu {
             columns: wideConfirm.visible ? 3
                      : root.width >= 290 || (tightForm && closeButton.implicitContentWidth + 28 + columnSpacing
                      + jumpMetrics.advanceWidth(root.ui("Apply and rebuild", "套用並重建")) <= form.width) ? 2 : 1
+            RowLayout {
+                id: copySlot
+                visible: root.copyInFooter
+            }
             RowLayout {
                 id: wideConfirm
                 visible: form.visible && ((confirmLink.wide && root.promptMove) || (!form.compact && form.endY > 0))

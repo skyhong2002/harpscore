@@ -22,6 +22,11 @@
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   };
+  // Barlines of the render shown for a notation. Pairs use a staff engraved to the Jianpu bar widths.
+  const linesFor = (passage, id, paired) => {
+    const panel = get('[data-passage-panel="' + passage + '"]');
+    return (paired && id === 'staff' ? panel.dataset.pairLines : panel.querySelector('[data-notation="' + id + '"] img').dataset.lines).split(',').map(Number);
+  };
   let checks = 0;
   const failures = [];
   function check(condition, name) {
@@ -316,7 +321,7 @@
         button.click();
         for (const id of ['numbered', 'staff']) {
           const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
-          const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+          const edges = [0, ...linesFor(passage, id, true), 1];
           const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
           check(box.left + box.width * edges[index] >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
             box.left + box.width * edges[index + 1] <= paperWithGutter.getBoundingClientRect().left + paperWithGutter.clientWidth + 1,
@@ -324,7 +329,10 @@
         }
       }
       get('[data-solo="numbered"]').click();
-      check(!get('dialog').hasAttribute('data-max') && visible('.scale button').length === 3 && get('.max').disabled, 'a single score keeps the largest step in place but disabled on phones');
+      const largest = get('dialog img').clientWidth;
+      get('.zoom').click();
+      check(largest > get('dialog img').clientWidth * 1.2, 'max enlarges a single score on phones');
+      check(!get('dialog').hasAttribute('data-max') && visible('.scale button').length === 3 && !get('.max').disabled, 'every score offers the same three steps on phones');
       get('dialog form button').click();
       gutterStyle.remove();
       paperWithGutter.style.borderRight = '';
@@ -373,7 +381,7 @@
                 button.click();
                 for (const id of ['numbered', 'staff']) {
                   const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
-                  const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+                  const edges = [0, ...linesFor(passage, id, true), 1];
                   const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
                   const shift = id === 'staff' ? column : 0;
                   const start = box.left - shift + box.width * edges[index];
@@ -396,15 +404,16 @@
               const readings = sources.flatMap(id => {
                 const parts = mode === 'both' ? visible('.spread [data-source="' + id + '"] span') : [ruler];
                 const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
-                const lines = image.dataset.lines.split(',').map(Number);
+                const lines = linesFor(passage, id, mode === 'both');
                 return parts.map(part => {
                   const box = part.getBoundingClientRect();
                   const point = center + (id === 'staff' ? column : 0);
-                  return parseInt(passage) + lines.filter(line => box.left + line * box.width <= point).length;
+                  // Within a pixel of a barline, either neighbour is right.
+                  return [-1, 1].map(slack => parseInt(passage) + lines.filter(line => box.left + line * box.width <= point + slack).length);
                 });
               });
               // With nothing to scroll, every bar is in view and the selection stays.
-              if (area.scrollWidth > area.clientWidth) check(readings.every(bar => String(bar) === get('.pan button[aria-current="true"]').textContent),
+              if (area.scrollWidth > area.clientWidth) check(readings.every(range => range.includes(Number(get('.pan button[aria-current="true"]').textContent))),
                 mode + ' matches active bar when panning ' + passage + ' at ' + width + ' and ' + left);
             }
           }
@@ -417,6 +426,10 @@
         }
         get('.fit').click();
         check(visible('.paired-overview .voice').length === 8, 'dual fit shows all pairs');
+        for (const lane of visible('.paired-overview .duo')[0].querySelectorAll('.voice')) {
+          const [upper, lower] = lane.querySelectorAll('.strip');
+          check(Math.abs(upper.getBoundingClientRect().bottom - lower.getBoundingClientRect().top) < 1, 'shading runs through both renders');
+        }
         check(visible('.pan button').length === 4 && visible('.part-filter button').length === 5, 'comparison overview keeps its navigation and offers each part');
         for (const button of visible('.part-filter button').slice(1)) {
           button.click();
@@ -466,13 +479,12 @@
           check(button.getAttribute('aria-current') === 'true' && get('.bar-marker').textContent === button.textContent,
             'desktop reader highlights any bar without scrolling');
         }
-        check(visible('.duo-reader .ruler').length === 2, 'each original has its own bar ruler');
-        for (const [i, ruler] of visible('.duo-reader .ruler').entries()) {
-          const id = i === 0 ? 'numbered' : 'staff';
+        check(visible('.duo-reader .ruler').length === 1, 'one bar ruler serves both renders');
+        for (const id of ['numbered', 'staff']) {
           const box = get('.duo-reader [data-source="' + id + '"]').getBoundingClientRect();
-          const lines = get('[data-passage-panel="33-36"] [data-notation="' + id + '"] img').dataset.lines.split(',').map(Number);
-          check(lines.every((x, j) => Math.abs(box.left + box.width * x - ruler.children[j+1].getBoundingClientRect().right) < 1),
-            'ruler matches original barlines in ' + id);
+          const ruler = visible('.duo-reader .ruler')[0];
+          check(linesFor('33-36', id, true).every((x, j) => Math.abs(box.left + box.width * x - ruler.children[j+1].getBoundingClientRect().right) < 1.5),
+            'barlines line up in both renders: ' + id);
         }
         const bottom = get('.duo-reader .voice[data-voice="3"] [data-source="staff"]');
         const rect = bottom.getBoundingClientRect();
@@ -513,7 +525,7 @@
           button.click();
           for (const id of ['numbered', 'staff']) {
             const image = get('[data-passage-panel="33-36"] [data-notation="' + id + '"] img');
-            const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+            const edges = [0, ...linesFor('33-36', id, true), 1];
             const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
             check(box.left + box.width * edges[index] >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
               box.left + box.width * edges[index + 1] <= area.getBoundingClientRect().left + area.clientWidth + 1,

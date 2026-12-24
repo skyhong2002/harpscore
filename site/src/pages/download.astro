@@ -38,7 +38,7 @@ const downloads = [
       <ol class="setup">
         <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到 MuseScore 偏好設定中所列的外掛目錄。', ' folder to the plugin directory listed in MuseScore preferences.')}</p></li>
         <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
-        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('執行 ', 'Run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
+        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('執行「轉換或重建簡譜」：', 'Run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先執行「指定口琴聲部角色」：', '')}{Astro.currentLocale !== 'en' && <code>HarpScore Ensemble: Harmonica Parts</code>}{t('。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
       </ol>
       {Astro.currentLocale !== 'en' && (
         <details class="commands">

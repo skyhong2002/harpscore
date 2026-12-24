@@ -26,5 +26,19 @@
     "page": 2,
     "sha256": "1f5419320aca1c8f69c8e9069963b18984273eb3cd2f1a9177ab764c38b78545",
     "scale": 4
+  },
+  "entertainer-paired-9-12.webp": {
+    "width": 2246,
+    "height": 1227,
+    "page": 1,
+    "sha256": "555ad8252dbd85056886b607081c6c1728bbad5ce5c4d42f1ed1909b237749e0",
+    "scale": 3
+  },
+  "entertainer-paired-33-36.webp": {
+    "width": 2232,
+    "height": 1227,
+    "page": 2,
+    "sha256": "a427f0e648a46a0032a3f6e17194156acabb9a8db273af6673103a85b4074a82",
+    "scale": 3
   }
 }

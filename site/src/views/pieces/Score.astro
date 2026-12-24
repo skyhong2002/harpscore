@@ -250,12 +250,13 @@ const { Content } = readme ? await render(readme) : { Content: null };
   .edition-body dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .edition-body .button { width: 100%; justify-content: center; }
   .edition-body .button { white-space: nowrap; }
+  @media (max-width: 359px) { .edition-body .button { white-space: normal; } }
   .edition-body small { font-size: .75rem; font-weight: 400; }
   .records { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
   .records h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
   .records h3 { margin: 1.3rem 0 .3rem; font: 650 .95rem/1.6 var(--sans); }
   .records small { color: var(--muted); font-size: .75rem; font-weight: 400; }
-  .records p { margin: 0; max-width: 46rem; font-size: .88rem; line-height: 1.7; }
+  .records p { margin: 0; max-width: 46rem; font-size: .94rem; line-height: 1.7; }
   .records ul { display: flex; flex-wrap: wrap; gap: .2rem 1.75rem; list-style: none; margin: .4rem 0 0; padding: 0; font-size: .9rem; }
   .records li { min-width: 0; }
   .records li a { display: inline-block; padding-block: .35rem; overflow-wrap: anywhere; }
