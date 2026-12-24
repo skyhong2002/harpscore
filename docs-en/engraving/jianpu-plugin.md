@@ -22,7 +22,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 
 ## Pitch numbers above the staff
 
-Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz Text digits indicate pitch while the staff carries rhythm. For octave pairs, label only the upper pitch. See J16b for accidentals and octave dots. Run again after editing notes, breaks or staff size to replace just these labels. For full Jianpu, start with a fresh copy of the original staff score.
+Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz Text digits indicate pitch while the staff carries rhythm. Read each cue independently. Use sharps only and repeat them on every attack. For example, two B♭ attacks followed by A in one bar read “♯6 ♯6 6”. For octave pairs, label only the upper pitch with its octave dots (J16b). Run again after editing notes, breaks or staff size to replace just these labels. For full Jianpu, start with a fresh copy of the original staff score.
 
 To enlarge digits in a reflowed part, add the custom field `harpscorePitchRowSize` in MuseScore’s Score properties. Enter a value from 9 to 16, such as `11.5`. Leave room between the music and the directions before running the plugin. It aligns digits across each system and keeps existing system and page breaks. A `No clear pitch row at bar` warning means that system used the default local positioning. Move the directions or increase spacing there and run again. Remove the field to restore the default mode.
 

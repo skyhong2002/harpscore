@@ -170,10 +170,11 @@ function placePitchLine(row, group, size) {
             var prev=group[i-1], width=edges[i-1].right+edges[i].left;
             var room=e.x-prev.x-0.10;
             if (room<width*scale) {
-                var fit=Math.max(0.8,room/width);
+                var requiredScale=room/width;
+                var fit=Math.max(0.8,requiredScale);
                 prev.scale=Math.min(prev.scale,fit);
                 e.scale=fit;
-                if (room<width*fit) e.tight=true;
+                if (requiredScale<0.8) e.tight=true;
             }
         }
     }

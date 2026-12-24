@@ -66,7 +66,6 @@ MuseScore {
             systems.push(row);
             var last = sys.lastMeasure.tick.ticks;
             for (; m && m.tick.ticks <= last; m = m.nextMeasure) {
-                var state = {};
                 if (typeof m.measureNumber === "function") obstacle(row, m.measureNumber(0));
                 for (var seg of m.segments) {
                     if (!pages && seg.segmentType === Segment.EndBarLine)
@@ -100,11 +99,11 @@ MuseScore {
                                 }
                                 if (!roles[st] || !n.visible || n.tieBack) continue;
                                 if (!anchor) { anchor = n; voice = v; }
-                                notes.push({pitch:n.pitch+curScore.staves[st].pitchOffset(seg.fraction), tpc:n.tpc1});
+                                notes.push({pitch:n.pitch+curScore.staves[st].pitchOffset(seg.fraction)});
                             }
                         }
                         if (!anchor) continue;
-                        var labels = Core.pitchLabels(notes,roles[st].role,profile,state[st] || (state[st]={}));
+                        var labels = Core.pitchLabels(notes,roles[st].role,profile);
                         var x = anchor.pagePos.x + anchor.bbox.x + anchor.bbox.width/2;
                         var y = anchor.parent.pagePos.y;
                         var group = row.groups[st] || (row.groups[st] = []);
@@ -150,8 +149,7 @@ MuseScore {
             var baseline = y + (1.36 + 0.46*Math.max(0,label.octave))*s;
             marks.push(glyph(cursor,label.digit,9*s,item.dx,baseline));
             if (label.mark)
-                marks.push(glyph(cursor,label.mark,6.6*s,item.dx-0.75*s,baseline-0.57*s,
-                                 label.mark.length > 1 ? "Edwin" : "MuseJazz Text"));
+                marks.push(glyph(cursor,label.mark,6.6*s,item.dx-0.75*s,baseline-0.57*s));
             for (var j = 0; j < Math.abs(label.octave); j++) {
                 var dot = label.octave > 0 ? -1.7-j*0.46 : 0.34+j*0.46;
                 marks.push(glyph(cursor,"•",5*s,item.dx,baseline+(dot+0.35)*s,"Arial"));

@@ -44,10 +44,8 @@ const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
-  : c.fn === 'pitchLabels' ? c.bars.map(bar => {
-      const state = {};
-      return bar.map(notes => ctx.pitchLabels(notes, c.role, ctx.profileFor(c.meta), state));
-    })
+  : c.fn === 'pitchLabels' ? c.bars.map(bar =>
+      bar.map(notes => ctx.pitchLabels(notes, c.role, ctx.profileFor(c.meta))))
   : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
   : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars, c.print)
   : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
@@ -108,17 +106,25 @@ class CoreRules(unittest.TestCase):
     def plan(self, events, role="melody", **sig):
         return run_core([{"measure": measure(events, **sig), "role": role}])[0]
 
-    def test_pitch_labels_only_sound_attacks_and_reset_spelling_per_bar(self):
+    def test_pitch_labels_repeat_sharps_on_every_attack_without_cancellations(self):
         sharp = ev(0, 120, "F#5")["notes"]
         natural = ev(0, 120, "F5")["notes"]
         partial = ev(0, 120, "C4", chord=["E5"], tied=["C4"])["notes"]
         self.assertEqual(run_core([{"fn": "pitchLabels", "role": "melody",
                                     "bars": [[sharp, sharp, natural, [], partial], [sharp]]}])[0],
                          [[[{"digit": "4", "mark": "♯", "octave": 0}],
-                           [{"digit": "4", "mark": "", "octave": 0}],
-                           [{"digit": "4", "mark": "♮", "octave": 0}], [],
+                           [{"digit": "4", "mark": "♯", "octave": 0}],
+                           [{"digit": "4", "mark": "", "octave": 0}], [],
                            [{"digit": "3", "mark": "", "octave": 0}]],
                           [[{"digit": "4", "mark": "♯", "octave": 0}]]])
+
+    def test_pitch_labels_use_sounding_pitch_for_flats_and_octave_boundaries(self):
+        pitches = "Cb5 B#4 Db5 Eb5 Fb5 E#5 Gb5 G5 Ab5 A5 Bb5 B5 C##5".split()
+        bar = [ev(0, 120, p)["notes"] for p in pitches]
+        result = run_core([{"fn": "pitchLabels", "role": "melody", "bars": [bar]}])[0][0]
+        self.assertEqual([note["mark"] + note["digit"] for note, in result],
+                         "7 1 ♯1 ♯2 3 4 ♯4 5 ♯5 6 ♯6 7 2".split())
+        self.assertEqual([note["octave"] for note, in result], [-1] + [0] * 12)
 
     def test_pitch_labels_octave_pairs_bass_and_skipped_roles(self):
         octave = ev(0, 120, "C3", chord=["C4"])["notes"]
@@ -129,14 +135,14 @@ class CoreRules(unittest.TestCase):
         self.assertEqual(result[0], [[[{"digit": "1", "octave": 0, "mark": ""}], []]])
         self.assertEqual(result[1:], [[[[], []]], [[[], []]]])
 
-    def test_staff_octave_cue_tracks_only_the_upper_accidental(self):
+    def test_staff_octave_cue_repeats_only_the_upper_sharp(self):
         pair = ev(0, 120, "F#5", chord=["F#4"])["notes"]
         lower = ev(0, 120, "F#4")["notes"]
         other = ev(0, 120, "D5", chord=["F5"])["notes"]
         bar = run_core([{"fn": "pitchLabels", "role": "melody",
                          "bars": [[pair, pair[::-1], lower, other]]}])[0][0]
         self.assertEqual(bar[0], [{"digit": "4", "octave": 0, "mark": "♯"}])
-        self.assertEqual(bar[1], [{"digit": "4", "octave": 0, "mark": ""}])
+        self.assertEqual(bar[1], bar[0])
         self.assertEqual(bar[2], [{"digit": "4", "octave": -1, "mark": "♯"}])
         self.assertEqual([n["digit"] for n in bar[3]], ["4", "2"])
 
@@ -169,6 +175,12 @@ class CoreRules(unittest.TestCase):
             assert.equal(ctx.placePitchLine({ink:[]},tight,11.5), true);
             assert.ok(tight[0].scale < tight[2].scale);
             assert.equal(tight[0].baseline, tight[2].baseline);
+            // Rounding the fitted width back to staff spaces can add one ulp.
+            for (const [gap, warning] of [[1.672, false], [1.2, true]]) {
+                const pair = [0, gap].map(x=>({x,y:10,ceiling:4,labels:[{octave:0,mark:'♯'}]}));
+                assert.equal(ctx.placePitchLine({ink:[]},pair,11.5), true);
+                assert.equal(Boolean(pair[1].tight), warning);
+            }
         """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):

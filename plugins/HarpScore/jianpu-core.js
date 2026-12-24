@@ -689,22 +689,20 @@ function quarterCorrection(gaps, width, stretch, uniformRow) {
         Math.min(2.2, Math.max(0.41, stretch + 0.48 * (beat / 2 - last) / beat))};
 }
 
-// Pitch cues above a *visible* staff. Rhythm, including continuations, belongs
-// entirely to the native score. A tied note need not suppress its new neighbour.
-function pitchLabels(notes, role, profile, accidentals) {
+// J16b: each cue stands alone. Use sounding pitch, independent of the
+// staff's spelling, key signature and previous accidentals in the bar.
+var PITCH_CUES = ["1", "♯1", "2", "♯2", "3", "4", "♯4", "5", "♯5", "6", "♯6", "7"];
+
+function pitchLabels(notes, role, profile) {
     if (role !== "melody" && role !== "bass") return [];
-    var base = Math.floor(profile.unpointed[role] / 12) - 1;
+    var base = Math.floor(profile.unpointed[role] / 12);
     var attacks = notes.filter(function (n) { return !n.tieIn && n.visible !== false; })
         .sort(function (a, b) { return b.pitch - a.pitch; });
-    // The staff already shows the octave. Only the upper note is read as a
-    // cue, so the unprinted lower note must not consume an accidental.
+    // The staff already shows the octave. Cue only the upper note.
     if (isOctavePair(attacks)) attacks.pop();
     return attacks.map(function (n) {
-        var letter = tpcLetter(n.tpc), oct = spelledOctave(n.pitch, n.tpc);
-        var key = letter + oct, alter = tpcAlter(n.tpc);
-        var mark = alter === (accidentals[key] || 0) ? "" :
-                   ({"-2": "𝄫", "-1": "♭", "0": "♮", "1": "♯", "2": "𝄪"})[alter];
-        accidentals[key] = alter;
-        return {digit: String(degree(letter)), mark: mark, octave: oct - base};
+        var octave = Math.floor(n.pitch / 12);
+        var cue = PITCH_CUES[n.pitch - octave * 12];
+        return {digit: cue.slice(-1), mark: cue.slice(0, -1), octave: octave - base};
     });
 }
