@@ -250,16 +250,24 @@ HarpScoreJianpu {
         else pages.forceActiveFocus();
     }
 
+    // One line in the smallest window, in either language.
+    function alsoMoves() {
+        var take = move.currentIndex === 1, bar = movedMeasure(row.value, move.currentIndex);
+        var target = take ? row.value : row.value + 1;
+        return chinese ? "另移" + (bar ? "第 " + bar + " 小節" : take ? "首小節" : "末小節") + "至第 " + target + " 大行"
+                       : "Also: " + (bar ? "measure " + bar : take ? "first measure" : "last measure") + " to system " + target;
+    }
+
     // What the last request held, in one line. The measure may have moved since,
     // so name its place and not its number.
     function briefLast(kinds) {
         var last = lastSettings, parts = [];
         if (!last) return "";
-        if (last.pages) parts.push(kinds ? (last.pages.length < 8 ? last.pages : ui("pages", "分頁")) : last.pages + ui(" per page", " 大行／頁"));
+        if (last.pages) parts.push(kinds ? (last.pages.length < 8 ? last.pages : ui("pages", "分頁")) : ui("Systems per page ", "每頁大行數 ") + last.pages);
         if (last.move) parts.push(kinds ? ui("move", "移動")
-            : last.move === 1 ? ui("take first measure into system " + last.system, "第 " + last.system + " 大行移入首小節")
-                              : ui("send last measure of system " + last.system, "第 " + last.system + " 大行移出末小節"));
-        if (last.gap) parts.push(kinds ? ui("gap", "間距") : last.gap + ui(" sp above staff " + last.staff, " sp，第 " + last.staff + " 譜表上方"));
+            : last.move === 1 ? ui("first measure of system " + (last.system + 1) + " → " + last.system, "第 " + (last.system + 1) + " 大行首小節 → 第 " + last.system + " 大行")
+                              : ui("last measure of system " + last.system + " → " + (last.system + 1), "第 " + last.system + " 大行末小節 → 第 " + (last.system + 1) + " 大行"));
+        if (last.gap) parts.push(kinds ? ui("gap", "間距") : ui(last.gap + " sp above staff " + last.staff, "第 " + last.staff + " 譜表上方 " + last.gap + " sp"));
         return parts.join(kinds ? " + " : " · ");
     }
 
@@ -697,17 +705,18 @@ HarpScoreJianpu {
                 id: fields
                 width: form.availableWidth
                 spacing: root.height < 350 ? 4 : systemFields.columns === 2 ? 3 : 5
-                RowLayout {
+                ColumnLayout {
                     visible: !!root.lastSettings
                     Layout.fillWidth: true
-                    spacing: 10
+                    Layout.bottomMargin: form.compact ? 0 : 8
+                    spacing: 4
                     Button {
                         id: lastButton
                         visible: !!root.lastSettings
                         Layout.fillWidth: form.compact
                         horizontalPadding: 12
                         verticalPadding: form.compact ? 2 : 4
-                        // A small window has no room beside the button, so it names the kinds of change.
+                        // A small window has no room for a second line, so the button names the kinds of change.
                         text: form.compact ? root.ui("Load last: ", "載入上次：") + root.briefLast(true) : root.ui("Load last settings", "載入上次設定")
                         Accessible.name: root.ui("Load last settings", "載入上次設定")
                         Accessible.description: root.lastSettings ? root.describeLayout(root.lastSettings.pages, root.lastSettings.system, root.lastSettings.move, root.lastSettings.gap, root.lastSettings.staff) : ""
@@ -718,7 +727,6 @@ HarpScoreJianpu {
                         id: lastSummary
                         visible: !form.compact
                         Layout.fillWidth: true
-                        Layout.preferredWidth: 1
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
@@ -1039,7 +1047,7 @@ HarpScoreJianpu {
                                   : root.staffCount < 2 ? root.ui("Gaps need two staves.", "調整間距至少需要兩個譜表。")
                                   : !gap.enabled ? root.ui("A gap needs a numbered staff with a visible staff above it.", "簡譜譜表的上方須有可見譜表。")
                                   // The move has scrolled off a small window. It uses the same system.
-                                  : showsMove ? root.ui("Also: ", "同時移動：") + move.displayText
+                                  : showsMove ? root.alsoMoves()
                                   : root.chinese && root.width < 290 ? "1 sp 為相鄰線距。"
                                   : root.width < 360 ? root.ui("1 sp = one line spacing.", "1 sp 等於相鄰兩線的距離。")
                                   : root.ui("1 sp is the distance between adjacent staff lines.", "1 sp 等於五線譜相鄰兩線的距離。")
@@ -1140,7 +1148,13 @@ HarpScoreJianpu {
             // scroll range could show and hide them forever and freeze the host.
             visible: form.visible
                      && (form.compact || (!confirmLink.wide && confirmMove.visible && !confirmMove.checked))
-            Layout.preferredHeight: jumpButton.implicitHeight
+            // Its links come and go with the scroll position. The tallest one sets
+            // the height at all times, for the same reason.
+            readonly property real rowHeight: Math.ceil(Math.max(jumpButton.implicitHeight, confirmLink.implicitHeight, editHint.implicitHeight,
+                                                                 gapFix.compact ? gapFix.implicitHeight : 0, emptyHint.implicitHeight))
+            Layout.minimumHeight: rowHeight
+            Layout.preferredHeight: rowHeight
+            Layout.maximumHeight: rowHeight
             Button {
                 id: jumpButton
                 visible: form.compact && form.endY > 0

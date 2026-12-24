@@ -824,8 +824,8 @@ MuseScore {
 
     def test_last_settings_say_what_they_hold(self):
         saved = "HarpScore layout v1\nSystems per page 4,5\nSystem 2\nSend last to next system\nMinimum gap 9.5 sp above staff 3"
-        for locale, wide, small in (("en_US", "4,5 per page · send last measure of system 2 · 9.5 sp above staff 3", "Load last: 4,5 + move + gap"),
-                                    ("zh_TW", "4,5 大行／頁 · 第 2 大行移出末小節 · 9.5 sp，第 3 譜表上方", "載入上次：4,5 + 移動 + 間距")):
+        for locale, wide, small in (("en_US", "Systems per page 4,5 · last measure of system 2 → 3 · 9.5 sp above staff 3", "Load last: 4,5 + move + gap"),
+                                    ("zh_TW", "每頁大行數 4,5 · 第 2 大行末小節 → 第 3 大行 · 第 3 譜表上方 9.5 sp", "載入上次：4,5 + 移動 + 間距")):
             with self.subTest(locale=locale):
                 self.addCleanup(QLocale.setDefault, QLocale())
                 QLocale.setDefault(QLocale(locale))
@@ -848,6 +848,59 @@ MuseScore {
         self.qml('partModel.setProperty(1, "name", "DB H."); partModel.setProperty(1, "roleIndex", 3)')
         self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
         self.assertTrue(self.qml("newInstrument(1) && !newInstrument(0)"))
+        # Apply also clears a short name, and writes a long name that was blank.
+        self.qml('partModel.setProperty(1, "roleIndex", 0); partModel.setProperty(0, "roleIndex", 1); '
+                 'partModel.setProperty(0, "name", "C H."); partModel.setProperty(0, "longName", "C H.")')
+        self.assertEqual(self.qml("summary.text"), "3 parts")
+        self.qml('partModel.setProperty(0, "shortName", "Ch.")')
+        self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
+        self.qml('partModel.setProperty(0, "shortName", ""); partModel.setProperty(0, "longName", "")')
+        self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
+
+    def test_the_confirm_link_never_changes_the_height_of_its_row(self):
+        # A row that grew when the link appeared at the end of the form moved
+        # that end, hid the link and shrank again without stopping.
+        self.addCleanup(self.app.setFont, self.app.font())
+        # The difference was two pixels, and only at some text sizes.
+        for locale, size in [(locale, size) for locale in ("en_US", "zh_TW") for size in (12, 13, 14, 15, 16)]:
+            with self.subTest(locale=locale, size=size):
+                font = self.app.font()
+                font.setPointSize(size)
+                self.app.setFont(font)
+                self.addCleanup(QLocale.setDefault, QLocale())
+                QLocale.setDefault(QLocale(locale))
+                self.open_dialog()
+                self.view.resize(477, 385)
+                self.qml('pages.text = "4,5,6,7,8,9,10,11,12"; pastedMove = true; move.currentIndex = 2')
+
+                def settled(condition):
+                    # A resize and the summary below it take several frames.
+                    for _ in range(100):
+                        if self.qml(condition):
+                            return True
+                        QTest.qWait(10)
+                    return False
+
+                self.assertTrue(settled("root.height === 385 && navigation.visible && form.needsReview && !confirmLink.visible"))
+                self.assertTrue(self.qml("confirmLink.implicitHeight <= navigation.height && jumpButton.implicitHeight <= navigation.height"))
+                height = self.qml("navigation.height")
+                self.assertTrue(settled("form.contentItem.contentY = form.endY, confirmLink.visible"))
+                self.assertTrue(self.qml("confirmLink.parent === navigation"))
+                self.assertEqual(self.qml("navigation.height"), height)
+                self.view.close()
+
+    def test_the_move_beside_a_gap_stays_on_one_line(self):
+        for locale in ("en_US", "zh_TW"):
+            for width in (260, 320):
+                with self.subTest(locale=locale, width=width):
+                    self.addCleanup(QLocale.setDefault, QLocale())
+                    QLocale.setDefault(QLocale(locale))
+                    self.open_dialog()
+                    self.view.resize(width, 240)
+                    self.qml("row.value = 2; move.currentIndex = 2; gap.checked = true")
+                    QTest.qWait(30)
+                    self.assertTrue(self.qml("gapHelp.showsMove && gapHelp.lineCount === 1"), self.qml("gapHelp.text"))
+                    self.view.close()
 
     def test_unsaved_settings_send_the_user_to_copy_instead(self):
         self.open_dialog()
@@ -1578,7 +1631,7 @@ MuseScore {
         QTest.qWait(40)
         self.assertTrue(self.qml("editHint.visible && editHint.text === '2 edits' && form.needsReview"))
         self.assertTrue(self.qml("jumpButton.font.underline && editHint.font.underline"))
-        self.assertEqual(self.qml("gapHelp.text"), "Also: Take first · system 3 → 2")
+        self.assertEqual(self.qml("gapHelp.text"), "Also: first measure to system 2")
         self.assertIn("1 sp = one line spacing.", self.qml("distance.Accessible.description"))
         self.assertEqual(self.qml("editHint.Accessible.description"), self.qml("requestSummary"))
         self.qml('move.currentIndex = 2; distance.text = "7"')

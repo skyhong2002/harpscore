@@ -48,16 +48,20 @@ MuseScore {
         return names;
     }
 
-    // Apply always rebuilds chord notation. Count the parts that get another
-    // name or instrument, which cannot be seen while they are scrolled away.
+    // Count the parts that get another name or instrument, which cannot be seen
+    // while they are scrolled away. Apply writes the long name and clears the short one.
     function newInstrument(i) {
         var part = partModel.get(i), role = roles[part.roleIndex];
         return role !== "keep" && part.instrument !== instrumentFor[role];
     }
+    function renames(i) {
+        var part = partModel.get(i);
+        return roles[part.roleIndex] !== "keep" && (assignedNames[i] !== part.longName || part.shortName !== "");
+    }
     readonly property int changeCount: {
         var count = 0;
         for (var i = 0; i < partModel.count; i++)
-            if (assignedNames[i] !== partModel.get(i).name || newInstrument(i)) count++;
+            if (renames(i) || newInstrument(i)) count++;
         return count;
     }
 
@@ -68,6 +72,7 @@ MuseScore {
             var role = Core.roleForPart(p.instrumentId, [p.longName, p.shortName, p.partName]);
             if (role === "chord" && !curScore.staves[p.startTrack / 4].show) role = "keep";
             partModel.append({name: p.longName || p.partName || ("Part " + (i + 1)), instrument: String(p.instrumentId || ""),
+                              longName: p.longName || "", shortName: p.shortName || "",
                               roleIndex: Math.max(0, roles.indexOf(role || "keep"))});
         }
     }
@@ -82,9 +87,9 @@ MuseScore {
             id: instructions
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: root.chinese ? (partModel.count ? "套用角色會更改樂器與聲部名稱。選「保留原設定」可維持該聲部不變。"
+            text: root.chinese ? (partModel.count ? "套用角色會更改樂器與聲部名稱，和弦口琴另改為節奏記譜。選「保留原設定」則不變。"
                                                    : "沒有可指定的聲部。請開啟至少含一個聲部的樂譜。")
-                  : partModel.count ? "Applying a role sets the instrument and part name. Choose Keep to leave a part unchanged."
+                  : partModel.count ? "Sets instruments and names, plus rhythm notation for Chord. Choose Keep to leave a part unchanged."
                                   : "No parts to assign. Open a score with at least one part."
         }
 
@@ -141,11 +146,12 @@ MuseScore {
                             Label {
                                 id: preview
                                 readonly property string newName: root.assignedNames[partRow.row] || ""
-                                readonly property bool renamed: newName !== partRow.partName
-                                // roleIndex keeps the binding current.
+                                // roleIndex keeps both bindings current.
+                                readonly property bool renamed: roleIndex >= 0 && root.renames(partRow.row)
                                 readonly property bool replaced: roleIndex >= 0 && root.newInstrument(partRow.row)
                                 visible: renamed || replaced
-                                text: "→ " + (renamed ? newName : root.chinese ? "更換樂器" : "New instrument")
+                                text: "→ " + (newName !== partRow.partName ? newName : replaced ? (root.chinese ? "更換樂器" : "New instrument")
+                                      : root.chinese ? "整理聲部名稱" : "Tidy part name")
                                 textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -159,7 +165,7 @@ MuseScore {
                             currentIndex: roleIndex
                             Accessible.name: root.chinese ? "第 " + (partRow.row + 1) + " 聲部的角色，" + partRow.partName
                                                          : "Role for part " + (partRow.row + 1) + ": " + partRow.partName
-                            Accessible.description: preview.visible ? preview.renamed ? (root.chinese ? "新名稱為 " : "New name: ") + preview.newName : preview.text : ""
+                            Accessible.description: preview.visible ? preview.newName !== partRow.partName ? (root.chinese ? "新名稱為 " : "New name: ") + preview.newName : preview.text : ""
                             onActivated: function (choice) { partModel.setProperty(partRow.row, "roleIndex", choice); }
                             onActiveFocusChanged: {
                                 if (!activeFocus) return;

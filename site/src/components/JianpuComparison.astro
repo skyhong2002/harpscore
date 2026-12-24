@@ -248,7 +248,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <span class="highlight" aria-hidden="true"></span>
       <div class="duo-reader" role="img" aria-label={t('同聲部簡譜與五線譜對照', 'Jianpu and staff notation paired by part')}><div class="spread"></div></div>
     </div>
-    <button class="more-parts" type="button" hidden data-below={t('往下看', 'More below')} data-above={t('往上看', 'More above')}></button>
+    <button class="more-parts" type="button" hidden data-below={t('往下看', 'More below')} data-above={t('往上看', 'More above')} data-whole={t('看全段四小節', 'See all four bars')}></button>
     <div class="navigator">
       <p>{t('全段 · 點選小節與聲部定位', 'Full passage · Select a bar and part to navigate')}</p>
       <div class="duo-reader"></div>
@@ -585,13 +585,20 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const canvas = document.createElement('canvas');
       canvas.width = width * 2;
       canvas.height = Math.round(canvas.width * image.naturalHeight / image.naturalWidth);
-      const context = canvas.getContext('2d', { willReadFrequently: true });
-      if (!context) return [];
-      context.imageSmoothingQuality = 'high';
-      context.fillStyle = 'white';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let data: Uint8ClampedArray;
+      try {
+        const context = canvas.getContext('2d', { willReadFrequently: true })!;
+        context.imageSmoothingQuality = 'high';
+        context.fillStyle = 'white';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      } catch {
+        // Some privacy settings block reading a canvas. The score still works
+        // without this, so do not ask again on every scroll.
+        noteGroups.set(image.src, []);
+        return [];
+      }
       // Longest vertical stroke in each column, in half units of the 160 dpi crop.
       // Staff lines, ties and underlines stay thin, so they may be cut.
       const strokes = Array.from({ length: canvas.width }, (_, x) => {
@@ -614,7 +621,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       }
       // Beams tie a whole staff bar together. They may be cut between notes.
       const groups = collect(0, canvas.width, 7, 20)
-        .flatMap(group => group[1] - group[0] > 100 ? collect(group[0], group[1], 16, 14) : [group])
+        .flatMap(group => group[1] - group[0] > 100 ? collect(group[0], group[1], 16, 15) : [group])
+        // The tips of a digit or a flat are too thin to count. Barlines have none.
+        .map(([start, end]) => end - start > 6 ? [start - 3, end + 3] : [start, end])
         .map(group => group.map(x => x / canvas.width));
       noteGroups.set(image.src, groups);
       return groups;
@@ -623,26 +632,53 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const passage = alternate.closest<HTMLElement>('.versions')!;
       const original = (id: string) => passage.querySelector<HTMLImageElement>(`[data-notation="${id}"] img`)!;
       const view = paper.getBoundingClientRect();
-      for (const id of isDuet() ? ['numbered', 'staff'] : [primary()]) {
+      const before = paper.hasAttribute('data-previous'), after = paper.hasAttribute('data-more');
+      const scores = (isDuet() ? ['numbered', 'staff'] : [primary()]).map(id => {
         const image = !isDuet() ? detail : id === 'staff' ? pairImages.get(passage)! : original(id);
-        const track = isDuet() ? spread.querySelector<HTMLElement>(`[data-source="${id}"]`)! : detail;
-        const box = track.getBoundingClientRect();
+        const box = (isDuet() ? spread.querySelector<HTMLElement>(`[data-source="${id}"]`)! : detail).getBoundingClientRect();
         // Side by side, each notation has its own window. Otherwise the part names end it.
-        const lane = track.closest<HTMLElement>('.lane')?.getBoundingClientRect();
-        const window = lane?.width ? lane : { left: view.left + readingInset(ruler()), right: view.left + paper.clientWidth };
-        const at = (x: number) => (x - box.left) / box.width;
-        const before = paper.hasAttribute('data-previous'), after = paper.hasAttribute('data-more');
-        const fade = 6 / box.width;
-        let from = before ? at(window.left) : -fade, to = after ? at(window.right) : 1 + fade;
-        const [left, right] = [from, to];
-        for (const [start, end] of groupsIn(image, Number(original(id).getAttribute('width')))) {
-          if (before && start < left + fade && end > left) from = end;
+        const lane = isDuet() && spread.querySelector<HTMLElement>(`[data-source="${id}"]`)!.closest('.lane')!.getBoundingClientRect();
+        const window = lane && lane.width ? lane : { left: view.left + readingInset(ruler()), right: view.left + paper.clientWidth };
+        const groups = groupsIn(image, Number(original(id).getAttribute('width')))
+          .map(group => group.map(x => box.left + x * box.width));
+        return { id, box, left: window.left, right: window.right, groups };
+      });
+      type Score = typeof scores[number];
+      // A barline may touch the edge. Notes stay clear of the fade.
+      const room = ([start, end]: number[], box: DOMRect) => end - start < box.width * .004 ? 0 : 6;
+      function limits({ groups, box }: Score, left: number, right: number) {
+        let from = left, to = right;
+        for (const group of groups) {
+          const [start, end] = group, fade = room(group, box);
+          if (before && start < left + fade && end > left) from = Math.max(from, end);
           if (after && end > right - fade && start < right) to = Math.min(to, start);
         }
+        return [from, to];
+      }
+      // Notations one above the other end at the same place, as far as their notes allow.
+      if (scores.length > 1 && scores[0].left === scores[1].left) {
+        for (let pass = 0; pass < 3; pass++) {
+          const all = scores.map(score => limits(score, score.left, score.right));
+          for (const score of scores) {
+            score.left = Math.max(...all.map(([from]) => from));
+            score.right = Math.min(...all.map(([, to]) => to));
+          }
+        }
+      }
+      for (const score of scores) {
+        const { id, box, groups } = score;
+        const [from, to] = limits(score, score.left, score.right);
+        // Lines that run on past the last whole note fade out over the free space.
+        const last = Math.max(...groups.map(([, end]) => end).filter(end => end <= to), to - 40);
+        const first = Math.min(...groups.map(([start]) => start).filter(start => start >= from), from + 40);
+        const at = (x: number) => (x - box.left) / box.width;
+        const start = before ? at(from) : -1, end = after ? at(to) : 2;
+        const fadeFrom = before ? at(Math.max(first, from + 1)) : -.5, fadeTo = after ? at(Math.min(last, to - 1)) : 1.5;
         const lines = !isDuet() ? boundaries : id === 'staff' ? staff : numbered;
-        const inside = (x: number) => Math.min(to, Math.max(from, x)) * 100 + '%';
-        for (const [name, value] of Object.entries({ from: from * 100 + '%', to: to * 100 + '%', 'bar-from': inside(lines[current]), 'bar-to': inside(lines[current + 1]) })) {
-          paper.style.setProperty(`--${id}-${name}`, value);
+        const inside = (x: number) => Math.min(fadeTo, Math.max(fadeFrom, x));
+        for (const [name, value] of Object.entries({ from: start, 'fade-from': fadeFrom, 'fade-to': fadeTo, to: end,
+          'bar-from': inside(lines[current]), 'bar-to': inside(lines[current + 1]) })) {
+          paper.style.setProperty(`--${id}-${name}`, value * 100 + '%');
         }
       }
     }
@@ -753,7 +789,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     // The row stays while there is anything to scroll to, so it never resizes
     // the view during scrolling.
     function nameHiddenParts() {
-      if (paper.scrollHeight - paper.clientHeight <= 2) return;
+      if (moreParts.hidden || paper.scrollHeight - paper.clientHeight <= 2) return;
       const { top, bottom } = paper.getBoundingClientRect();
       const atEnd = paper.scrollTop + paper.clientHeight >= paper.scrollHeight - 2;
       const boxes = [...anchors()].map(label => label.getBoundingClientRect());
@@ -765,11 +801,25 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       moreParts.dataset.direction = down ? 'below' : 'above';
       moreParts.textContent = `${down ? '↓' : '↑'} ${down ? moreParts.dataset.below : moreParts.dataset.above} · ${(down ? after : before).join(', ') || partNames.at(-1)}`;
     }
+    const phone = matchMedia('(max-width: 560px)');
     function reserveMoreParts() {
       moreParts.hidden = true;
-      moreParts.hidden = !paper.clientWidth || isFit() || paper.scrollHeight - paper.clientHeight <= 12;
+      if (!paper.clientWidth || isFit()) return;
+      moreParts.hidden = paper.scrollHeight - paper.clientHeight <= 12;
+      // With every part in view and no map below, a phone has room for a way
+      // to the whole passage. It must not cost any of the score.
+      if (!moreParts.hidden || !phone.matches || overview.clientHeight) return;
+      moreParts.dataset.direction = 'whole';
+      moreParts.textContent = moreParts.dataset.whole!;
+      moreParts.hidden = false;
+      moreParts.hidden = paper.scrollHeight - paper.clientHeight > 2;
     }
     moreParts.addEventListener('click', () => {
+      if (moreParts.dataset.direction === 'whole') {
+        fit.click();
+        fit.focus();
+        return;
+      }
       paper.scrollTop = moreParts.dataset.direction === 'below' ? paper.scrollHeight : 0;
     });
     paper.addEventListener('scroll', () => {
@@ -1109,8 +1159,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .15rem .75rem; color: var(--muted); font-size: .9rem; }
   div.pan { flex: 1 1 20rem; max-width: 22rem; }
   .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
-  /* Solid indigo marks the view and notation. Bars and parts are places within it. */
-  .pan button[aria-current="true"], .part-filter button[aria-pressed="true"] {
+  /* Solid indigo marks the notation being read. Scale, layout, bar and part are lighter. */
+  .pan button[aria-current="true"], dialog :is(.scale, .reading-mode, .part-filter) button[aria-pressed="true"] {
     background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
   }
   dialog:has(.fit[aria-pressed="true"]) :is(p.pan, .bar-marker) { display: none; }
@@ -1118,13 +1168,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   dialog:has(.fit[aria-pressed="true"]) .swipe { display: none; }
   dialog:has(.fit[aria-pressed="true"]) .bar-name { display: inline; }
   dialog:has(.fit[aria-pressed="false"]) .detail-paper .strip {
-    mask-image: linear-gradient(to right, transparent var(--from), #000b calc(var(--from) + 6px) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) calc(var(--to) - 6px), transparent var(--to));
+    mask-image: linear-gradient(to right, transparent var(--from), #000b var(--fade-from) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) var(--fade-to), transparent var(--to));
   }
   .detail-paper [data-source="numbered"], dialog:not([data-clefs]) .detail-paper img {
-    --from: var(--numbered-from); --to: var(--numbered-to); --bar-from: var(--numbered-bar-from); --bar-to: var(--numbered-bar-to);
+    --from: var(--numbered-from); --to: var(--numbered-to); --fade-from: var(--numbered-fade-from); --fade-to: var(--numbered-fade-to); --bar-from: var(--numbered-bar-from); --bar-to: var(--numbered-bar-to);
   }
   .detail-paper [data-source="staff"], dialog[data-clefs] .detail-paper img {
-    --from: var(--staff-from); --to: var(--staff-to); --bar-from: var(--staff-bar-from); --bar-to: var(--staff-bar-to);
+    --from: var(--staff-from); --to: var(--staff-to); --fade-from: var(--staff-fade-from); --fade-to: var(--staff-fade-to); --bar-from: var(--staff-bar-from); --bar-to: var(--staff-bar-to);
   }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
@@ -1297,7 +1347,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: 0; }
   }
   @media (max-width: 560px) {
-    dialog[open] { margin: 0; width: 100vw; max-height: 100dvh; border-radius: 0; }
+    dialog[open] { margin: 0; width: 100vw; max-height: 100dvh; min-height: 100dvh; border-radius: 0; }
+    .more-parts { margin-top: auto; }
     .detail-bar { gap: .3rem; padding-inline: .5rem; }
     .detail-bar button, .detail-bar a { font-size: .84rem; padding-inline: .42rem; }
     .detail-bar a { margin-inline: auto; }
@@ -1329,11 +1380,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .notation { display: flex; gap: .12rem; border: 1px solid var(--line); border-radius: 6px; }
   .notation button { min-width: 44px; }
   dialog button:focus-visible { outline-offset: -3px; outline-color: var(--accent); }
-  dialog :is(.scale, .notation, .reading-mode) button[aria-pressed="true"]:focus-visible { outline-color: white; }
+  dialog .notation button[aria-pressed="true"]:focus-visible { outline-color: white; }
 
   .highlight { display: none; }
   dialog:not([data-duet]):has(.fit[aria-pressed="false"]) .detail-paper img {
-    mask-image: linear-gradient(to right, transparent var(--from), #000b calc(var(--from) + 6px) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) calc(var(--to) - 6px), transparent var(--to));
+    mask-image: linear-gradient(to right, transparent var(--from), #000b var(--fade-from) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) var(--fade-to), transparent var(--to));
   }
   dialog:not([data-duet]) .highlight {
     display: block; position: absolute; top: 0; bottom: 0; left: var(--bar-start); width: var(--bar-width); height: var(--bar-height);
@@ -1497,7 +1548,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .phone-piece { display: none; }
   @media (max-width: 870px) {
     dialog:not([data-duet])[data-max]:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: max(310%, clamp(62rem, 360vw, 128rem)); }
-    dialog[data-clefs]:not([data-duet])[data-max]:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: min(325vw, 116rem); }
+    dialog[data-clefs]:not([data-duet])[data-max]:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: min(318vw, 116rem); }
   }
   @media (min-width: 390px) and (max-width: 560px) {
     .detail-bar, dialog[data-duet] .detail-bar { padding-block: .25rem; justify-content: space-between; }
@@ -1518,6 +1569,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (max-width: 560px) {
     dialog[data-duet]:has(.fit[aria-pressed="true"]) .part-filter {
       display: flex; flex-basis: 100%; gap: .15rem; margin: .1rem .5rem 0;
+      @media (min-width: 390px) { margin-inline: 0; }
       & button { flex: 1; padding-inline: .2rem; font-size: .8rem; border: 1px solid var(--line); }
     }
     dialog[data-duet]:has(.fit[aria-pressed="true"]) .fit-hint { display: none; }

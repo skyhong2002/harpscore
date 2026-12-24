@@ -25,10 +25,12 @@ const rehearsalPending = drafts.every(({ summary }) => summary === 'HarpScore �
 const key = REVIEW_STATUSES.filter((status) => statuses.has(status)).map((status) => ({
   status,
   meaning: status === DRAFT && rehearsalPending
-    ? t('編曲候選版，尚未完成聽奏與排練驗收', 'Arrangement draft · Listening and rehearsal reviews pending')
+    ? t('編曲仍可能修改，尚未完成聽奏與排練驗收', 'The arrangement may still change. Listening and rehearsal reviews pending.')
     : status === '待聽奏驗收'
       ? t('尚未完成聽奏驗收，排練前請先試奏各聲部', 'Listening review pending. Try each part before rehearsal.')
-      : scoreCopy(status, locale),
+      : status === '既有範例・聽奏另計'
+        ? t('示範各種編制與記譜，尚無聽奏驗收紀錄', 'Shows each ensemble and notation. No listening review on record.')
+        : scoreCopy(status, locale),
 }));
 /** What each row adds under its short status, so nobody has to open the key first. */
 const reviewNotes = new Map([

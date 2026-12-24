@@ -40,30 +40,26 @@ const downloads = [
         <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
         <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><dl class="uses">
           {([
-            [t('樂器還不是口琴', 'Parts are not harmonicas yet'), 'HarpScore Ensemble: Harmonica Parts'],
-            [t('轉成簡譜，或改音後重建', 'Convert, or rebuild after editing notes'), 'HarpScore Jianpu: Convert / Rebuild'],
-            [t('改換行、分頁或間距', 'Change breaks, pages or gaps'), 'HarpScore Jianpu: Adjust Layout'],
-          ]).map(([when, command]) => <div><dt>{when}</dt><dd lang="en">{command}</dd></div>)}
+            [t('指定口琴聲部角色', 'Harmonica Parts'), t('樂器還不是口琴', 'Parts are not harmonicas yet'), 'HarpScore Ensemble: Harmonica Parts'],
+            [t('轉換或重建簡譜', 'Convert / Rebuild'), t('轉成簡譜，或改音後重建', 'Convert, or rebuild after editing notes'), 'HarpScore Jianpu: Convert / Rebuild'],
+            [t('調整版面', 'Adjust Layout'), t('改換行、分頁或間距', 'Change breaks, pages or gaps'), 'HarpScore Jianpu: Adjust Layout'],
+          ]).map(([name, when, command]) => <div><dt>{t(name, when)}</dt>{Astro.currentLocale !== 'en' && <dd class="when">{when}</dd>}<dd lang="en">{command}</dd></div>)}
         </dl></li>
       </ol>
-      {Astro.currentLocale !== 'en' && (
-        <details class="commands">
-          <summary>在 MuseScore 找到指令 · 中英對照</summary>
-          <dl>
-            {[
-              ['指定口琴聲部角色', 'Ensemble: Harmonica Parts'],
-              ['轉換或重建簡譜', 'Jianpu: Convert / Rebuild'],
-              ['調整版面', 'Jianpu: Adjust Layout'],
-              ['列印版面', 'Jianpu: Print Layout'],
-              ['平衡小節寬度', 'Jianpu: Balance Measure Widths'],
-              ['調整聲部間距', 'Jianpu: Refine Vertical Spacing'],
-              ['分開八度點', 'Jianpu: Separate Octave Dots'],
-              ['避開圓滑線與延音線碰撞', 'Jianpu: Clear Slurs and Ties'],
-              ['縮小和弦升降記號', 'Jianpu: Tighten Chord Accidentals'],
-            ].map(([meaning, command]) => <div><dt>{meaning}</dt><dd lang="en">HarpScore {command}</dd></div>)}
-          </dl>
-        </details>
-      )}
+      <div class="commands">
+        <h3>{t('其他版面指令', 'Other layout commands')}</h3>
+        <p>{t('用於印刷版，或修整既有簡譜的個別細節。', 'For print editions, or single details of an existing Jianpu score.')}</p>
+        <dl>
+          {[
+            [t('列印版面', 'Typography, page numbers and measure widths for print'), 'Print Layout'],
+            [t('平衡小節寬度', 'Even out measure widths'), 'Balance Measure Widths'],
+            [t('調整聲部間距', 'Add room around stacked notes'), 'Refine Vertical Spacing'],
+            [t('分開八度點', 'Move octave dots off digits and underlines'), 'Separate Octave Dots'],
+            [t('避開圓滑線與延音線碰撞', 'Keep curves clear of digits'), 'Clear Slurs and Ties'],
+            [t('縮小和弦升降記號', 'Bring ♯ and ♭ closer to chord roots'), 'Tighten Chord Accidentals'],
+          ].map(([meaning, command]) => <div><dt>{meaning}</dt><dd lang="en">HarpScore Jianpu: {command}</dd></div>)}
+        </dl>
+      </div>
     </section>
     <EnsembleTemplates />
     <AgentPrompt showFiles />
@@ -83,8 +79,8 @@ const downloads = [
 <style>
   .uses { display: grid; gap: .5rem; margin: .5rem 0 0; }
   .uses div { display: grid; gap: .1rem; padding: .5rem .75rem; background: white; border: 1px solid var(--line); border-radius: 6px; }
-  .uses dt { color: var(--muted); font-size: .88rem; }
-  .uses dd { margin: 0; font-weight: 650; font-size: .94rem; }
+  .uses dt { font-weight: 650; }
+  .uses dd { margin: 0; color: var(--muted); font-size: .88rem; }
   .jump { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1rem; }
   .jump a { display: flex; align-items: center; min-height: 44px; font-size: .94rem; }
   .resources .card { display: flex; flex-direction: column; }
@@ -96,12 +92,17 @@ const downloads = [
   .install-overview > p:not(.platform), .setup p { color: var(--muted); }
   .install-overview p a { white-space: nowrap; }
   .install-doc { display: block; margin-top: .9rem; }
-  .commands { grid-column: 1 / -1; border-top: 1px solid var(--control); }
-  .commands summary { color: var(--accent-ink); font-weight: 600; cursor: pointer; padding-top: .7rem; min-height: 44px; }
-  .commands dl { margin: .5rem 0 0; }
-  .commands dl div { display: flex; flex-wrap: wrap; padding-block: .45rem; border-top: 1px solid var(--line); }
-  .commands dt { flex: 0 0 min(100%, 15rem); font-weight: 600; }
-  .commands dd { margin: 0; }
+  .commands { padding-top: 1rem; border-top: 1px solid var(--control); }
+  .commands h3 { margin: 0; font: 650 1rem/1.5 var(--sans); }
+  .commands p { margin: .15rem 0 .4rem; color: var(--muted); font-size: .9rem; }
+  .commands dl { margin: 0; font-size: .9rem; }
+  .commands dl div { padding-block: .35rem; border-top: 1px solid var(--line); }
+  .commands dt { font-weight: 600; }
+  .commands dd { margin: 0; color: var(--muted); }
+  @media (min-width: 691px) {
+    .install { grid-template-rows: auto 1fr; }
+    .setup { grid-area: 1 / 2 / 3 / 3; }
+  }
   .setup { margin: 0; padding: 0 0 0 1.65rem; }
   .setup li { padding-inline-start: .4rem; }
   .setup li + li { margin-top: 1rem; }

@@ -127,16 +127,72 @@
     check(visible(last).length === 1 && get(last).closest('[data-ensemble]').hasAttribute('data-target'), 'an edition address opens its notation');
     frame.width = 390;
   }
+  // From each accidental to the end of its note, read off the engravings in
+  // 160 dpi units. Neither may be shown without the other at any position.
+  const accidentals = {
+    '9-12': { width: { numbered: 1152, staff: 752, paired: 749 },
+      numbered: [[240, 260], [501.5, 524], [584.5, 606.5], [1111, 1132]],
+      staff: [[137, 160], [308, 333], [376, 400], [704, 728]],
+      paired: [[136, 159], [302.5, 328], [369.5, 394], [703.5, 727.5]] },
+    '33-36': { width: { numbered: 1152, staff: 747, paired: 744 },
+      numbered: [[174, 194], [473, 494], [1111, 1132]],
+      staff: [[93, 116], [277.5, 300], [699, 723]],
+      paired: [[96, 118.5], [289.5, 312.5], [699, 722.6]] },
+  };
+  async function wholeNotes(prefix) {
+    for (const passage of ['9-12', '33-36']) for (const width of [390, 1440]) {
+      frame.width = width;
+      frame.height = 844;
+      await load(prefix + 'jianpu/?passage=' + passage);
+      const panel = get('[data-passage-panel="' + passage + '"]');
+      await Promise.all([...panel.querySelectorAll('img')].map(image => { image.loading = 'eager'; return image.decode(); }));
+      for (let i = 0; i < 100 && !panel.hasAttribute('data-ready'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+      panel.querySelector('.excerpt').click();
+      const area = get('.detail-paper');
+      for (const mode of ['[data-solo="numbered"]', '[data-solo="staff"]', '.duet']) for (const scale of ['.zoom', '.max']) {
+        get(mode).click();
+        get(scale).click();
+        await get('.detail-paper img').decode();
+        const both = mode === '.duet';
+        const sources = both ? ['numbered', 'staff'] : [mode.match(/"(\w+)"/)[1]];
+        const split = [];
+        for (let x = 0; x <= area.scrollWidth - area.clientWidth; x += 5) {
+          area.scrollLeft = x;
+          area.dispatchEvent(new Event('scroll'));
+          for (const id of sources) {
+            const render = both && id === 'staff' ? 'paired' : id;
+            const [from, to] = ['from', 'to'].map(side => parseFloat(area.style.getPropertyValue('--' + id + '-' + side)) / 100 * accidentals[passage].width[render]);
+            for (const [start, end] of accidentals[passage][render])
+              if ([from, to].some(limit => !(limit <= start + 1 || limit >= end - 1))) split.push(id + ' ' + start + ' at ' + x);
+          }
+        }
+        check(!split.length, 'accidentals stay with their notes, ' + [passage, width, mode, scale, split.slice(0, 3)].join(' '));
+      }
+    }
+    // Reading a canvas can be blocked. Everything else must still work.
+    await load(prefix + 'jianpu/');
+    let asked = 0;
+    frame.contentWindow.HTMLCanvasElement.prototype.getContext = () => { asked++; throw new Error('blocked'); };
+    await get('[data-passage-panel="9-12"] img').decode();
+    get('.excerpt').click();
+    visible('.pan button')[2].click();
+    get('.detail-paper').dispatchEvent(new Event('scroll'));
+    check(asked === 1 && get('.pan [aria-current="true"]').textContent === '11' && get('.bar-marker').textContent === '11',
+      'the reader works when a canvas cannot be read');
+  }
   async function exercise(prefix) {
     await editions(prefix);
     await missingPair(prefix);
+    await wholeNotes(prefix);
+    frame.width = 390;
+    frame.height = 844;
     await load(prefix);
     check(get('#templates .plugin-download + p + .template-list') && get('#templates .plugin-download + p').textContent.includes('.mscz'),
       'template instructions follow the plugin ZIP and introduce the score files');
     if (!prefix) {
       await load('download/');
-      get('.commands summary').click();
-      check(visible('.commands dd').length === 9 && visible('.commands dd').every(command =>
+      const commands = visible('.uses dd[lang], .commands dd');
+      check(commands.length === 9 && commands.every(command =>
         command.lang === 'en' && command.textContent.startsWith('HarpScore ')), 'nine Chinese command descriptions with English menu names');
     }
     await load(prefix + 'docs/rules/jianpu/#J08a');
@@ -800,32 +856,6 @@
     frame.height = tall;
     get('.zoom').click();
     jumps[2].click();
-    // Accidental and note, as shares of each engraving's width (9–12 or 33–36).
-    // Neither may be shown without the other at any scroll position.
-    const accidentals = { '9-12': { numbered: [[241.5, 270, 1152], [496.5, 521.5, 1152]], staff: [[137.5, 180.5, 752], [307.5, 353.5, 752]] },
-      '33-36': { numbered: [[251, 273, 1152], [550, 575.5, 1152]], staff: [[599, 624.5, 747]] } };
-    const shownPassage = get('.detail-paper img').src.match(/(9-12|33-36)/)[1];
-    for (const solo of ['numbered', 'staff']) {
-      get('[data-solo="' + solo + '"]').click();
-      const area = get('.detail-paper'), score = get('.detail-paper img');
-      let split = 0, cut = 0;
-      for (let x = 0; x <= area.scrollWidth - area.clientWidth; x += 3) {
-        area.scrollLeft = x;
-        area.dispatchEvent(new Event('scroll'));
-        const box = score.getBoundingClientRect();
-        const [from, to] = ['from', 'to'].map(side => parseFloat(area.style.getPropertyValue('--' + solo + '-' + side)) / 100);
-        const left = get('dialog .part-labels').getBoundingClientRect().right, right = area.getBoundingClientRect().right;
-        for (const [a, b, width] of accidentals[shownPassage][solo]) {
-          const [start, end] = [a / width, b / width], middle = (start + end) / 2;
-          // The two halves of the group must be on the same side of each limit.
-          if ((from > start + .002 && from < end - .002) || (to > start + .002 && to < end - .002)) split++;
-          const x1 = box.left + start * box.width, x2 = box.left + end * box.width;
-          if (x1 >= left + 6 && x2 <= right - 6 && !(from <= middle && to >= middle)) cut++;
-        }
-      }
-      check(!split, 'no accidental is shown apart from its note in ' + solo + ' ' + shownPassage);
-      check(!cut, 'every whole note group in view stays visible in ' + solo + ' ' + shownPassage);
-    }
     jumps[2].click();
     const toolbar = controls();
     const row = [...get('.detail-bar').children].filter(item => item.getClientRects().length && item.id !== 'detail-title').map(item => item.getBoundingClientRect());
