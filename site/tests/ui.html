@@ -155,17 +155,29 @@
         await get('.detail-paper img').decode();
         const both = mode === '.duet';
         const sources = both ? ['numbered', 'staff'] : [mode.match(/"(\w+)"/)[1]];
-        const split = [];
+        const split = [], cut = [];
         for (let x = 0; x <= area.scrollWidth - area.clientWidth; x += 5) {
           area.scrollLeft = x;
           area.dispatchEvent(new Event('scroll'));
           for (const id of sources) {
             const render = both && id === 'staff' ? 'paired' : id;
             const [from, to] = ['from', 'to'].map(side => parseFloat(area.style.getPropertyValue('--' + id + '-' + side)) / 100 * accidentals[passage].width[render]);
-            for (const [start, end] of accidentals[passage][render])
+            const units = accidentals[passage].width[render];
+            const track = both ? get('.detail-paper .spread [data-source="' + id + '"]') : get('.detail-paper img');
+            const box = track.getBoundingClientRect(), lane = both && track.closest('.lane').getBoundingClientRect();
+            const view = lane && lane.width ? lane : { left: get(both ? '.detail-paper .part-name' : '.detail-paper .part-labels').getBoundingClientRect().right,
+              right: area.getBoundingClientRect().left + area.clientWidth };
+            for (const [start, end] of accidentals[passage][render]) {
               if ([from, to].some(limit => !(limit <= start + 1 || limit >= end - 1))) split.push(id + ' ' + start + ' at ' + x);
+              const [left, right] = [start, end].map(unit => box.left + unit / units * box.width);
+              // A group spans all parts and at most 11% of the width, and more where
+              // two notations share limits. Farther from both edges, a note must show.
+              const reach = box.width * (lane && !lane.width ? .18 : .12);
+              if (left > view.left + reach && right < view.right - reach && (from > start + 1 || to < end - 1)) cut.push(id + ' ' + start + ' at ' + x);
+            }
           }
         }
+        check(!cut.length, 'notes well inside the view are shown, ' + [passage, width, mode, scale, cut.slice(0, 3)].join(' '));
         check(!split.length, 'accidentals stay with their notes, ' + [passage, width, mode, scale, split.slice(0, 3)].join(' '));
       }
     }
@@ -179,6 +191,10 @@
     get('.detail-paper').dispatchEvent(new Event('scroll'));
     check(asked === 1 && get('.pan [aria-current="true"]').textContent === '11' && get('.bar-marker').textContent === '11',
       'the reader works when a canvas cannot be read');
+    const area = get('.detail-paper'), shown = get('.detail-paper img').getBoundingClientRect().width;
+    const at = name => parseFloat(area.style.getPropertyValue('--numbered-' + name)) / 100 * shown;
+    check(Math.abs(at('to') - at('fade-to') - 6) < .5 && Math.abs(at('fade-from') - at('from') - 6) < .5,
+      'without note groups, only the outermost pixels fade');
   }
   async function exercise(prefix) {
     await editions(prefix);

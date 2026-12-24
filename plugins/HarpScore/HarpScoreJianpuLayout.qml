@@ -1031,7 +1031,7 @@ HarpScoreJianpu {
                         }
                         Label {
                             id: gapHelp
-                            readonly property bool showsMove: form.compact && root.height < 350 && move.currentIndex > 0
+                            readonly property bool showsMove: form.compact && root.height < 350 && move.currentIndex > 0 && !root.systemIssue
                             Layout.fillWidth: true
                             visible: (gap.checked || !gap.enabled)
                                      && (!gapFix.visible || gapFix.compact)

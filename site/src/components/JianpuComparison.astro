@@ -577,8 +577,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
     // A fade or a cut through an accidental turns a flat 7 into a plain 7. Find
     // the note groups in each engraving, and end the visible music between them.
-    const noteGroups = new Map<string, number[][]>();
-    function groupsIn(image: HTMLImageElement, width: number) {
+    type Group = { start: number, end: number, barline: boolean };
+    const noteGroups = new Map<string, Group[]>();
+    function groupsIn(image: HTMLImageElement, width: number, lines: number[]) {
       const known = noteGroups.get(image.src);
       if (known) return known;
       if (!image.complete || !image.naturalWidth) return [];
@@ -622,9 +623,15 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       // Beams tie a whole staff bar together. They may be cut between notes.
       const groups = collect(0, canvas.width, 7, 20)
         .flatMap(group => group[1] - group[0] > 100 ? collect(group[0], group[1], 16, 15) : [group])
-        // The tips of a digit or a flat are too thin to count. Barlines have none.
-        .map(([start, end]) => end - start > 6 ? [start - 3, end + 3] : [start, end])
-        .map(group => group.map(x => x / canvas.width));
+        .map(([start, end]): Group => {
+          // A lone Jianpu 1 is as narrow as a barline, so go by the known
+          // barlines. The outer two stand just inside the crop.
+          const middle = (start + end) / 2 / canvas.width;
+          const barline = end - start <= 6 && lines.some((line, i) => Math.abs(middle - line) < (i % 4 ? .004 : .016));
+          // The tips of a digit or a flat are too thin to count. Barlines have none.
+          const tip = barline ? 0 : 3;
+          return { start: (start - tip) / canvas.width, end: (end + tip) / canvas.width, barline };
+        });
       noteGroups.set(image.src, groups);
       return groups;
     }
@@ -639,17 +646,17 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         // Side by side, each notation has its own window. Otherwise the part names end it.
         const lane = isDuet() && spread.querySelector<HTMLElement>(`[data-source="${id}"]`)!.closest('.lane')!.getBoundingClientRect();
         const window = lane && lane.width ? lane : { left: view.left + readingInset(ruler()), right: view.left + paper.clientWidth };
-        const groups = groupsIn(image, Number(original(id).getAttribute('width')))
-          .map(group => group.map(x => box.left + x * box.width));
-        return { id, box, left: window.left, right: window.right, groups };
+        const lines = !isDuet() ? boundaries : id === 'staff' ? staff : numbered;
+        const groups = groupsIn(image, Number(original(id).getAttribute('width')), lines)
+          .map(({ start, end, barline }) => ({ start: box.left + start * box.width, end: box.left + end * box.width, barline }));
+        return { id, box, left: window.left, right: window.right, groups, lines };
       });
       type Score = typeof scores[number];
-      // A barline may touch the edge. Notes stay clear of the fade.
-      const room = ([start, end]: number[], box: DOMRect) => end - start < box.width * .004 ? 0 : 6;
-      function limits({ groups, box }: Score, left: number, right: number) {
+      function limits({ groups }: Score, left: number, right: number) {
         let from = left, to = right;
-        for (const group of groups) {
-          const [start, end] = group, fade = room(group, box);
+        for (const { start, end, barline } of groups) {
+          // A barline may touch the edge. Notes stay clear of the fade.
+          const fade = barline ? 0 : 6;
           if (before && start < left + fade && end > left) from = Math.max(from, end);
           if (after && end > right - fade && start < right) to = Math.min(to, start);
         }
@@ -666,15 +673,16 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         }
       }
       for (const score of scores) {
-        const { id, box, groups } = score;
+        const { id, box, groups, lines } = score;
         const [from, to] = limits(score, score.left, score.right);
         // Lines that run on past the last whole note fade out over the free space.
-        const last = Math.max(...groups.map(([, end]) => end).filter(end => end <= to), to - 40);
-        const first = Math.min(...groups.map(([start]) => start).filter(start => start >= from), from + 40);
+        // Without groups, a long fade could cover a note.
+        const reach = groups.length ? 40 : 6;
+        const last = Math.max(...groups.map(({ end }) => end).filter(end => end <= to), to - reach);
+        const first = Math.min(...groups.map(({ start }) => start).filter(start => start >= from), from + reach);
         const at = (x: number) => (x - box.left) / box.width;
         const start = before ? at(from) : -1, end = after ? at(to) : 2;
         const fadeFrom = before ? at(Math.max(first, from + 1)) : -.5, fadeTo = after ? at(Math.min(last, to - 1)) : 1.5;
-        const lines = !isDuet() ? boundaries : id === 'staff' ? staff : numbered;
         const inside = (x: number) => Math.min(fadeTo, Math.max(fadeFrom, x));
         for (const [name, value] of Object.entries({ from: start, 'fade-from': fadeFrom, 'fade-to': fadeTo, to: end,
           'bar-from': inside(lines[current]), 'bar-to': inside(lines[current + 1]) })) {

@@ -860,6 +860,8 @@ MuseScore {
     def test_the_confirm_link_never_changes_the_height_of_its_row(self):
         # A row that grew when the link appeared at the end of the form moved
         # that end, hid the link and shrank again without stopping.
+        faulthandler.dump_traceback_later(30, exit=True)
+        self.addCleanup(faulthandler.cancel_dump_traceback_later)
         self.addCleanup(self.app.setFont, self.app.font())
         # The difference was two pixels, and only at some text sizes.
         for locale, size in [(locale, size) for locale in ("en_US", "zh_TW") for size in (12, 13, 14, 15, 16)]:
@@ -900,6 +902,8 @@ MuseScore {
                     self.qml("row.value = 2; move.currentIndex = 2; gap.checked = true")
                     QTest.qWait(30)
                     self.assertTrue(self.qml("gapHelp.showsMove && gapHelp.lineCount === 1"), self.qml("gapHelp.text"))
+                    self.qml("row.value = 0")
+                    self.assertFalse(self.qml("gapHelp.showsMove"))
                     self.view.close()
 
     def test_unsaved_settings_send_the_user_to_copy_instead(self):
