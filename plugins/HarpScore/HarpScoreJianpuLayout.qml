@@ -345,7 +345,9 @@ HarpScoreJianpu {
     readonly property string requestSummary: disabledReason ? "" : describeLayout(counts, row.value, move.currentIndex,
                                                                                gap.checked ? distance.text.trim() : "", staff.value)
 
-    onRequestSummaryChanged: if (pastedMove) confirmMove.checked = false
+    // Ask again when the request changes, not when a resize only rewords it.
+    readonly property string requestKey: disabledReason ? "" : settingsText() + "\n" + movedMeasure(row.value, move.currentIndex)
+    onRequestKeyChanged: if (pastedMove) confirmMove.checked = false
 
     function explain(reason) {
         reason = reason.split("\n")[0].replace(/\s+\S*@file:.*$/, "");
@@ -1128,7 +1130,7 @@ HarpScoreJianpu {
                 visible: form.endY > 0 && !move.popup.visible
                          && !!root.requestSummary && !root.promptMove && implicitWidth <= room
                 palette.buttonText: root.repeatsStopped ? root.errorInk : pages.palette.buttonText
-                text: root.repeatsStopped ? (root.stoppedField === "move" ? root.ui("Fix move", "修正移動") : root.stoppedField === "gap" ? root.ui("Fix gap", "修正間距")
+                text: root.repeatsStopped ? (root.stoppedField === "move" ? (move.currentIndex ? root.ui("Fix move", "修正移動") : root.ui("Fix system", "修正大行")) : root.stoppedField === "gap" ? root.ui("Fix gap", "修正間距")
                                                                                                     : root.ui("Fix counts", "修正大行數"))
                       : root.chinese ? root.editCount + " 項變更" : root.editCount + (root.editCount === 1 ? " edit" : " edits")
                 flat: true

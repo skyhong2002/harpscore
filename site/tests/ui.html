@@ -33,6 +33,51 @@
     checks++;
     if (!condition) failures.push(frame.src + ' — ' + name);
   }
+  async function missingPair(prefix) {
+    // Change the address while the page is still parsing, before its script can
+    // request the image. Loading can outrun this, so repeat until it is in time.
+    let panel, source;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const previous = doc();
+      const done = load(prefix + 'jianpu/?format=both&attempt=' + attempt);
+      let changed = false;
+      const early = setInterval(() => {
+        const next = doc();
+        const target = next !== previous && next?.querySelector('[data-passage-panel="33-36"]');
+        if (!target || changed) return;
+        changed = !next.querySelector('[data-interactive]');
+        source = target.dataset.pair;
+        target.dataset.pair = 'data:image/png,invalid';
+      }, 1);
+      await done;
+      clearInterval(early);
+      panel = get('[data-passage-panel="33-36"]');
+      if (changed) break;
+    }
+    check(panel.dataset.pair.startsWith('data:'), 'paired image blocked before the page script runs');
+    frame.width = 390;
+    get('[data-passage-option="33-36"]').click();
+    get('[data-format-option="both"]').click();
+    const originals = [...panel.querySelectorAll('img')];
+    for (const image of originals) image.loading = 'eager';
+    await Promise.all(originals.map(image => image.decode()));
+    await new Promise(resolve => setTimeout(resolve, 60));
+    check(!panel.hasAttribute('data-ready') && visible('.excerpt').length === 4, 'originals stay when the paired image fails');
+    const open = () => visible('.excerpt')[0].click();
+    open();
+    check(!get('[data-solo="staff"]').disabled && !get('[data-solo="numbered"]').disabled && get('.duet').disabled,
+      'both notations can still be opened without the paired image');
+    get('[data-solo="staff"]').click();
+    check(get('dialog img').src.includes('staff'), 'switch notation without the paired image');
+    get('dialog form button').click();
+    // Let the request made by that switch fail first.
+    await new Promise(resolve => setTimeout(resolve, 100));
+    panel.dataset.pair = source;
+    open();
+    for (let i = 0; i < 100 && get('.duet').disabled; i++) await new Promise(resolve => setTimeout(resolve, 50));
+    check(!get('.duet').disabled && panel.hasAttribute('data-ready'), 'reopening the score requests the paired image again');
+    get('dialog form button').click();
+  }
   async function editions(prefix) {
     await load(prefix + 'pieces/entertainer/#edition-' + 'missing');
     const cards = visible('[data-ensemble]');
@@ -84,6 +129,7 @@
   }
   async function exercise(prefix) {
     await editions(prefix);
+    await missingPair(prefix);
     await load(prefix);
     check(get('#templates .plugin-download + p + .template-list') && get('#templates .plugin-download + p').textContent.includes('.mscz'),
       'template instructions follow the plugin ZIP and introduce the score files');
@@ -794,6 +840,20 @@
     check(jumps[3].getAttribute('aria-current') === 'true', 'keyboard activation of the same solo pair retains the last bar');
     get('dialog form button').click();
     check(!get('dialog').open && doc().activeElement === link, 'return focus');
+
+    // The strip follows a jump made in one scroll event.
+    link.click();
+    get('.zoom').click();
+    const strip = () => [...doc().querySelectorAll('.position i')].findIndex(bar => bar.hasAttribute('data-current'));
+    for (const end of [1, 0]) {
+      get('.detail-paper').scrollLeft = end * get('.detail-paper').scrollWidth;
+      get('.detail-paper').dispatchEvent(new Event('scroll'));
+      check(strip() === end * 3 && jumps[strip()].getAttribute('aria-current') === 'true', 'position strip agrees with the selected bar');
+    }
+    get('.original summary').click();
+    get('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
+    check(!get('.original').open && get('dialog').open, 'cancel closes the open menu first');
+    get('dialog form button').click();
 
     const image = link.querySelector('img');
     const retry = link.nextElementSibling.querySelector('button');

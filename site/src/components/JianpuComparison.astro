@@ -339,9 +339,39 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const pairedOverview = dialog.querySelector<HTMLElement>('.paired-overview')!;
     const isFit = () => fit.getAttribute('aria-pressed') === 'true';
     const primary = () => dialog.hasAttribute('data-clefs') ? 'staff' : 'numbered';
-    function allowComparison(available: boolean) {
-      duet.disabled = !available;
-      for (const button of solos) button.disabled = !available && button.dataset.solo !== primary();
+    // Switching needs both originals. Only the paired view needs the matched render.
+    function allowComparison() {
+      const other = !!alternate.naturalWidth;
+      const passage = alternate.closest<HTMLElement>('.versions')!;
+      duet.disabled = !other || !pairImages.get(passage)?.naturalWidth;
+      for (const button of solos) button.disabled = !other && button.dataset.solo !== primary();
+    }
+    // Pairs need a third render. Until it arrives, or if it fails, the two
+    // originals stay on the page. Ask again when a score loads or opens.
+    function requestPair(passage: HTMLElement) {
+      let pair = pairImages.get(passage);
+      if (!pair) {
+        pair = new Image();
+        pairImages.set(passage, pair);
+        pair.addEventListener('load', () => preparePair(passage));
+        pair.src = passage.dataset.pair!;
+      } else if (pair.complete && !pair.naturalWidth) {
+        const fresh = new URL(passage.dataset.pair!, location.href);
+        fresh.searchParams.set('retry', String(Date.now()));
+        pair.src = fresh.href;
+      }
+      preparePair(passage);
+    }
+    function preparePair(passage: HTMLElement) {
+      const pair = pairImages.get(passage)!;
+      if (![pair, ...passage.querySelectorAll('img')].every(img => img.complete && img.naturalWidth)) return;
+      passage.style.setProperty('--pair', `url("${pair.src}")`);
+      passage.setAttribute('data-ready', '');
+      if (alternate && passage.contains(alternate)) {
+        dialog.style.setProperty('--pair', `url("${pair.src}")`);
+        allowComparison();
+      }
+      updateHint();
     }
     const overview = dialog.querySelector<HTMLElement>('.overview')!;
     const pairs = [...overview.querySelectorAll('button')];
@@ -362,8 +392,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const other = panel.dataset.notation === 'staff' ? 'numbered' : 'staff';
       alternate = passage.querySelector<HTMLImageElement>(`[data-notation="${other}"] img`)!;
       dialog.toggleAttribute('data-clefs', panel.dataset.notation === 'staff');
-      const paired = passage as HTMLElement;
-      allowComparison(!!alternate.naturalWidth && !!pairImages.get(paired)?.naturalWidth);
+      requestPair(passage);
+      allowComparison();
       spread.replaceChildren(...Array.from(passage.querySelectorAll('.duo-source > *'), row => row.cloneNode(true)));
       passageMap.replaceChildren(...Array.from(spread.children, row => row.cloneNode(true)));
       for (const row of passageMap.querySelectorAll<HTMLElement>('.voice')) {
@@ -496,10 +526,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const seen = (x: number) => Math.min(1, Math.max(0, (paper.scrollLeft + x - track.offsetLeft) / track.clientWidth)) * 100;
       positionStrip.style.setProperty('--seen-from', seen(inset) + '%');
       positionStrip.style.setProperty('--seen-to', seen(width) + '%');
-      positionStrip.querySelectorAll<HTMLElement>('i').forEach((bar, i) => {
-        bar.style.flex = String(lines[i + 1] - lines[i]);
-        bar.toggleAttribute('data-current', i === current);
-      });
       if (isDuet()) {
         // One native scrollbar pans all four parts across the fixed seam.
         reader.style.setProperty('--pan-x', -paper.scrollLeft + 'px');
@@ -511,6 +537,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
           : lines.slice(1, -1).filter(x => x <= center).length;
       }
+      positionStrip.querySelectorAll<HTMLElement>('i').forEach((bar, i) => {
+        bar.style.flex = String(lines[i + 1] - lines[i]);
+        bar.toggleAttribute('data-current', i === current);
+      });
       paper.style.setProperty('--start', lines[current] * 100 + '%');
       paper.style.setProperty('--end', lines[current + 1] * 100 + '%');
       paper.style.setProperty('--bar-start', (track.offsetLeft + lines[current] * track.clientWidth) + 'px');
@@ -646,6 +676,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       event.stopPropagation();
       menu.open = false;
       menu.querySelector('summary')!.focus();
+    });
+    // Safari leaves focus outside the menu after a click, so catch Escape here too.
+    dialog.addEventListener('cancel', event => {
+      if (!menu.open) return;
+      event.preventDefault();
+      menu.open = false;
     });
     dialog.addEventListener('click', event => {
       if (!menu.contains(event.target as Node)) menu.open = false;
@@ -783,7 +819,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
             centerPart();
             jump(current);
           }
-          allowComparison(false);
+          allowComparison();
         }
         link.hidden = continuation.parentElement!.hidden = true;
         error.hidden = false;
@@ -803,28 +839,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       function loaded() {
         const passage = panel.parentElement!;
         passage.style.setProperty('--' + panel.dataset.notation, `url("${image.src}")`);
-        // Pairs need the matched render too. Until it arrives, or if it fails,
-        // the two original renders stay on the page.
-        const pair = pairImages.get(passage) ?? new Image();
-        const ready = () => {
-          if (![pair, ...passage.querySelectorAll('img')].every(img => img.complete && img.naturalWidth)) return;
-          passage.style.setProperty('--pair', `url("${pair.src}")`);
-          passage.setAttribute('data-ready', '');
-          if (alternate && passage.contains(alternate)) {
-            dialog.style.setProperty('--pair', `url("${pair.src}")`);
-            allowComparison(true);
-          }
-          updateHint();
-        };
-        if (!pairImages.has(passage)) {
-          pairImages.set(passage, pair);
-          pair.addEventListener('load', ready);
-          pair.src = passage.dataset.pair!;
-        }
-        ready();
+        requestPair(passage);
         if (image === alternate) {
           dialog.style.setProperty('--' + panel.dataset.notation, `url("${image.src}")`);
-          allowComparison(!!pairImages.get(passage)?.naturalWidth);
+          allowComparison();
         }
         if (error.hidden) return;
         link.href = continuation.href = image.src;

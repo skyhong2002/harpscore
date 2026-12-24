@@ -759,6 +759,20 @@ MuseScore {
         self.qml("move.currentIndex = 0; row.value = 9")
         self.assertEqual(self.qml("systemHelp.text"), "The score now has 4 systems.")
 
+    def test_resizing_keeps_a_confirmed_move_but_changing_it_does_not(self):
+        self.open_dialog()
+        self.qml(f"layoutRows = {self.rows([4, 4, 4, 4])}")
+        self.app.clipboard().setText("HarpScore layout v1\nSystem 2\nTake first from next system")
+        self.click_control("pasteButton")
+        self.qml("confirmMove.checked = true")
+        wide = self.qml("requestSummary")
+        self.view.resize(360, 560)
+        QTest.qWait(50)
+        self.assertNotEqual(self.qml("requestSummary"), wide)
+        self.assertTrue(self.qml("confirmMove.checked"))
+        self.qml("row.value = 1")
+        self.assertFalse(self.qml("confirmMove.checked"))
+
     def test_fixed_rows_refuse_a_move_that_would_empty_a_system(self):
         self.open_dialog()
         self.qml(f"layoutRows = {self.rows([4, 4, 1, 4])}; row.value = 2; move.currentIndex = 1")
