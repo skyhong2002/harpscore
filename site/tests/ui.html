@@ -185,6 +185,43 @@
         check(!split.length, 'accidentals stay with their notes, ' + [passage, width, mode, scale, split.slice(0, 3)].join(' '));
       }
     }
+    // Choosing a bar that fits must show all of it, up to both barlines.
+    for (const passage of ['9-12', '33-36']) {
+      await load(prefix + 'jianpu/?passage=' + passage);
+      const panel = get('[data-passage-panel="' + passage + '"]');
+      await Promise.all([...panel.querySelectorAll('img')].map(image => { image.loading = 'eager'; return image.decode(); }));
+      for (let i = 0; i < 100 && !panel.hasAttribute('data-ready'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+      panel.querySelector('.excerpt').click();
+      const area = get('.detail-paper'), missing = [];
+      let fitted = 0;
+      for (const width of [320, 390, 412, 560, 1440]) {
+        frame.width = width;
+        frame.contentWindow.dispatchEvent(new Event('resize'));
+        for (const mode of ['[data-solo="numbered"]', '[data-solo="staff"]', '.duet']) for (const scale of ['.zoom', '.max']) {
+          get(mode).click();
+          get(scale).click();
+          await get('.detail-paper img').decode();
+          const both = mode === '.duet';
+          for (const [bar, button] of [...visible('.pan button')].entries()) {
+            button.click();
+            for (const id of both ? ['numbered', 'staff'] : [mode.match(/"(\w+)"/)[1]]) {
+              const strips = both ? [...doc().querySelectorAll('.detail-paper .spread [data-source="' + id + '"]')] : [get('.detail-paper img')];
+              const box = strips[0].getBoundingClientRect(), lane = both && strips[0].closest('.lane').getBoundingClientRect();
+              const view = lane && lane.width ? lane : { left: get(both ? '.detail-paper .part-name' : '.detail-paper .part-labels').getBoundingClientRect().right,
+                right: area.getBoundingClientRect().left + area.clientWidth };
+              const lines = [0, ...linesFor(passage, id, both), 1], [start, end] = [lines[bar], lines[bar + 1]];
+              if (box.left + start * box.width < view.left - 1 || box.left + end * box.width > view.right + 1) continue;
+              fitted++;
+              // Barlines are at most .5% wide, and the outer two stand 1.5% inside the crop.
+              strips.flatMap(masks).forEach((limit, part) => {
+                if (limit.from / 100 > start + .006 || limit.to / 100 < end - (bar === 3 ? .02 : .006)) missing.push([width, mode, scale, id, 'part ' + part, 'bar ' + bar].join(' '));
+              });
+            }
+          }
+        }
+      }
+      check(fitted > 100 && !missing.length, 'a chosen bar is shown whole in ' + passage + ', ' + fitted + ' views, missing ' + missing.length + ': ' + missing.slice(0, 4).join('; '));
+    }
     // Reading a canvas can be blocked. Everything else must still work.
     await load(prefix + 'jianpu/');
     let asked = 0;

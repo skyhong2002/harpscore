@@ -618,21 +618,34 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
           }
           return found;
         }
+        // Every barline is a group of its own. Joined to a note close behind it, it
+        // would take that note along when it leaves the view. A lone Jianpu 1 is as
+        // narrow, so go by the known places. The outer two stand just inside the crop.
+        const barlines = lines.map((line, i) => {
+          const reach = canvas.width * (i % 4 ? .004 : .016), middle = line * canvas.width;
+          let from = Math.max(0, Math.round(middle - reach)), to = Math.min(canvas.width, Math.round(middle + reach));
+          const tallest = Math.max(...strokes.slice(from, to));
+          while (from < to && strokes[from] < tallest * .8) from++;
+          while (to > from && strokes[to - 1] < tallest * .8) to--;
+          return [from, to];
+        });
         // Beams tie staff notes together. They may be cut between notes. Jianpu has
         // none, and its small accidentals would be too short for the second pass.
         const beamed = source.closest<HTMLElement>('[data-notation]')!.dataset.notation === 'staff';
-        return collect(0, canvas.width, 7, 20)
-          .flatMap(group => beamed && group[1] - group[0] > 60 ? collect(group[0], group[1], 16, 18) : [group])
-          .map(([start, end]): Group => {
-            // A lone Jianpu 1 is as narrow as a barline, so go by the known
-            // barlines. The outer two stand just inside the crop.
-            const middle = (start + end) / 2 / canvas.width;
-            const barline = end - start <= 6 && lines.some((line, i) => Math.abs(middle - line) < (i % 4 ? .004 : .016));
-            // The arm of a 4, a notehead's edge and a small sharp are too thin to
-            // count, up to three units on either side. Barlines have no such tips.
-            const tip = barline ? 0 : 6;
-            return { start: (start - tip) / canvas.width, end: (end + tip) / canvas.width, barline };
-          });
+        const edges = [0, ...barlines.flat(), canvas.width];
+        const share = ([start, end]: number[], barline: boolean): Group => ({ start: start / canvas.width, end: end / canvas.width, barline });
+        return [
+          ...barlines.map(group => share(group, true)),
+          ...edges.flatMap((from, i) => {
+            const to = edges[i + 1];
+            if (i % 2 || to === undefined) return [];
+            return collect(from, to, 7, 20)
+              .flatMap(group => beamed && group[1] - group[0] > 60 ? collect(group[0], group[1], 16, 18) : [group])
+              // The arm of a 4, a notehead's edge and a small sharp are too thin to
+              // count, up to three units on either side.
+              .map(([start, end]) => share([Math.max(from, start - 6), Math.min(to, end + 6)], false));
+          }),
+        ];
       });
       noteGroups.set(image.src, groups);
       return groups;
@@ -658,12 +671,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         return { own, box, lines, left: window.left, right: window.right, groups: groupsIn(image, original(id), lines) };
       });
       type Limits = { left: number, right: number, groups: Group[], box: DOMRect };
-      function limits({ left, right, groups, box }: Limits) {
+      function limits({ left, right, groups, box }: Limits, clear: number) {
         let from = left, to = right;
         for (const group of groups) {
           const start = box.left + group.start * box.width, end = box.left + group.end * box.width;
           // A barline may touch the edge. Notes stay clear of the fade.
-          const fade = group.barline ? 0 : 6;
+          const fade = group.barline ? 0 : clear;
           if (before && start < left + fade && end > left) from = Math.max(from, end);
           if (after && end > right - fade && start < right) to = Math.min(to, start);
         }
@@ -675,7 +688,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         const rows = scores.map(score => ({ ...score, groups: score.groups[part] ?? [] }));
         // Notations one above the other end at the same place, as far as their notes allow.
         for (let pass = 0; rows.length > 1 && rows[0].left === rows[1].left && pass < 3; pass++) {
-          const all = rows.map(limits);
+          // Only the edge of the view needs room for a fade. Once a limit has moved
+          // between notes, leave out just the notes it still cuts through.
+          const all = rows.map(row => limits(row, pass ? 0 : 6));
           for (const row of rows) {
             row.left = Math.max(...all.map(([from]) => from));
             row.right = Math.min(...all.map(([, to]) => to));
@@ -684,7 +699,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         }
         for (const [i, row] of rows.entries()) {
           const { own, box, lines, groups } = row;
-          const [from, to] = limits(row);
+          const [from, to] = limits(row, rows.length > 1 && rows[0].left === rows[1].left ? 0 : 6);
           const at = (x: number) => (x - box.left) / box.width;
           // Lines that run on past the last whole note fade out over the free space.
           // Without groups, a long fade could cover a note.
