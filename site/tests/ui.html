@@ -551,15 +551,19 @@
         const [digits, staves] = grid[0].querySelectorAll('.strip');
         check(digits.clientWidth > staves.clientWidth * 1.25, 'Jianpu is drawn larger than the staff side by side');
         get('.max').click();
-        const chip = get('.below');
+        const chip = get('.more-parts');
         // The last part was selected, so Max opened on it. Start from the top.
         area.scrollTop = 0;
         area.dispatchEvent(new Event('scroll'));
         check(chip.getClientRects().length && chip.textContent.includes('Chord'), 'name the part below the view');
         chip.click();
         area.dispatchEvent(new Event('scroll'));
-        check(!chip.getClientRects().length && visible('.spread .part-name')[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
-          'jump to the part below');
+        check(chip.dataset.direction === 'above' && chip.textContent.includes('C H. 1') &&
+          visible('.spread .part-name')[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1, 'jump to the part below');
+        check(chip.getBoundingClientRect().top >= area.getBoundingClientRect().bottom - 1 &&
+          chip.getBoundingClientRect().bottom <= get('dialog').getBoundingClientRect().bottom + 1, 'the row for hidden parts never covers the score');
+        chip.click();
+        check(area.scrollTop === 0, 'return to the first part');
         area.scrollTop = 0;
         get('.zoom').click();
         check(!chip.getClientRects().length && visible('.position').length === 1, 'no hint when every part is in view');
@@ -669,6 +673,8 @@
         clientX: rect.right - 12, clientY: rect.bottom - 24 }));
       check(visible('.pan button[aria-current="true"]')[0]?.textContent === (i < 2 ? '34' : '36'), 'desktop bar selection');
       const paper = get('.detail-paper');
+      await get('.detail-paper img').decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       check(paper.scrollWidth > paper.clientWidth, 'desktop magnification');
       const lastPart = () => visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= paper.getBoundingClientRect().bottom + 1;
       if (i) {
@@ -786,15 +792,40 @@
     // A short phone hides the lowest staff at this scale, and the full excerpt hides the button.
     const tall = frame.height;
     frame.height = 667;
-    get('.max').click();
-    get('.detail-paper').scrollTop = 0;
-    get('.detail-paper').dispatchEvent(new Event('scroll'));
-    check(get('.below').getClientRects().length, 'name the staff below a short phone view');
+    frame.contentWindow.dispatchEvent(new Event('resize'));
+    check(get('.more-parts').getClientRects().length, 'name the staff below a short phone view');
     get('.fit').click();
-    check(!get('.below').getClientRects().length, 'the full excerpt has no button to parts below');
+    check(!get('.more-parts').getClientRects().length, 'the full excerpt has no button to parts below');
     get('.max').click();
     frame.height = tall;
     get('.zoom').click();
+    jumps[2].click();
+    // Accidental and note, as shares of each engraving's width (9–12 or 33–36).
+    // Neither may be shown without the other at any scroll position.
+    const accidentals = { '9-12': { numbered: [[241.5, 270, 1152], [496.5, 521.5, 1152]], staff: [[137.5, 180.5, 752], [307.5, 353.5, 752]] },
+      '33-36': { numbered: [[251, 273, 1152], [550, 575.5, 1152]], staff: [[599, 624.5, 747]] } };
+    const shownPassage = get('.detail-paper img').src.match(/(9-12|33-36)/)[1];
+    for (const solo of ['numbered', 'staff']) {
+      get('[data-solo="' + solo + '"]').click();
+      const area = get('.detail-paper'), score = get('.detail-paper img');
+      let split = 0, cut = 0;
+      for (let x = 0; x <= area.scrollWidth - area.clientWidth; x += 3) {
+        area.scrollLeft = x;
+        area.dispatchEvent(new Event('scroll'));
+        const box = score.getBoundingClientRect();
+        const [from, to] = ['from', 'to'].map(side => parseFloat(area.style.getPropertyValue('--' + solo + '-' + side)) / 100);
+        const left = get('dialog .part-labels').getBoundingClientRect().right, right = area.getBoundingClientRect().right;
+        for (const [a, b, width] of accidentals[shownPassage][solo]) {
+          const [start, end] = [a / width, b / width], middle = (start + end) / 2;
+          // The two halves of the group must be on the same side of each limit.
+          if ((from > start + .002 && from < end - .002) || (to > start + .002 && to < end - .002)) split++;
+          const x1 = box.left + start * box.width, x2 = box.left + end * box.width;
+          if (x1 >= left + 6 && x2 <= right - 6 && !(from <= middle && to >= middle)) cut++;
+        }
+      }
+      check(!split, 'no accidental is shown apart from its note in ' + solo + ' ' + shownPassage);
+      check(!cut, 'every whole note group in view stays visible in ' + solo + ' ' + shownPassage);
+    }
     jumps[2].click();
     const toolbar = controls();
     const row = [...get('.detail-bar').children].filter(item => item.getClientRects().length && item.id !== 'detail-title').map(item => item.getBoundingClientRect());

@@ -48,13 +48,26 @@ MuseScore {
         return names;
     }
 
+    // Apply always rebuilds chord notation. Count the parts that get another
+    // name or instrument, which cannot be seen while they are scrolled away.
+    function newInstrument(i) {
+        var part = partModel.get(i), role = roles[part.roleIndex];
+        return role !== "keep" && part.instrument !== instrumentFor[role];
+    }
+    readonly property int changeCount: {
+        var count = 0;
+        for (var i = 0; i < partModel.count; i++)
+            if (assignedNames[i] !== partModel.get(i).name || newInstrument(i)) count++;
+        return count;
+    }
+
     Component.onCompleted: {
         if (!curScore) return;
         for (var i = 0; i < curScore.parts.length; i++) {
             var p = curScore.parts[i];
             var role = Core.roleForPart(p.instrumentId, [p.longName, p.shortName, p.partName]);
             if (role === "chord" && !curScore.staves[p.startTrack / 4].show) role = "keep";
-            partModel.append({name: p.longName || p.partName || ("Part " + (i + 1)),
+            partModel.append({name: p.longName || p.partName || ("Part " + (i + 1)), instrument: String(p.instrumentId || ""),
                               roleIndex: Math.max(0, roles.indexOf(role || "keep"))});
         }
     }
@@ -128,9 +141,14 @@ MuseScore {
                             Label {
                                 id: preview
                                 readonly property string newName: root.assignedNames[partRow.row] || ""
-                                visible: newName !== partRow.partName
-                                text: "→ " + newName
+                                readonly property bool renamed: newName !== partRow.partName
+                                // roleIndex keeps the binding current.
+                                readonly property bool replaced: roleIndex >= 0 && root.newInstrument(partRow.row)
+                                visible: renamed || replaced
+                                text: "→ " + (renamed ? newName : root.chinese ? "更換樂器" : "New instrument")
                                 textFormat: Text.PlainText
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
                                 font.bold: true
                             }
                         }
@@ -141,7 +159,7 @@ MuseScore {
                             currentIndex: roleIndex
                             Accessible.name: root.chinese ? "第 " + (partRow.row + 1) + " 聲部的角色，" + partRow.partName
                                                          : "Role for part " + (partRow.row + 1) + ": " + partRow.partName
-                            Accessible.description: preview.visible ? (root.chinese ? "新名稱為 " : "New name: ") + preview.newName : ""
+                            Accessible.description: preview.visible ? preview.renamed ? (root.chinese ? "新名稱為 " : "New name: ") + preview.newName : preview.text : ""
                             onActivated: function (choice) { partModel.setProperty(partRow.row, "roleIndex", choice); }
                             onActiveFocusChanged: {
                                 if (!activeFocus) return;
@@ -162,8 +180,13 @@ MuseScore {
         RowLayout {
             Layout.fillWidth: true
             Label {
+                id: summary
                 Layout.fillWidth: true
-                text: root.chinese ? partModel.count + " 個聲部" : partModel.count === 1 ? "1 part" : partModel.count + " parts"
+                wrapMode: Text.WordWrap
+                font.bold: root.changeCount > 0
+                text: root.changeCount ? (root.chinese ? "將變更 " + root.changeCount + "／" + partModel.count + " 個聲部"
+                                                       : root.changeCount + " of " + partModel.count + " will change")
+                      : root.chinese ? partModel.count + " 個聲部" : partModel.count === 1 ? "1 part" : partModel.count + " parts"
             }
             Button { text: root.chinese ? "取消" : "Cancel"; horizontalPadding: 12; onClicked: quit() }
             Button {

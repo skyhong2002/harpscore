@@ -250,6 +250,19 @@ HarpScoreJianpu {
         else pages.forceActiveFocus();
     }
 
+    // What the last request held, in one line. The measure may have moved since,
+    // so name its place and not its number.
+    function briefLast(kinds) {
+        var last = lastSettings, parts = [];
+        if (!last) return "";
+        if (last.pages) parts.push(kinds ? (last.pages.length < 8 ? last.pages : ui("pages", "分頁")) : last.pages + ui(" per page", " 大行／頁"));
+        if (last.move) parts.push(kinds ? ui("move", "移動")
+            : last.move === 1 ? ui("take first measure into system " + last.system, "第 " + last.system + " 大行移入首小節")
+                              : ui("send last measure of system " + last.system, "第 " + last.system + " 大行移出末小節"));
+        if (last.gap) parts.push(kinds ? ui("gap", "間距") : last.gap + ui(" sp above staff " + last.staff, " sp，第 " + last.staff + " 譜表上方"));
+        return parts.join(kinds ? " + " : " · ");
+    }
+
     function rowRange(number) {
         var row = layoutRows.rows[number - 1];
         return !row ? "" : row.first === row.last ? String(row.first) : row.first + "–" + row.last;
@@ -684,14 +697,34 @@ HarpScoreJianpu {
                 id: fields
                 width: form.availableWidth
                 spacing: root.height < 350 ? 4 : systemFields.columns === 2 ? 3 : 5
-                Button {
-                    id: lastButton
+                RowLayout {
                     visible: !!root.lastSettings
                     Layout.fillWidth: true
-                    text: root.ui("Load last settings", "載入上次設定")
-                    Accessible.description: root.lastSettings ? root.describeLayout(root.lastSettings.pages, root.lastSettings.system, root.lastSettings.move, root.lastSettings.gap, root.lastSettings.staff) : ""
-                    onActiveFocusChanged: form.reveal(this)
-                    onClicked: root.propose(root.lastSettings)
+                    spacing: 10
+                    Button {
+                        id: lastButton
+                        visible: !!root.lastSettings
+                        Layout.fillWidth: form.compact
+                        horizontalPadding: 12
+                        verticalPadding: form.compact ? 2 : 4
+                        // A small window has no room beside the button, so it names the kinds of change.
+                        text: form.compact ? root.ui("Load last: ", "載入上次：") + root.briefLast(true) : root.ui("Load last settings", "載入上次設定")
+                        Accessible.name: root.ui("Load last settings", "載入上次設定")
+                        Accessible.description: root.lastSettings ? root.describeLayout(root.lastSettings.pages, root.lastSettings.system, root.lastSettings.move, root.lastSettings.gap, root.lastSettings.staff) : ""
+                        onActiveFocusChanged: form.reveal(this)
+                        onClicked: root.propose(root.lastSettings)
+                    }
+                    Label {
+                        id: lastSummary
+                        visible: !form.compact
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        text: root.briefLast(false)
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -703,9 +736,15 @@ HarpScoreJianpu {
                         text: root.ui("Systems per page", "每頁大行數")
                         font.bold: true
                     }
+                    Label {
+                        id: filledNote
+                        visible: root.justPasted
+                        text: "✓" + (root.width < 425 ? "" : root.ui(" Filled in", " 已填入"))
+                        Accessible.name: root.ui("Filled in", "已填入")
+                    }
                     Button {
                         id: pasteButton
-                        text: root.justPasted ? root.ui("Filled in", "已填入") : root.width < 360 ? root.ui("Paste", "貼上") : root.ui("Paste settings", "貼上設定")
+                        text: root.width < 360 ? root.ui("Paste", "貼上") : root.ui("Paste settings", "貼上設定")
                         horizontalPadding: 10
                         verticalPadding: 2
                         Accessible.name: root.ui("Paste settings", "貼上設定")
@@ -977,13 +1016,14 @@ HarpScoreJianpu {
                                     enabled: gap.checked
                                     text: "9"
                                     Accessible.name: root.ui("Minimum gap in staff spaces", "最小間距，單位為譜距")
-                                    Accessible.description: gapFix.visible ? root.disabledReason : gapHelp.text
+                                    Accessible.description: gapFix.visible ? root.disabledReason : (gapHelp.showsMove ? root.ui("1 sp = one line spacing. ", "1 sp 等於相鄰兩線的距離。") : "") + gapHelp.text
                                     onActiveFocusChanged: form.reveal(this)
                                 }
                             }
                         }
                         Label {
                             id: gapHelp
+                            readonly property bool showsMove: form.compact && root.height < 350 && move.currentIndex > 0
                             Layout.fillWidth: true
                             visible: (gap.checked || !gap.enabled)
                                      && (!gapFix.visible || gapFix.compact)
@@ -998,6 +1038,8 @@ HarpScoreJianpu {
                                   : !root.validGap ? root.ui("Invalid gap. Enter a value above 0 sp, such as 9.5.", "請輸入大於 0 的間距，例如 9.5。")
                                   : root.staffCount < 2 ? root.ui("Gaps need two staves.", "調整間距至少需要兩個譜表。")
                                   : !gap.enabled ? root.ui("A gap needs a numbered staff with a visible staff above it.", "簡譜譜表的上方須有可見譜表。")
+                                  // The move has scrolled off a small window. It uses the same system.
+                                  : showsMove ? root.ui("Also: ", "同時移動：") + move.displayText
                                   : root.chinese && root.width < 290 ? "1 sp 為相鄰線距。"
                                   : root.width < 360 ? root.ui("1 sp = one line spacing.", "1 sp 等於相鄰兩線的距離。")
                                   : root.ui("1 sp is the distance between adjacent staff lines.", "1 sp 等於五線譜相鄰兩線的距離。")

@@ -248,7 +248,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       <span class="highlight" aria-hidden="true"></span>
       <div class="duo-reader" role="img" aria-label={t('同聲部簡譜與五線譜對照', 'Jianpu and staff notation paired by part')}><div class="spread"></div></div>
     </div>
-    <button class="below" type="button" hidden data-label={t('往下看', 'More below')}></button>
+    <button class="more-parts" type="button" hidden data-below={t('往下看', 'More below')} data-above={t('往上看', 'More above')}></button>
     <div class="navigator">
       <p>{t('全段 · 點選小節與聲部定位', 'Full passage · Select a bar and part to navigate')}</p>
       <div class="duo-reader"></div>
@@ -338,7 +338,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     const heading = dialog.querySelector('strong')!;
     const solos = [...dialog.querySelectorAll<HTMLButtonElement>('[data-solo]')];
     const pairedOverview = dialog.querySelector<HTMLElement>('.paired-overview')!;
-    const below = dialog.querySelector<HTMLButtonElement>('.below')!;
+    const moreParts = dialog.querySelector<HTMLButtonElement>('.more-parts')!;
     const isFit = () => fit.getAttribute('aria-pressed') === 'true';
     const primary = () => dialog.hasAttribute('data-clefs') ? 'staff' : 'numbered';
     // Switching needs both originals. Only the paired view needs the matched render.
@@ -434,6 +434,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       staff = [0, ...passage.dataset.pairLines!.split(',').map(Number), 1];
     }
     function centerPart() {
+      reserveMoreParts();
       if (pairedOverview.clientHeight) {
         if (pairedOverview.dataset.only) voice = Number(pairedOverview.dataset.only);
         const row = pairedOverview.querySelectorAll<HTMLElement>('.voice')[Math.floor(current / 2) * 4 + voice];
@@ -517,7 +518,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
     function position() {
       if (!paper.clientWidth) {
-        below.hidden = true;
+        moreParts.hidden = true;
         locate();
         return;
       }
@@ -570,8 +571,80 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         staffMarker.style.left = paper.offsetLeft + staffLeft + 'px';
         staffMarker.style.width = Math.max(0, staffRight - staffLeft) + 'px';
       }
+      keepNotesWhole();
       locate();
-      showBelow();
+      nameHiddenParts();
+    }
+    // A fade or a cut through an accidental turns a flat 7 into a plain 7. Find
+    // the note groups in each engraving, and end the visible music between them.
+    const noteGroups = new Map<string, number[][]>();
+    function groupsIn(image: HTMLImageElement, width: number) {
+      const known = noteGroups.get(image.src);
+      if (known) return known;
+      if (!image.complete || !image.naturalWidth) return [];
+      const canvas = document.createElement('canvas');
+      canvas.width = width * 2;
+      canvas.height = Math.round(canvas.width * image.naturalHeight / image.naturalWidth);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return [];
+      context.imageSmoothingQuality = 'high';
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      // Longest vertical stroke in each column, in half units of the 160 dpi crop.
+      // Staff lines, ties and underlines stay thin, so they may be cut.
+      const strokes = Array.from({ length: canvas.width }, (_, x) => {
+        let longest = 0, run = 0;
+        for (let y = Math.ceil(canvas.height * .02); y < canvas.height; y++) {
+          run = data[(y * canvas.width + x) * 4] < 150 ? run + 1 : 0;
+          longest = Math.max(longest, run);
+        }
+        return longest;
+      });
+      function collect(from: number, to: number, stroke: number, gap: number) {
+        const found: number[][] = [];
+        for (let x = from; x < to; x++) {
+          if (strokes[x] <= stroke) continue;
+          const last = found.at(-1);
+          if (last && x - last[1] < gap) last[1] = x + 1;
+          else found.push([x, x + 1]);
+        }
+        return found;
+      }
+      // Beams tie a whole staff bar together. They may be cut between notes.
+      const groups = collect(0, canvas.width, 7, 20)
+        .flatMap(group => group[1] - group[0] > 100 ? collect(group[0], group[1], 16, 14) : [group])
+        .map(group => group.map(x => x / canvas.width));
+      noteGroups.set(image.src, groups);
+      return groups;
+    }
+    function keepNotesWhole() {
+      const passage = alternate.closest<HTMLElement>('.versions')!;
+      const original = (id: string) => passage.querySelector<HTMLImageElement>(`[data-notation="${id}"] img`)!;
+      const view = paper.getBoundingClientRect();
+      for (const id of isDuet() ? ['numbered', 'staff'] : [primary()]) {
+        const image = !isDuet() ? detail : id === 'staff' ? pairImages.get(passage)! : original(id);
+        const track = isDuet() ? spread.querySelector<HTMLElement>(`[data-source="${id}"]`)! : detail;
+        const box = track.getBoundingClientRect();
+        // Side by side, each notation has its own window. Otherwise the part names end it.
+        const lane = track.closest<HTMLElement>('.lane')?.getBoundingClientRect();
+        const window = lane?.width ? lane : { left: view.left + readingInset(ruler()), right: view.left + paper.clientWidth };
+        const at = (x: number) => (x - box.left) / box.width;
+        const before = paper.hasAttribute('data-previous'), after = paper.hasAttribute('data-more');
+        const fade = 6 / box.width;
+        let from = before ? at(window.left) : -fade, to = after ? at(window.right) : 1 + fade;
+        const [left, right] = [from, to];
+        for (const [start, end] of groupsIn(image, Number(original(id).getAttribute('width')))) {
+          if (before && start < left + fade && end > left) from = end;
+          if (after && end > right - fade && start < right) to = Math.min(to, start);
+        }
+        const lines = !isDuet() ? boundaries : id === 'staff' ? staff : numbered;
+        const inside = (x: number) => Math.min(to, Math.max(from, x)) * 100 + '%';
+        for (const [name, value] of Object.entries({ from: from * 100 + '%', to: to * 100 + '%', 'bar-from': inside(lines[current]), 'bar-to': inside(lines[current + 1]) })) {
+          paper.style.setProperty(`--${id}-${name}`, value);
+        }
+      }
     }
     function locate() {
       if (isDuet()) {
@@ -636,10 +709,16 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       centerPart();
       jump(current);
     });
-    window.addEventListener('resize', () => {
+    function settle() {
       if (!dialog.open) return;
       centerPart();
       jump(current);
+    }
+    window.addEventListener('resize', settle);
+    // Until a newly chosen score is decoded, it keeps the height of the last one.
+    detail.addEventListener('load', () => {
+      if (dialog.open) rememberPart();
+      settle();
     });
     // Tab moves through both halves in document order. The browser scrolls
     // the focused button into view before focusin. Record just that offset
@@ -670,22 +749,28 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       if ((row >= 4) !== (current >= 2)) current = row >= 4 ? 2 : 0;
       locate();
     });
-    // Name the parts that are out of view instead of leaving a cut row unexplained.
-    function showBelow() {
-      const bottom = paper.getBoundingClientRect().bottom;
+    // Name the parts that are out of view, in a row of its own below the score.
+    // The row stays while there is anything to scroll to, so it never resizes
+    // the view during scrolling.
+    function nameHiddenParts() {
+      if (paper.scrollHeight - paper.clientHeight <= 2) return;
+      const { top, bottom } = paper.getBoundingClientRect();
       const atEnd = paper.scrollTop + paper.clientHeight >= paper.scrollHeight - 2;
+      const boxes = [...anchors()].map(label => label.getBoundingClientRect());
       // A part name in a single score sits at mid-staff. In a pair it spans the row.
       const slack = isDuet() ? -10 : 20;
-      const hidden = atEnd ? [] : [...anchors()].flatMap((label, i) =>
-        label.getBoundingClientRect().bottom + slack > bottom ? partNames[i] : []);
-      below.hidden = !hidden.length;
-      below.textContent = `↓ ${below.dataset.label} · ${hidden.join(', ')}`;
-      below.style.bottom = dialog.getBoundingClientRect().bottom - bottom + 8 + 'px';
-      below.style.left = paper.offsetLeft + paper.clientWidth / 2 + 'px';
+      const after = atEnd ? [] : partNames.filter((_, i) => boxes[i].bottom + slack > bottom);
+      const before = partNames.filter((_, i) => boxes[i].top - slack < top);
+      const down = after.length > 0 || !before.length;
+      moreParts.dataset.direction = down ? 'below' : 'above';
+      moreParts.textContent = `${down ? '↓' : '↑'} ${down ? moreParts.dataset.below : moreParts.dataset.above} · ${(down ? after : before).join(', ') || partNames.at(-1)}`;
     }
-    below.addEventListener('click', () => {
-      paper.scrollTop = paper.scrollHeight;
-      paper.focus({ preventScroll: true });
+    function reserveMoreParts() {
+      moreParts.hidden = true;
+      moreParts.hidden = !paper.clientWidth || isFit() || paper.scrollHeight - paper.clientHeight <= 12;
+    }
+    moreParts.addEventListener('click', () => {
+      paper.scrollTop = moreParts.dataset.direction === 'below' ? paper.scrollHeight : 0;
     });
     paper.addEventListener('scroll', () => {
       if (!dialog.open) return;
@@ -1021,17 +1106,25 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   dialog:has([data-previous]) p.pan::before { content: '←' / ''; }
   dialog:has([data-more]) p.pan::after { content: '→' / ''; }
   dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: 165%; }
-  dialog:has(.fit[aria-pressed="false"]) .detail-paper[data-more] { mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent); }
   .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .15rem .75rem; color: var(--muted); font-size: .9rem; }
   div.pan { flex: 1 1 20rem; max-width: 22rem; }
   .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
-  .pan button[aria-current="true"] { background: var(--accent); color: white; }
+  /* Solid indigo marks the view and notation. Bars and parts are places within it. */
+  .pan button[aria-current="true"], .part-filter button[aria-pressed="true"] {
+    background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+  }
   dialog:has(.fit[aria-pressed="true"]) :is(p.pan, .bar-marker) { display: none; }
   dialog:has(.fit[aria-pressed="true"]) .fit-hint { display: block; flex-basis: 100%; margin: 0; text-align: center; color: var(--muted); font: 500 .85rem/1.5 var(--sans); }
   dialog:has(.fit[aria-pressed="true"]) .swipe { display: none; }
   dialog:has(.fit[aria-pressed="true"]) .bar-name { display: inline; }
   dialog:has(.fit[aria-pressed="false"]) .detail-paper .strip {
-    mask-image: linear-gradient(to right, #000b var(--start), black var(--start) var(--end), #000b var(--end));
+    mask-image: linear-gradient(to right, transparent var(--from), #000b calc(var(--from) + 6px) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) calc(var(--to) - 6px), transparent var(--to));
+  }
+  .detail-paper [data-source="numbered"], dialog:not([data-clefs]) .detail-paper img {
+    --from: var(--numbered-from); --to: var(--numbered-to); --bar-from: var(--numbered-bar-from); --bar-to: var(--numbered-bar-to);
+  }
+  .detail-paper [data-source="staff"], dialog[data-clefs] .detail-paper img {
+    --from: var(--staff-from); --to: var(--staff-to); --bar-from: var(--staff-bar-from); --bar-to: var(--staff-bar-to);
   }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
@@ -1153,7 +1246,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .voice + .voice { border-top: 1px solid var(--line); border-radius: 0; }
   .part-name { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; text-align: left; font: 650 .75rem/1.45 var(--sans); background: white; color: var(--accent-ink); }
   .detail-paper :is(.part-name, .part-labels) { box-shadow: -1.1rem 0 white; }
-  .detail-paper[data-previous] :is(.part-name, .part-labels)::after { content: ''; position: absolute; left: 100%; inset-block: 0; width: .85rem; background: linear-gradient(to right, white 25%, transparent); pointer-events: none; }
   .part-name span { color: var(--muted); font-weight: 400; }
   .strip { display: block; position: relative; overflow: hidden; }
   .strip span { position: absolute; background: var(--numbered) center / 100% auto no-repeat; }
@@ -1237,11 +1329,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .notation { display: flex; gap: .12rem; border: 1px solid var(--line); border-radius: 6px; }
   .notation button { min-width: 44px; }
   dialog button:focus-visible { outline-offset: -3px; outline-color: var(--accent); }
-  dialog button:is([aria-pressed="true"], [aria-current="true"]):focus-visible { outline-color: white; }
+  dialog :is(.scale, .notation, .reading-mode) button[aria-pressed="true"]:focus-visible { outline-color: white; }
 
   .highlight { display: none; }
   dialog:not([data-duet]):has(.fit[aria-pressed="false"]) .detail-paper img {
-    mask-image: linear-gradient(to right, #000b var(--start), black var(--start) var(--end), #000b var(--end));
+    mask-image: linear-gradient(to right, transparent var(--from), #000b calc(var(--from) + 6px) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) calc(var(--to) - 6px), transparent var(--to));
   }
   dialog:not([data-duet]) .highlight {
     display: block; position: absolute; top: 0; bottom: 0; left: var(--bar-start); width: var(--bar-width); height: var(--bar-height);
@@ -1311,6 +1403,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     dialog[data-duet]:has(.fit[aria-pressed="false"]) .reading-mode {
       display: flex; gap: .12rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-deep);
     }
+    dialog[data-duet] .more-parts { grid-area: 4 / 1 / auto / -1; }
     .reading-mode button { flex: 1; padding-inline: .4rem; font-size: .84rem; }
     dialog[data-duet] :is(.detail-bar, .detail-tools) { grid-column: 1 / -1; }
     dialog[data-duet]:has(.fit[aria-pressed="false"])[data-map] .detail-paper { width: auto; margin: 0; }
@@ -1372,7 +1465,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         grid-template-columns: minmax(0, 1fr);
       }
       & .spread .lane + .lane { grid-column: 4; }
-      & [data-more] .spread .lane:first-child { mask-image: linear-gradient(to right, black calc(100% - 1.25rem), transparent); }
       & .spread .lane:first-child .strip { grid-area: 1 / 1; }
       & .spread .lane:first-child::after {
         content: ''; grid-area: 1 / 1; align-self: stretch; pointer-events: none; z-index: 1;
@@ -1413,11 +1505,12 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     .detail-tools .detail-legend .reading { display: none; }
     .phone-piece, .phone-piece b { display: block; }
     .phone-piece { font-size: .78rem; line-height: 1.35; }
-    .detail-tools .detail-legend { flex: 0 0 auto; margin-inline: .18rem; }
+    .detail-tools { padding-inline: .5rem; }
+    .detail-tools .detail-legend { flex: 0 0 auto; margin-inline: 0 .15rem; }
     .detail-tools .notation button { padding-inline: .22rem; }
     dialog .detail-tools div.pan,
     dialog[data-duet]:has(.fit[aria-pressed="false"]) .detail-tools div.pan {
-      flex: 1 1 0; margin-inline: .15rem; gap: .15rem;
+      flex: 1 1 0; margin-inline: .15rem 0; gap: .15rem;
     }
     dialog .detail-tools div.pan > span { display: none; }
     .detail-tools div.pan button { min-width: 44px; padding-inline: .25rem; }
@@ -1429,8 +1522,11 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     }
     dialog[data-duet]:has(.fit[aria-pressed="true"]) .fit-hint { display: none; }
   }
-  /* The paired toolbar already names the bars and the layout. */
-  dialog[data-duet] .detail-tools > p.pan { display: none !important; }
+  /* The paired toolbar has room for the scroll hint only in a large window. */
+  @media (max-width: 1199px), (max-height: 859px) {
+    dialog[data-duet] .detail-tools > p.pan { display: none !important; }
+  }
+  dialog[data-duet][data-map] .detail-tools > p.pan { display: none !important; }
   .clef { display: block; height: 2em; width: auto; margin-block: .15rem .05rem; fill: var(--ink); overflow: visible; }
   .lane .clef { display: none; }
   /* Treble and bass look the same size on a staff, so not at one height. */
@@ -1450,6 +1546,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (max-width: 560px) {
     .original summary { padding-inline: 0; font-size: .84rem; }
     .original summary::after { margin-left: .1rem; }
+    dialog:has(.fit[aria-pressed="false"]) .position { flex-basis: 100%; margin-inline: 0; }
     .detail-bar { flex-wrap: nowrap; }
     .detail-bar > * { flex: none; }
     .detail-bar > .phone-piece { flex: 0 1 auto; min-width: 0; overflow: hidden; }
@@ -1457,10 +1554,9 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   @media (min-width: 871px) {
     dialog .detail-tools .position { margin-inline: 0; }
   }
-  .below {
-    position: absolute; z-index: 2; transform: translateX(-50%); min-height: 36px; padding: .3rem .9rem;
-    border: 1px solid var(--accent); border-radius: 999px; background: white; color: var(--accent); font-size: .84rem;
-    box-shadow: 0 6px 18px -8px rgb(31 32 48 / 45%);
+  .more-parts {
+    flex: none; width: 100%; min-height: 44px; border-top: 1px solid var(--line); border-radius: 0;
+    background: var(--paper); color: var(--accent); font-size: .84rem;
   }
-  .below[hidden] { display: none; }
+  .more-parts[hidden] { display: none; }
 </style>

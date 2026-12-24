@@ -533,7 +533,7 @@ MuseScore {
         self.assertTrue(self.qml("pasteButton.enabled && !hasChanges"))
         self.click_control("pasteButton")
         self.assertTrue(self.qml("confirmMove.visible && confirmMove.activeFocus && pasteButton.enabled"))
-        self.assertEqual(self.qml("pasteButton.text"), "Filled in")
+        self.assertTrue(self.qml("filledNote.visible && filledNote.text.includes('Filled in') && pasteButton.text === 'Paste settings'"))
         self.assertIn("system 2 to system 3", self.qml("requestSummary"))
         self.assertIn("9.5 sp above staff 3", self.qml("requestSummary"))
         self.assertTrue(self.qml("received === null"))
@@ -821,6 +821,33 @@ MuseScore {
         self.open_dialog()
         self.qml('saved = "old"; pages.text = "5"; applyButton.clicked()')
         self.assertTrue(self.qml("closed && saved === ''"))
+
+    def test_last_settings_say_what_they_hold(self):
+        saved = "HarpScore layout v1\nSystems per page 4,5\nSystem 2\nSend last to next system\nMinimum gap 9.5 sp above staff 3"
+        for locale, wide, small in (("en_US", "4,5 per page · send last measure of system 2 · 9.5 sp above staff 3", "Load last: 4,5 + move + gap"),
+                                    ("zh_TW", "4,5 大行／頁 · 第 2 大行移出末小節 · 9.5 sp，第 3 譜表上方", "載入上次：4,5 + 移動 + 間距")):
+            with self.subTest(locale=locale):
+                self.addCleanup(QLocale.setDefault, QLocale())
+                QLocale.setDefault(QLocale(locale))
+                self.open_dialog(saved=saved)
+                self.assertEqual(self.qml("lastSummary.text"), wide)
+                self.assertTrue(self.qml("lastSummary.visible && !lastSummary.truncated"))
+                self.view.resize(320, 240)
+                QTest.qWait(30)
+                self.assertEqual(self.qml("lastButton.text"), small)
+                self.assertTrue(self.qml("!lastSummary.visible && lastButton.implicitWidth <= form.availableWidth"))
+                self.view.close()
+
+    def test_ensemble_counts_the_parts_that_change(self):
+        self.open_dialog("HarpScoreEnsemble", 3, piano=(2,))
+        # All stand-in parts are named Chromatic or Piano. The piano starts on Keep.
+        self.assertEqual(self.qml("summary.text"), "2 of 3 will change")
+        self.qml('partModel.setProperty(0, "roleIndex", 0); partModel.setProperty(2, "roleIndex", 0)')
+        self.assertEqual(self.qml("summary.text"), "3 parts")
+        # Another instrument is a change even where the name stays the same.
+        self.qml('partModel.setProperty(1, "name", "DB H."); partModel.setProperty(1, "roleIndex", 3)')
+        self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
+        self.assertTrue(self.qml("newInstrument(1) && !newInstrument(0)"))
 
     def test_unsaved_settings_send_the_user_to_copy_instead(self):
         self.open_dialog()
@@ -1551,7 +1578,8 @@ MuseScore {
         QTest.qWait(40)
         self.assertTrue(self.qml("editHint.visible && editHint.text === '2 edits' && form.needsReview"))
         self.assertTrue(self.qml("jumpButton.font.underline && editHint.font.underline"))
-        self.assertEqual(self.qml("gapHelp.text"), "1 sp = one line spacing.")
+        self.assertEqual(self.qml("gapHelp.text"), "Also: Take first · system 3 → 2")
+        self.assertIn("1 sp = one line spacing.", self.qml("distance.Accessible.description"))
         self.assertEqual(self.qml("editHint.Accessible.description"), self.qml("requestSummary"))
         self.qml('move.currentIndex = 2; distance.text = "7"')
         self.assertEqual(self.qml("editHint.text"), "2 edits")
