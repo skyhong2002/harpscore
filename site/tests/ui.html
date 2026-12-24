@@ -783,6 +783,17 @@
       const edges = [0, 192, 377, 551, 747].map(x => score.left + x * score.width / 747);
       check(edges[index] >= get('dialog .part-labels').getBoundingClientRect().right - 2 && edges[index + 1] <= view.right + 1, 'whole staff bar at the largest phone scale ' + index);
     }
+    // A short phone hides the lowest staff at this scale, and the full excerpt hides the button.
+    const tall = frame.height;
+    frame.height = 667;
+    get('.max').click();
+    get('.detail-paper').scrollTop = 0;
+    get('.detail-paper').dispatchEvent(new Event('scroll'));
+    check(get('.below').getClientRects().length, 'name the staff below a short phone view');
+    get('.fit').click();
+    check(!get('.below').getClientRects().length, 'the full excerpt has no button to parts below');
+    get('.max').click();
+    frame.height = tall;
     get('.zoom').click();
     jumps[2].click();
     const toolbar = controls();

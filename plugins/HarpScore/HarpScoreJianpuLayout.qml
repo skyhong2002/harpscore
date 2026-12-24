@@ -54,6 +54,7 @@ HarpScoreJianpu {
     }
     property var layoutRows: ({fixed: false, rows: []})
     property var lastSettings: null
+    property bool requestSaved: true
     property bool pristine: false
     property bool justPasted: false
     property string pasteError: ""
@@ -127,6 +128,8 @@ HarpScoreJianpu {
                      : gap.checked && /gap|spacer/.test(raw) ? "gap" : counts && !targetsSystem ? "pages" : targetsSystem ? "move" : "";
         stoppedReason = outcome;
         stoppedRequest = settingsText();
+        // The form now holds the newest settings. Older ones must not replace them.
+        lastSettings = null;
         resetRun();
         layoutRows = currentRows();
         outcome = "";
@@ -1394,7 +1397,8 @@ HarpScoreJianpu {
                     visible: !root.unchanged
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: root.ui("To try again after review, reopen Adjust Layout and choose Load last settings.", "核對樂譜後要再調整，重開「調整版面」並選「載入上次設定」。")
+                    text: root.requestSaved ? root.ui("To try again after review, reopen Adjust Layout and choose Load last settings.", "核對樂譜後要再調整，重開「調整版面」並選「載入上次設定」。")
+                          : root.ui("To try again after review, copy these settings now, then reopen Adjust Layout and choose Paste settings. They could not be saved for next time.", "核對樂譜後要再調整，請先複製設定，重開「調整版面」後選「貼上設定」。這次的設定無法保留到下次。")
                 }
                 Item { Layout.fillHeight: true }
             }
@@ -1501,7 +1505,7 @@ HarpScoreJianpu {
                         var page = warnings.findIndex(function (w) { return w.includes("systems per page limited"); });
                         if (page < 0) page = warnings.findIndex(function (w) { return w.includes("pageStarts"); });
                         var reason = root.failed ? report.errors[0] : warnings.splice(Math.max(0, page), 1)[0];
-                        root.saveRequest(root.settingsText());
+                        root.requestSaved = root.saveRequest(root.settingsText());
                         root.nothingApplied = !root.failed && !!report.staves && !report.staves.length;
                         root.outcome = root.explain(reason);
                         root.otherWarnings = warnings.map(root.explain);

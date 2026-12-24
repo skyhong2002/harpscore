@@ -601,7 +601,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     function jump(index: number) {
       current = index;
       if (!paper.clientWidth) {
-        locate();
+        position();
         return;
       }
       const track = ruler();

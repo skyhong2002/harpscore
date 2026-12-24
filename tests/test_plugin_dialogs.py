@@ -85,7 +85,8 @@ MuseScore {
     function convertScore(options) { received = options; runs++; state = stateAfter }
     function resetRun() { report = {errors: [], warnings: []} }
     property string saved: ""
-    function saveRequest(text) { saved = text }
+    property bool canSave: true
+    function saveRequest(text) { if (canSave) saved = text; return canSave }
     function savedRequest() { return "SAVED" }
     property var rows: ({fixed: false, rows: []})
     function currentRows() { return rows }
@@ -820,6 +821,62 @@ MuseScore {
         self.open_dialog()
         self.qml('saved = "old"; pages.text = "5"; applyButton.clicked()')
         self.assertTrue(self.qml("closed && saved === ''"))
+
+    def test_unsaved_settings_send_the_user_to_copy_instead(self):
+        self.open_dialog()
+        self.qml('canSave = false; pages.text = "3"; report.warnings.push("Review"); applyButton.clicked()')
+        self.assertIn("copy these settings now", self.qml("reuseHelp.text"))
+        self.assertNotIn("Load last settings", self.qml("reuseHelp.text"))
+        self.assertTrue(self.qml("copyButton.visible"))
+
+    def test_going_back_never_offers_settings_older_than_the_form(self):
+        self.open_dialog(saved="HarpScore layout v1\nSystems per page 3")
+        self.assertTrue(self.qml("lastButton.visible"))
+        self.qml('state = stateAfter = "same"; pages.text = "5"; report.errors.push("Stopped"); applyButton.clicked()')
+        self.assertTrue(self.qml("unchanged"))
+        self.qml("backToSettings()")
+        self.assertTrue(self.qml("pages.text === '5' && !lastButton.visible"))
+
+    def test_last_settings_file_uses_the_real_plugin_functions(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        for module, body in (("MuseScore", """Item {
+    signal run()
+    property string title
+    property string version
+    property string description
+    property string categoryCode
+    property string thumbnailName
+    property bool requiresScore
+}"""), ("FileIO", """QtObject {
+    property string source
+    property var text: null
+    property bool blocked: false
+    property bool broken: false
+    function exists() { return text !== null }
+    // The host appends a line break to what it reads.
+    function read() { if (broken) throw new Error("read"); return text + "\\n" }
+    function write(value) { if (broken) throw new Error("write"); if (blocked) return false; text = value; return true }
+}""")):
+            (root / module).mkdir()
+            (root / module / "qmldir").write_text(f"module {module}\n{module} 3.0 {module}.qml\n")
+            (root / module / f"{module}.qml").write_text("import QtQuick\n" + body)
+        for filename in ("HarpScoreJianpu.qml", "jianpu-core.js"):
+            shutil.copy(PLUGIN / filename, root)
+        self.view = QQuickView()
+        self.addCleanup(self.view.close)
+        self.view.engine().addImportPath(str(root))
+        self.view.setSource(QUrl.fromLocalFile(str(root / "HarpScoreJianpu.qml")))
+        self.assertIsNotNone(self.view.rootObject(), self.view.errors())
+        self.assertTrue(self.qml("requestFile.source.endsWith('/last-layout.txt')"))
+        self.assertEqual(self.qml("savedRequest()"), "")
+        self.assertTrue(self.qml("saveRequest('HarpScore layout v1\\nSystem 2')"))
+        self.assertEqual(self.qml("savedRequest()"), "HarpScore layout v1\nSystem 2")
+        self.assertFalse(self.qml("requestFile.blocked = true, saveRequest('new')"))
+        self.assertEqual(self.qml("savedRequest()"), "HarpScore layout v1\nSystem 2")
+        self.assertFalse(self.qml("requestFile.broken = true, saveRequest('new')"))
+        self.assertEqual(self.qml("savedRequest()"), "")
 
     def test_last_settings_that_do_not_fit_or_parse_are_not_offered(self):
         for saved in ("", "nonsense", "HarpScore layout v1\nSystem 99\nTake first from next system",

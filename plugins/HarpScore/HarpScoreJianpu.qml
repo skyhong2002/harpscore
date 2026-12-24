@@ -26,8 +26,9 @@ MuseScore {
 
     FileIO { id: requestFile; source: Qt.resolvedUrl("last-layout.txt").toString().replace(/^file:\/\//, "") }
     // Layout values only, for reopening the dialog after a review. No score or part names.
+    // write() reports a read-only or blocked file by returning false.
     function saveRequest(text) {
-        try { requestFile.write(text); } catch (e) {}
+        try { return !!requestFile.write(text); } catch (e) { return false; }
     }
     function savedRequest() {
         try { return requestFile.exists() ? String(requestFile.read()).trim() : ""; } catch (e) { return ""; }
