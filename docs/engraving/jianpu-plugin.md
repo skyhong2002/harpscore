@@ -23,7 +23,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 ## 五線譜＋數字標音
 
-在五線譜副本執行 **HarpScore: Staff + Pitch Numbers**。MuseJazz Text 手寫體數字只標音高，節奏保留在五線譜。升降、八度點與八度雙音的 ⑧ 見 J16b。改音、換行或改變譜距後重新執行，只重建這個指令加的標音。切換到全簡譜時從原始五線譜另存。
+在五線譜副本執行 **HarpScore: Staff + Pitch Numbers**。MuseJazz Text 手寫體數字只標音高，節奏保留在五線譜。八度雙音只寫上方音的數字，升降與八度點依 J16b 標示。改音、換行或改變譜距後重新執行，只重建這個指令加的標音。切換到全簡譜時從原始五線譜另存。
 
 ```sh
 python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels

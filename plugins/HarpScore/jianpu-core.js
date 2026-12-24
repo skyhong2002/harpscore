@@ -694,21 +694,17 @@ function quarterCorrection(gaps, width, stretch, uniformRow) {
 function pitchLabels(notes, role, profile, accidentals) {
     if (role !== "melody" && role !== "bass") return [];
     var base = Math.floor(profile.unpointed[role] / 12) - 1;
-    var labels = notes.filter(function (n) { return !n.tieIn && n.visible !== false; })
-        .sort(function (a, b) { return b.pitch - a.pitch; })
-        .map(function (n) {
-            var letter = tpcLetter(n.tpc), oct = spelledOctave(n.pitch, n.tpc);
-            var key = letter + oct, alter = tpcAlter(n.tpc);
-            var mark = alter === (accidentals[key] || 0) ? "" :
-                       ({"-2": "𝄫", "-1": "♭", "0": "♮", "1": "♯", "2": "𝄪"})[alter];
-            accidentals[key] = alter;
-            return {digit: String(degree(letter)), mark: mark, octave: oct - base};
-        });
-    if (labels.length === 2 && labels[0].digit === labels[1].digit &&
-            labels[0].octave === labels[1].octave + 1 && isOctavePair(notes)) {
-        labels[1].doubleOctave = true;
-        labels[1].mark = labels[1].mark || labels[0].mark;
-        return [labels[1]];
-    }
-    return labels;
+    var attacks = notes.filter(function (n) { return !n.tieIn && n.visible !== false; })
+        .sort(function (a, b) { return b.pitch - a.pitch; });
+    // The staff already shows the octave. Only the upper note is read as a
+    // cue, so the unprinted lower note must not consume an accidental.
+    if (isOctavePair(attacks)) attacks.pop();
+    return attacks.map(function (n) {
+        var letter = tpcLetter(n.tpc), oct = spelledOctave(n.pitch, n.tpc);
+        var key = letter + oct, alter = tpcAlter(n.tpc);
+        var mark = alter === (accidentals[key] || 0) ? "" :
+                   ({"-2": "𝄫", "-1": "♭", "0": "♮", "1": "♯", "2": "𝄪"})[alter];
+        accidentals[key] = alter;
+        return {digit: String(degree(letter)), mark: mark, octave: oct - base};
+    });
 }

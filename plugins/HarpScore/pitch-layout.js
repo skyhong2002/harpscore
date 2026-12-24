@@ -43,10 +43,10 @@ function metrics(item) {
         below += 0.46*Math.max(0,-l.octave);
         if (j) below += 1.65 + 0.46*Math.max(0,l.octave);
     }
-    return {above:above, below:below, left:accidental ? 1.1 : 0.46, right:item.labels[0].doubleOctave ? 1.47 : 0.46};
+    return {above:above, below:below, left:accidental ? 1.1 : 0.46, right:0.46};
 }
 
-function candidates(row, item, minX, maxX, tight) {
+function candidates(row, item, minX, maxX, tight, previousRight) {
     var result = [], m = metrics(item), stack = item.labels.length>1;
     var upper = Math.max(item.ceiling, item.y-8.2), lower = item.y-0.23;
     var scales = stack ? [0.82,0.73,0.65,0.6] : [1,0.91,0.81,0.73,0.67];
@@ -64,6 +64,8 @@ function candidates(row, item, minX, maxX, tight) {
         if (tight && s===scales.length-1) { lower = item.y-0.15; pad=0.08; }
         for (var k=0; k<shifts.length; k++) {
             var dx = shifts[k], x = item.x + dx;
+            // An accidental reaches left of the digit even when dx is zero.
+            if (previousRight !== undefined && x-m.left*scale < previousRight) continue;
             if ((dx<0 && x-m.left*scale<minX) || (dx>0 && x+m.right*scale>maxX)) continue;
             var bands = inkBands(row,x-m.left*scale-pad,x+m.right*scale+pad,upper,lower);
             var top = upper;
@@ -86,10 +88,10 @@ function placePitchRow(row, group) {
     var i, j;
     for (i=0; i<group.length; i++) {
         var e=group[i];
-        var minX = i ? (group[i-1].x+e.x)/2+0.07 : e.x-3.5;
-        var maxX = i+1<group.length ? (group[i+1].x+e.x)/2-0.07 : e.x+3.5;
-        e.slots = candidates(row,e,minX,maxX,false);
-        if (!e.slots.length) e.slots = candidates(row,e,minX,maxX,true);
+        e.minX = i ? (group[i-1].x+e.x)/2+0.07 : e.x-3.5;
+        e.maxX = i+1<group.length ? (group[i+1].x+e.x)/2-0.07 : e.x+3.5;
+        e.slots = candidates(row,e,e.minX,e.maxX,false);
+        if (!e.slots.length) e.slots = candidates(row,e,e.minX,e.maxX,true);
         e.preferred = e.y-1.23;
         if (e.slots.length) e.preferred = Math.min(e.preferred,Math.max.apply(null,e.slots.map(function(q){return q.b;})));
     }
@@ -99,6 +101,22 @@ function placePitchRow(row, group) {
             if (group[j].bar===item.bar && Math.abs(group[j].x-item.x)<24)
                 target = Math.min(target,group[j].preferred);
         var best = Infinity;
+        var left = metrics(item).left;
+        var prev = i ? group[i-1] : null;
+        var edge = prev ? prev.x+prev.shift+0.46*prev.scale+0.08 : -Infinity;
+        if (left>0.46 && item.x-left<edge) {
+            var clear = candidates(row,item,item.minX,item.maxX,false,edge);
+            if (!clear.length) clear = candidates(row,item,item.minX,item.maxX,true,edge);
+            if (clear.length) item.slots = clear;
+        }
+        // If a beam cuts one number off from the run, try the smaller
+        // clearances above the beam before dropping it below the beam.
+        if (item.slots.length && item.slots.every(function(q){return q.a>target+2.4;})) {
+            var aligned = candidates(row,item,item.minX,item.maxX,true,edge).filter(function(q){
+                return q.a<=target+0.7 && q.b>=target-0.7 && Math.abs(q.dx)<=0.6;
+            });
+            if (aligned.length) item.slots = aligned;
+        }
         for (var slot of item.slots) {
             var baseline = Math.max(slot.a,Math.min(slot.b,target));
             var cost = slot.cost+Math.abs(baseline-target)+0.55*Math.max(0,item.y-baseline-2.4);

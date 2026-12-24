@@ -126,8 +126,19 @@ class CoreRules(unittest.TestCase):
         cases = [{"fn": "pitchLabels", "role": role, "meta": {"bass": "C4"},
                   "bars": [[octave, hidden]]} for role in ["bass", "chord", None]]
         result = run_core(cases)
-        self.assertEqual(result[0], [[[{"digit": "1", "octave": -1, "mark": "", "doubleOctave": True}], []]])
+        self.assertEqual(result[0], [[[{"digit": "1", "octave": 0, "mark": ""}], []]])
         self.assertEqual(result[1:], [[[[], []]], [[[], []]]])
+
+    def test_staff_octave_cue_tracks_only_the_upper_accidental(self):
+        pair = ev(0, 120, "F#5", chord=["F#4"])["notes"]
+        lower = ev(0, 120, "F#4")["notes"]
+        other = ev(0, 120, "D5", chord=["F5"])["notes"]
+        bar = run_core([{"fn": "pitchLabels", "role": "melody",
+                         "bars": [[pair, pair[::-1], lower, other]]}])[0][0]
+        self.assertEqual(bar[0], [{"digit": "4", "octave": 0, "mark": "♯"}])
+        self.assertEqual(bar[1], [{"digit": "4", "octave": 0, "mark": ""}])
+        self.assertEqual(bar[2], [{"digit": "4", "octave": -1, "mark": "♯"}])
+        self.assertEqual([n["digit"] for n in bar[3]], ["4", "2"])
 
     def test_pitch_layout_uses_printed_ink_and_staff_bounds(self):
         subprocess.run([NODE, "-e", """
@@ -142,6 +153,10 @@ class CoreRules(unittest.TestCase):
             assert.equal(group[0].baseline, group[1].baseline);
             assert.ok(group[0].baseline < -2 && group[0].baseline > -5);
             assert.equal(group[0].shift, 0);
+            const tight = [5,6.25,9].map(x=>({x,y:10,ceiling:4,bar:1,labels:[{octave:0}]}));
+            tight[1].labels[0].mark = '♭';
+            ctx.placePitchRow({ink:[]}, tight);
+            assert.ok(tight[1].x + tight[1].shift - 1.1*tight[1].scale > tight[0].x + 0.46);
         """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):

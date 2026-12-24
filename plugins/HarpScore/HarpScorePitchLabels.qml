@@ -109,6 +109,7 @@ MuseScore {
                         var y = anchor.parent.pagePos.y;
                         var group = row.groups[st] || (row.groups[st] = []);
                         group.push({x:x, y:y, dx:x-seg.pagePos.x, tick:seg.tick, voice:voice, labels:labels, bar:m.no+1});
+                        if (Core.isOctavePair(notes)) report.octaves++;
                         roles[st].labels += labels.length;
                         report.labels += labels.length;
                     }
@@ -148,10 +149,6 @@ MuseScore {
         for (var label of item.labels) {
             var baseline = y + (1.36 + 0.46*Math.max(0,label.octave))*s;
             marks.push(glyph(cursor,label.digit,9*s,item.dx,baseline));
-            if (label.doubleOctave) {
-                report.octaves++;
-                marks.push(glyph(cursor,"⑧",4.75*s,item.dx+0.93*s,baseline-0.57*s,"Arial"));
-            }
             if (label.mark)
                 marks.push(glyph(cursor,label.mark,6.6*s,item.dx-0.75*s,baseline-0.57*s,
                                  label.mark.length > 1 ? "Edwin" : "MuseJazz Text"));
@@ -180,8 +177,8 @@ MuseScore {
             curScore.startCmd("HarpScore pitch numbers");
             started = true;
             resetLabels();
-            var rows = collect(roles,profile);
             report.octaves=0;
+            var rows = collect(roles,profile);
             var cursor = curScore.newCursor(), marks = [];
             for (var row of rows)
                 for (var key in row.groups) {

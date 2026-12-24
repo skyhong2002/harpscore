@@ -22,7 +22,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 
 ## Pitch numbers above the staff
 
-Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz Text digits indicate pitch while the staff carries rhythm. See J16b for accidentals, octave dots and ⑧. Run again after editing notes, breaks or staff size to replace just these labels. For full Jianpu, start with a fresh copy of the original staff score.
+Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz Text digits indicate pitch while the staff carries rhythm. For octave pairs, label only the upper pitch. See J16b for accidentals and octave dots. Run again after editing notes, breaks or staff size to replace just these labels. For full Jianpu, start with a fresh copy of the original staff score.
 
 ```sh
 python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels

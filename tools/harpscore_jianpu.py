@@ -240,9 +240,14 @@ def played_measures(staff):
     The underlying measures, including every real rest, remain in the file.
     An ambiguous record must never hide music or make verification pass.
     """
-    def signature(item):
+    def signature(item, linked_text=False):
+        skip = {"eid", "linkedTo"}
+        # Studio may materialize the heading style only on the linked
+        # display copy. Keep checking the text, including tails after <sym>.
+        if linked_text:
+            skip.update(("size", "bold", "italic"))
         return (item.tag, sorted(item.attrib.items()), (item.text or "").strip(),
-                [signature(c) for c in item if c.tag not in {"eid", "linkedTo"}])
+                [(signature(c), (c.tail or "").strip()) for c in item if c.tag not in skip])
 
     copied = {"Tempo", "RehearsalMark", "StaffText", "SystemText", "Harmony",
               "InstrumentChange", "Fermata", "location"}
@@ -265,9 +270,10 @@ def played_measures(staff):
             if item.tag in {"Rest", "TimeSig", "KeySig", "BarLine", "Clef"}:
                 continue
             link = item.findtext("linkedTo")
+            linked_text = bool(link) and item.tag == "StaffText"
             match = next((entry for entry in originals if item.tag in copied
                           and (not link or entry.findtext("eid") == link)
-                          and signature(entry) == signature(item)), None)
+                          and signature(entry, linked_text) == signature(item, linked_text)), None)
             if match is None:
                 raise ValueError(f"unmatched {item.tag} in multimeasure rest display copy")
             originals.remove(match)
