@@ -15,6 +15,30 @@ MuseScore {
     property var renderedInk: null
     property var report: ({mode:"pitch-labels", staves:[], errors:[], warnings:[], removed:0, labels:0})
 
+    // Restore only offsets and flexible gaps that still match our last
+    // result. A previous inline cue must not block the next pitch row.
+    function restoreDirections() {
+        var raw=curScore.metaTag("harpscorePitchCueLayout");
+        if (!raw) return;
+        var saved=JSON.parse(raw);
+        for (var seg=curScore.firstSegment(); seg; seg=seg.next)
+            for (var a of seg.annotations) {
+                if (a.type!==Element.STAFF_TEXT) continue;
+                var entry=saved.text[a.eid];
+                if (entry && Math.abs(a.offset.x-entry[3])<0.001 && Math.abs(a.offset.y-entry[4])<0.001) {
+                    a.autoplace=entry[2];
+                    a.offset=Qt.point(entry[0],entry[1]);
+                }
+            }
+        for (var m=curScore.firstMeasure; m; m=m.nextMeasure) {
+            var gap=saved.gaps[m.eid];
+            if (!gap) continue;
+            var spacer=m.vspacerUp(0);
+            if (spacer && Math.abs(spacer.space-gap[1])<0.001) spacer.space=gap[0];
+        }
+        curScore.setMetaTag("harpscorePitchCueLayout","");
+    }
+
     function resetLabels() {
         var old = [];
         for (var seg = curScore.firstSegment(); seg; seg = seg.next)
@@ -33,8 +57,10 @@ MuseScore {
     function obstacle(row, el) {
         if (row.page || !el || !el.visible) return;
         var p = el.pagePos, b = el.bbox;
-        if (b.width > 0 && b.height > 0)
-            row.ink.push({l:p.x+b.x, r:p.x+b.x+b.width, t:p.y+b.y, b:p.y+b.y+b.height});
+        if (!(b.width > 0 && b.height > 0)) return;
+        var box = {l:p.x+b.x, r:p.x+b.x+b.width, t:p.y+b.y, b:p.y+b.y+b.height};
+        row.ink.push(box);
+        return box;
     }
 
     function ledgerInk(row, note, staffY) {
@@ -54,24 +80,38 @@ MuseScore {
                 if (part.parent && part.parent.is(r.system)) { obstacle(r,part); break; }
     }
 
-    function collect(roles, profile) {
+    function collect(roles, profile, directions) {
         var systems = [], ties = [], m = curScore.firstMeasure;
-        var pages = renderedInk ? JSON.parse(renderedInk.read()) : null;
+        var pages = !directions && renderedInk ? JSON.parse(renderedInk.read()) : null;
         var px = curScore.style.value("spatium") * 240 / 1200;
         if (pages && pages.length !== curScore.pages.length) throw new Error("Source page count changed");
-        report.renderedInk = !!pages;
+        if (!directions) report.renderedInk = !!pages;
         for (var sys of curScore.systems) {
             if (!sys.firstMeasure) continue;
             var row = {ink:[], groups:{}, system:sys, page:pages && pages[sys.parent.pagenumber], px:px, staffY:{}};
             systems.push(row);
             var last = sys.lastMeasure.tick.ticks;
             for (; m && m.tick.ticks <= last; m = m.nextMeasure) {
-                if (typeof m.measureNumber === "function") obstacle(row, m.measureNumber(0));
-                for (var seg of m.segments) {
-                    if (!pages && seg.segmentType === Segment.EndBarLine)
+                // The displayed measure owns the rest count, measure number
+                // and rehearsal marks. Its hidden source bars have zero width.
+                var printed = directions && m.mmRest ? m.mmRest : m;
+                if (directions && printed.bbox.width<=0) continue;
+                if (typeof printed.measureNumber === "function") obstacle(row, printed.measureNumber(0));
+                for (var seg of printed.segments) {
+                    if (!pages && !directions && seg.segmentType === Segment.EndBarLine)
                         row.ink.push({l:seg.pagePos.x-0.15, r:seg.pagePos.x+0.2,
                                       t:sys.firstMeasure.pagePos.y, b:sys.firstMeasure.pagePos.y+sys.bbox.height});
-                    for (var a of seg.annotations) obstacle(row, a);
+                    for (var a of seg.annotations) {
+                        var box = obstacle(row,a);
+                        if (!directions || !box || a.type!==Element.STAFF_TEXT) continue;
+                        var text = String(a.text).replace(/<[^>]*>/g,"").trim();
+                        box.el=a; box.staff=Math.floor(a.track/4); box.tick=seg.tick; box.bar=m.no+1;
+                        if (String(a.color)===labelColor) box.pitch=text;
+                        else if (a.placement===Placement.ABOVE) {
+                            box.cue=/^(one|two)(?:$|\s*[,·])/i.test(text);
+                            box.heading=!box.cue && !a.autoplace;
+                        }
+                    }
                     for (var st = 0; st < curScore.nstaves; st++) {
                         var notes = [], anchor = null, voice = 0;
                         for (var v = 0; v < 4; v++) {
@@ -120,6 +160,41 @@ MuseScore {
             for (var tie of ties) spanInk(systems,tie);
         }
         return systems;
+    }
+
+    // Run after centring the glyphs so the menu and batch paths see the
+    // same final type sizes, staff changes, accidentals and measure numbers.
+    function fitDirections() {
+        var rows = collect({},null,true);
+        var saved={text:{},gaps:{}};
+        report.inlineCues=0;
+        for (var i=0; i<rows.length; i++) {
+            var row=rows[i], system=row.system;
+            var changes=Layout.fitPlayerCues(row.ink,system.firstMeasure.pagePos.x);
+            for (var change of changes) {
+                var a=change.box.el;
+                if (change.box.cue) report.inlineCues++;
+                var x=a.offset.x, y=a.offset.y;
+                saved.text[a.eid]=[x,y,a.autoplace,x+change.dx,y+change.dy];
+                a.autoplace=false;
+                a.offset=Qt.point(x+change.dx,y+change.dy);
+            }
+            // In reflowed single-staff parts only, trim existing flexible up
+            // spacers by at most the space actually vacated above this staff.
+            if (!changes.length || !i || curScore.nstaves!==1 || !curScore.metaTag("harpscorePitchRowSize") ||
+                    rows[i-1].system.parent.pagenumber!==system.parent.pagenumber) continue;
+            var saving=Layout.reclaimedSpace(rows[i-1].ink,row.ink,changes);
+            if (saving<0.15) continue;
+            var last=system.lastMeasure.tick.ticks;
+            for (var m=system.firstMeasure; m && m.tick.ticks<=last; m=m.nextMeasure) {
+                var spacer=m.vspacerUp(0);
+                if (spacer && spacer.space>saving) {
+                    saved.gaps[m.eid]=[spacer.space,spacer.space-saving];
+                    spacer.space-=saving;
+                }
+            }
+        }
+        if (report.inlineCues) curScore.setMetaTag("harpscorePitchCueLayout",JSON.stringify(saved));
     }
 
     function glyph(cursor, text, size, x, y, font) {
@@ -178,7 +253,9 @@ MuseScore {
                 throw new Error("Expected harpscorePitchRowSize between 9 and 16");
             curScore.startCmd("HarpScore pitch numbers");
             started = true;
+            restoreDirections();
             resetLabels();
+            if (report.removed) curScore.doLayout(fraction(0,1),fraction(-1,1));
             report.octaves=0;
             var rows = collect(roles,profile);
             var cursor = curScore.newCursor(), marks = [];
@@ -204,6 +281,8 @@ MuseScore {
                 var t = mark.el, b = t.bbox;
                 t.offset = Qt.point(mark.x-b.x-b.width/2,t.offset.y);
             }
+            curScore.doLayout(fraction(0,1),fraction(-1,1));
+            fitDirections();
             curScore.endCmd();
         } catch (err) {
             if (started) curScore.endCmd(true);

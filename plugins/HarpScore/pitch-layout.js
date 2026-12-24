@@ -180,3 +180,67 @@ function placePitchLine(row, group, size) {
     }
     return true;
 }
+
+// Work on the final engraved boxes. In particular, the left edge of an
+// attack can be a sharp, and its highest ink can be an octave dot.
+function fitPlayerCues(ink, left) {
+    var changes = [], moved = [], digits = ink.filter(function (b) { return b.pitch; });
+    function shift(b, dx, dy) {
+        if (Math.abs(dx)<0.001 && Math.abs(dy)<0.001) return;
+        changes.push({box:b, dx:dx, dy:dy});
+        b.l+=dx; b.r+=dx; b.t+=dy; b.b+=dy;
+    }
+    function overlaps(a,b,pad) {
+        return a.l < b.r+pad && a.r > b.l-pad && a.t < b.b+pad && a.b > b.t-pad;
+    }
+    for (var cue of ink) {
+        if (!cue.cue) continue;
+        var attack = digits.filter(function (b) { return b.staff===cue.staff && b.tick===cue.tick; });
+        var main = attack.filter(function (b) { return /^[1-7]$/.test(b.pitch); });
+        if (!main.length) continue;
+        var edge = Math.min.apply(null,attack.map(function (b) { return b.l; }));
+        var first = main.reduce(function (a,b) { return a.t < b.t ? a : b; });
+        var height=cue.b-cue.t, width=cue.r-cue.l;
+        var gap = Math.max(0.65,(first.b-first.t)*0.45);
+        var right=edge-gap, top=(first.t+first.b-height)/2;
+        var slot={l:right-width, r:right, t:top, b:top+height};
+        // A cue must be closer to its own attack than to the previous one.
+        if (slot.l < left || ink.some(function (b) {
+            return b!==cue && overlaps(slot,b,b.pitch && b.tick<cue.tick ? gap+0.15 : 0.32);
+        })) continue;
+        moved.push({staff:cue.staff, y:cue.t, bar:cue.bar});
+        shift(cue,slot.l-cue.l,slot.t-cue.t);
+    }
+
+    // Bring a section's aligned heading, tempo and expression down together
+    // when a whole line of directions has become vacant. Never move a single
+    // item independently or change the text's horizontal attachment.
+    for (var old of moved) {
+        var heads=ink.filter(function (b) {
+            return b.heading && b.staff===old.staff && b.bar===old.bar && b.b<old.y;
+        });
+        if (!heads.length) continue;
+        var bottom=Math.max.apply(null,heads.map(function (b) { return b.b; }));
+        var line=heads.filter(function (b) { return b.b>bottom-0.9; });
+        if (line.length<2) continue;
+        var room=Infinity;
+        for (var h of line) for (var other of ink) {
+            if (line.indexOf(other)>=0 || other.b<=h.t || other.l>=h.r+0.45 || other.r<=h.l-0.45) continue;
+            room=Math.min(room,other.t-h.b-0.85);
+        }
+        if (room>0.15 && isFinite(room)) for (var h of line) shift(h,0,room);
+    }
+    return changes;
+}
+
+// Compare the two systems at the same horizontal position. A low dynamic
+// can sit beside a heading, but must never be squeezed into it.
+function reclaimedSpace(previous, current, changes) {
+    var room=Infinity, saving=0;
+    for (var c of changes) saving=Math.max(saving,c.dy);
+    for (var a of current) for (var b of previous) {
+        if (a.r+0.7 < b.l || b.r+0.7 < a.l) continue;
+        room=Math.min(room,a.t-b.b-1.25);
+    }
+    return Math.max(0,Math.min(room,saving));
+}

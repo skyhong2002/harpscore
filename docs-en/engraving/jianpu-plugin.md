@@ -26,6 +26,8 @@ Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz 
 
 To enlarge digits in a reflowed part, add the custom field `harpscorePitchRowSize` in MuseScore’s Score properties. Enter a value from 9 to 16, such as `11.5`. Leave room between the music and the directions before running the plugin. It aligns digits across each system and keeps existing system and page breaks. A `No clear pitch row at bar` warning means that system used the default local positioning. Move the directions or increase spacing there and run again. Remove the field to restore the default mode.
 
+The plugin places `one` and `two` to the left of the corresponding attack, keeping any instrument or playing direction with the cue. It measures the text, sharps, octave dots and surrounding notation. If space is tight, it keeps the original position. Aligned section headings, tempo and expression text in the same bar can move down together into the vacated space. In single-staff parts with `harpscorePitchRowSize`, existing flexible spacers can also shrink according to clearance above the system. Run the plugin again after changing notes, type size or line breaks.
+
 ```sh
 python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
 ```

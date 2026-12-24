@@ -461,6 +461,25 @@ def layout_source(src, folder, options):
 
 def strip_pitch_labels(root):
     """Exclude old pitch numbers from the ink used to fit their replacements."""
+    # Match restoreDirections() in the plugin before rendering the mask.
+    # Only restore placements still matching our last automatic adjustment.
+    raw = root.findtext("./Score/metaTag[@name='harpscorePitchCueLayout']")
+    if raw:
+        saved = json.loads(raw)
+        for measure in root.findall("./Score/Staff/Measure"):
+            gap = saved["gaps"].get(measure.findtext("eid"))
+            spacer = measure.find("vspacerUp")
+            if gap and spacer is not None and abs(float(spacer.text) - gap[1]) < 0.001:
+                spacer.text = str(gap[0])
+            for el in measure.findall("voice/StaffText"):
+                entry = saved["text"].get(el.findtext("eid"))
+                off = el.find("offset")
+                if entry and off is not None and all(abs(float(off.get(k)) - entry[3+i]) < 0.001
+                                                     for i, k in enumerate("xy")):
+                    off.set("x", str(entry[0]))
+                    off.set("y", str(entry[1]))
+                    if entry[2] and el.find("autoplace") is not None:
+                        el.remove(el.find("autoplace"))
     removed = 0
     for voice in root.findall("./Score/Staff/Measure/voice"):
         for el in voice.findall("StaffText"):

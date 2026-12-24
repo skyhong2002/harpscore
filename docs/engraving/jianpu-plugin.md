@@ -27,6 +27,8 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 要在重排過的分譜放大數字，可在 MuseScore 的「樂譜屬性」新增自訂欄位 `harpscorePitchRowSize`，填入 9 到 16 之間的數值，例如 `11.5`。先在五線譜與文字指示之間留出一行，再執行插件。插件會讓同一大行的數字對齊，保留既有換行與分頁。若報告出現 `No clear pitch row at bar`，該行會改用預設的局部避讓。只需在指出的小節附近挪開文字或增加行距，再重新執行。刪除欄位即可恢復預設模式。
 
+起音上的 `one`、`two` 會和附帶的樂器或奏法一起排在數字左側。插件依當下的文字寬度、升記號、八度點和周圍譜面決定能否放下，空間不足時沿用原位。移走提示後，同小節成排的段名、速度與表情會一起靠近數字。只有一個譜表且設有 `harpscorePitchRowSize` 的分譜，也會依前一行的淨空收緊既有的彈性行距。改音、改字級或換行後，重新執行插件即可重算。
+
 ```sh
 python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
 ```

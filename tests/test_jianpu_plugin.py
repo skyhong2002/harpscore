@@ -183,6 +183,31 @@ class CoreRules(unittest.TestCase):
             }
         """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
+    def test_player_cues_follow_the_printed_attack_and_clear_the_previous_system(self):
+        subprocess.run([NODE, "-e", """
+            const fs = require('fs'), assert = require('node:assert/strict');
+            const ctx = {}; require('vm').runInNewContext(fs.readFileSync(process.argv[1],'utf8'), ctx);
+            const cue = {l:13, r:16, t:8, b:9, tick:5, staff:0, bar:1, cue:true};
+            const digit = {l:13, r:14, t:11, b:13, tick:5, staff:0, pitch:'2'};
+            const sharp = {...digit, l:12, r:12.7, t:10, b:11.5, pitch:'♯'};
+            const title = {l:6, r:20, t:4, b:6, bar:1, staff:0, heading:true};
+            const tempo = {...title,l:21,r:27};
+            const row = [cue,digit,sharp,title,tempo];
+            assert.equal(ctx.fitPlayerCues(row,9).length,0);
+            assert.equal(ctx.fitPlayerCues([{...cue,r:25},digit,sharp],4).length,0);
+            assert.equal(ctx.fitPlayerCues([cue,{...digit,staff:1}],4).length,0);
+            assert.equal(ctx.fitPlayerCues([cue,{...digit,tick:6}],4).length,0);
+            for (const obstacle of [{l:7,r:9,t:10,b:16}, {...digit,l:7,r:8,tick:4}])
+                assert.equal(ctx.fitPlayerCues([...row,obstacle],4).length,0);
+            const edits = ctx.fitPlayerCues(row,4);
+            assert.equal(edits.length,3);
+            assert.ok(cue.r < sharp.l && cue.t+cue.b===digit.t+digit.b);
+            assert.ok(title.b < sharp.t && title.b > 6 && title.t===tempo.t);
+            assert.equal(ctx.fitPlayerCues(row,4).length,0);
+            assert.equal(ctx.reclaimedSpace([{l:8,r:9,b:title.t-1}],row,edits),0);
+            assert.equal(ctx.reclaimedSpace([{l:8,r:9,b:title.t-2}],row,edits),0.75);
+        """, str(CORE.with_name("pitch-layout.js"))], check=True)
+
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):
         ends = [3, 7, 11, 15, 18, 20]
         cases = [{"fn": "rows", "ends": ends, "moves": moves, "sizes": [1, 2]}
@@ -572,6 +597,20 @@ class VerifyTool(unittest.TestCase):
         self.assertEqual([el.text for el in root.iter("text")], ["Solo", "2"])
         with self.assertRaisesRegex(ValueError, "preserve the staff layout"):
             tool.convert("in.mscz", "out.mscz", layout={"print": True}, pitch_labels=True)
+
+    def test_pitch_ink_restores_automatic_cues_and_respects_subsequent_edits(self):
+        root = ET.fromstring("""<museScore><Score><metaTag name="harpscorePitchCueLayout">
+        {"text":{"a":[0,-8,true,-4,-3],"b":[0,-7,false,-3,-2]},"gaps":{"m":[12,9]}}
+        </metaTag><Staff><Measure><eid>m</eid><vspacerUp>9</vspacerUp><voice>
+        <StaffText><eid>a</eid><autoplace>0</autoplace><offset x="-4" y="-3"/></StaffText>
+        <StaffText><eid>b</eid><offset x="1" y="-2"/></StaffText>
+        </voice></Measure></Staff></Score></museScore>""")
+        tool.strip_pitch_labels(root)
+        a, b = root.iter("StaffText")
+        self.assertEqual(a.find("offset").attrib, {"x": "0", "y": "-8"})
+        self.assertIsNone(a.find("autoplace"))
+        self.assertEqual(b.find("offset").get("x"), "1")
+        self.assertEqual(root.findtext(".//vspacerUp"), "12")
 
     def test_overlay_only_changes_pass_and_music_changes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
