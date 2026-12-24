@@ -275,7 +275,7 @@
         const area = get('.detail-paper');
         const voices = visible('.duo-reader .voice');
         const larger = get('.max');
-        check(area.getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 125 &&
+        check(area.getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 138 && visible('.position').length === 1 &&
           larger.offsetHeight >= 44 && larger.offsetWidth >= 40 && visible('.scale button').length === 3, 'two mobile rows leave space for the score and one three-step scale');
         const normal = get('.spread .strip').clientWidth;
         check(larger.getAttribute('aria-pressed') === 'false' && area.scrollHeight === area.clientHeight && area.scrollWidth > area.clientWidth * 1.8,
@@ -712,7 +712,27 @@
       const { x, y } = get(selector).getBoundingClientRect();
       return [x, y];
     });
+    // The page is on staff notation here. Its longest bar must fit at every scale.
+    get('.max').click();
+    for (const [index, button] of jumps.entries()) {
+      button.click();
+      const score = get('dialog img').getBoundingClientRect(), view = get('.detail-paper').getBoundingClientRect();
+      const edges = [0, 192, 377, 551, 747].map(x => score.left + x * score.width / 747);
+      check(edges[index] >= get('dialog .part-labels').getBoundingClientRect().right - 2 && edges[index + 1] <= view.right + 1, 'whole staff bar at the largest phone scale ' + index);
+    }
+    get('.zoom').click();
+    jumps[2].click();
     const toolbar = controls();
+    const row = [...get('.detail-bar').children].filter(item => item.getClientRects().length && item.id !== 'detail-title').map(item => item.getBoundingClientRect());
+    check(Math.max(...row.map(box => box.top)) < Math.min(...row.map(box => box.bottom)) && Math.max(...row.map(box => box.right)) <= frame.clientWidth, 'phone toolbar keeps one row');
+    get('.original summary').click();
+    const menuBox = get('.original div').getBoundingClientRect();
+    const images = visible('.original a');
+    check(images.length === 2 && images[0].href.includes('numbered') && images[1].href.includes('staff') &&
+      images.every(link => link.getBoundingClientRect().right <= menuBox.right && link.offsetHeight >= 44) && menuBox.left >= 0 && menuBox.right <= frame.clientWidth,
+      'menu names the original image of each notation');
+    get('.original summary').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check(!get('.original').open && get('dialog').open, 'Escape closes the menu before the window');
     get('.fit').click();
     check(controls().every((v, i) => Math.abs(v - toolbar[i]) < 1), 'phone controls stay put when fitting');
     check(get('.fit').getAttribute('aria-pressed') === 'true' && get('[data-solo="staff"]').getAttribute('aria-pressed') === 'true', 'fit and notation states remain independent');

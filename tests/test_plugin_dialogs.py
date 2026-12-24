@@ -703,6 +703,32 @@ MuseScore {
                     self.assertLessEqual(self.qml(f"{field}.mapToItem(form, 0, {field}.height).y"), self.qml("form.availableHeight") + 1)
                     self.view.close()
 
+    def test_no_state_is_wider_than_the_window(self):
+        self.addCleanup(QLocale.setDefault, QLocale())
+        # A label that cannot wrap only shows up at a realistic system font size.
+        self.addCleanup(self.app.setFont, self.app.font())
+        font = self.app.font()
+        font.setPointSize(16)
+        self.app.setFont(font)
+        stop = ('state = "a"; stateAfter = "a"; report.errors.push("move would leave an empty system"); '
+                'for (var i = 0; i < 6 && !outcome; i++) applyButton.clicked()')
+        states = ["", 'pages.text = "4,"', 'row.value = 0', 'gap.checked = true; distance.text = "9."',
+                  'pages.text = "4,5"; row.value = 2; move.currentIndex = 1; gap.checked = true',
+                  'pages.text = "4,5"; row.value = 2; move.currentIndex = 1; ' + stop + '; backToSettings()']
+        for locale in ("en_US", "zh_TW"):
+            QLocale.setDefault(QLocale(locale))
+            for width, height in ((260, 240), (320, 240), (425, 380), (510, 560)):
+                for number, state in enumerate(states):
+                    with self.subTest(locale=locale, width=width, state=number):
+                        self.open_dialog()
+                        self.view.resize(width, height)
+                        self.qml(state or "0")
+                        QTest.qWait(20)
+                        self.assertLessEqual(self.qml("Math.max(...fields.children.filter(function (item) { return item.visible })"
+                                                      ".map(function (item) { return item.x + item.width }))"),
+                                             self.qml("form.availableWidth") + 1)
+                        self.view.close()
+
     def rows(self, sizes, fixed=True):
         first, rows = 1, []
         for size in sizes:

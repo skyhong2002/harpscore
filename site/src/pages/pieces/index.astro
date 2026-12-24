@@ -137,7 +137,7 @@ const reviewNotes = new Map([
           </p>
           {status && <div class="review">
             <p class:list={['review-status', { pending: status === '待聽奏驗收' }]}>{status === 'mixed' ? t('依版本而異', 'Varies by edition') : reviewTag(status, locale)}</p>
-            {reviewNotes.has(status) && <p class="review-note">{reviewNotes.get(status)}</p>}
+            {reviewNotes.has(status) && <p class="review-note sr-only">{reviewNotes.get(status)}</p>}
           </div>}
           {/* Open in the markup, so every edition is there without scripts. Narrow screens fold it below. */}
           {ensembles > 1

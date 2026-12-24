@@ -318,7 +318,11 @@ HarpScoreJianpu {
             var system = row.value;
             if (move.currentIndex) {
                 var take = move.currentIndex === 1;
-                if (chinese) details.push("清除" + (take ? "首" : "末") + "小節移動 · " + move.systemsFor(move.currentIndex));
+                if (chinese) details.push(movedMeasure(system, move.currentIndex)
+                    ? "取消第 " + movedMeasure(system, move.currentIndex) + " 小節移至第 " + (take ? system : system + 1) + " 大行。"
+                    : "清除" + (take ? "首" : "末") + "小節移動 · " + move.systemsFor(move.currentIndex));
+                else if (movedMeasure(system, move.currentIndex))
+                    details.push("Clears move of measure " + movedMeasure(system, move.currentIndex) + ".");
                 else details.push("Clears move of " + (take ? "first" : "last") + " measure",
                              "from system " + (take ? system + 1 : system) + " to " + (take ? system : system + 1) + ".");
             }
@@ -1017,6 +1021,8 @@ HarpScoreJianpu {
                     ToolSeparator { orientation: Qt.Horizontal; Layout.fillWidth: true; verticalPadding: 1 }
                     Label {
                         id: previewHeading
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                         text: root.repeatsStopped ? root.ui("Current settings, cannot apply yet", "目前設定，尚不能套用") : root.ui("On apply", "套用後")
                         font.bold: true
                     }
@@ -1268,7 +1274,7 @@ HarpScoreJianpu {
                     wrapMode: Text.WordWrap
                     text: !root.failed ? root.ui("To go back, use Undo before making other edits.", "若要還原，請在其他編輯之前使用「復原」。")
                           : root.unchanged ? root.ui("Your settings are kept.", "設定仍保留。")
-                          : root.width < 360 ? root.ui("Close and compare with a saved copy before any Undo.", "請關閉並比對副本，再決定是否復原。")
+                          : root.width < 360 ? root.ui("Check a saved copy. Undo only if this was the last edit.", "請和副本比對。這次重建是最新編輯時，才可復原。")
                           : root.ui("Close and compare it with a saved copy. Undo only if this rebuild is the latest edit.",
                                     "請關閉視窗，和已儲存的副本比對。這次重建仍是最新一筆編輯時，才使用「復原」。")
                 }
