@@ -157,6 +157,18 @@ class CoreRules(unittest.TestCase):
             tight[1].labels[0].mark = '♭';
             ctx.placePitchRow({ink:[]}, tight);
             assert.ok(tight[1].x + tight[1].shift - 1.1*tight[1].scale > tight[0].x + 0.46);
+            const line = [5, 12].map(x=>({x,y:15,ceiling:4,labels:[{octave:1}]}));
+            // An ottava dash between attacks should lift the whole line.
+            const directions = {ink:[{l:4,r:7,t:4,b:6}, {l:8,r:10,t:11,b:12}]};
+            assert.equal(ctx.placePitchLine(directions,line,11.5), true);
+            assert.equal(line[0].baseline, line[1].baseline);
+            assert.ok(line[0].baseline < -4 && line[0].baseline > -6);
+            assert.equal(line[0].scale, 11.5/9);
+            line.forEach(e=>e.ceiling=10);
+            assert.equal(ctx.placePitchLine(directions,line,11.5), false);
+            assert.equal(ctx.placePitchLine({ink:[]},tight,11.5), true);
+            assert.ok(tight[0].scale < tight[2].scale);
+            assert.equal(tight[0].baseline, tight[2].baseline);
         """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):

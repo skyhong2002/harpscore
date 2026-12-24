@@ -174,6 +174,10 @@ MuseScore {
                 report.staves.push(roles[st]);
             }
             if (!report.staves.length) throw new Error("No pitched harmonica parts found.");
+            var setting = curScore.metaTag("harpscorePitchRowSize");
+            var rowSize = setting ? Number(setting) : 0;
+            if (setting && !(rowSize >= 9 && rowSize <= 16))
+                throw new Error("Expected harpscorePitchRowSize between 9 and 16");
             curScore.startCmd("HarpScore pitch numbers");
             started = true;
             resetLabels();
@@ -188,7 +192,10 @@ MuseScore {
                     }
                     var group = row.groups[key];
                     for (var e of group) e.ceiling = ceiling;
-                    Layout.placePitchRow(row,group);
+                    if (!rowSize || !Layout.placePitchLine(row,group,rowSize)) {
+                        if (rowSize) report.warnings.push("No clear pitch row at bar "+group[0].bar);
+                        Layout.placePitchRow(row,group);
+                    }
                     for (var e of group) if (e.tight) {
                         report.warnings.push("Check bar "+e.bar+", staff "+(Number(key)+1)+", tick "+e.tick);
                     }

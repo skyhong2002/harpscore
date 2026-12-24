@@ -25,6 +25,8 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 在五線譜副本執行 **HarpScore: Staff + Pitch Numbers**。MuseJazz Text 手寫體數字只標音高，節奏保留在五線譜。八度雙音只寫上方音的數字，升降與八度點依 J16b 標示。改音、換行或改變譜距後重新執行，只重建這個指令加的標音。切換到全簡譜時從原始五線譜另存。
 
+要在重排過的分譜放大數字，可在 MuseScore 的「樂譜屬性」新增自訂欄位 `harpscorePitchRowSize`，填入 9 到 16 之間的數值，例如 `11.5`。先在五線譜與文字指示之間留出一行，再執行插件。插件會讓同一大行的數字對齊，保留既有換行與分頁。若報告出現 `No clear pitch row at bar`，該行會改用預設的局部避讓。只需在指出的小節附近挪開文字或增加行距，再重新執行。刪除欄位即可恢復預設模式。
+
 ```sh
 python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
 ```

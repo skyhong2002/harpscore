@@ -136,3 +136,46 @@ function placePitchRow(row, group) {
         delete item.slots;
     }
 }
+
+// For parts with space reserved between the music and the directions, use
+// one uninterrupted baseline per system. Look across rests and between
+// attacks as well, so even the gaps in an ottava line keep their clearance.
+function placePitchLine(row, group, size) {
+    var scale = size/9, above = 0, below = 0, pad = 0.38;
+    var left = Infinity, right = -Infinity, top = group[0].y;
+    var edges = group.map(metrics);
+    for (var i=0; i<group.length; i++) {
+        var m=edges[i], e=group[i];
+        above = Math.max(above,m.above*scale);
+        below = Math.max(below,m.below*scale);
+        left = Math.min(left,e.x-m.left*scale);
+        right = Math.max(right,e.x+m.right*scale);
+    }
+    var upper = Math.max(group[0].ceiling,top-12), lower = top-0.45;
+    var bands = inkBands(row,left-pad,right+pad,upper,lower);
+    var start=upper, baseline=null;
+    for (var j=0; j<=bands.length; j++) {
+        var end=j<bands.length ? bands[j][0] : lower;
+        var y=Math.min(top-1.55,end-below-pad);
+        if (y-above >= start+pad) baseline=y;
+        if (j<bands.length) start=Math.max(start,bands[j][1]);
+    }
+    if (baseline===null) return false;
+    for (var i=0; i<group.length; i++) {
+        var e=group[i];
+        e.baseline=baseline-e.y;
+        e.scale=scale;
+        e.shift=0;
+        if (i) {
+            var prev=group[i-1], width=edges[i-1].right+edges[i].left;
+            var room=e.x-prev.x-0.10;
+            if (room<width*scale) {
+                var fit=Math.max(0.8,room/width);
+                prev.scale=Math.min(prev.scale,fit);
+                e.scale=fit;
+                if (room<width*fit) e.tight=true;
+            }
+        }
+    }
+    return true;
+}
