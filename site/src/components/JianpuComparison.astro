@@ -131,7 +131,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
                 )}
                 {continuation
                   ? <span class="second"></span>
-                  : <span class="first"><img data-lines={lines.map(x => x / width).join(',')} src={src} width={width} height={height}
+                  : <span class="first"><img data-lines={lines.map(x => x / width).join(',')} data-bands={(format.id === 'staff' ? staffCuts : cuts[passage]).map(([y]) => y / height).join(',')} src={src} width={width} height={height}
                     loading={format.id === 'numbered' && passage === '9-12' ? 'eager' : 'lazy'}
                     alt={t(`${piece} 四重奏${format.label}${bars(passage)}`, `${piece} quartet in ${format.label}, ${bars(passage).toLowerCase()}`)} /></span>}
               </span>
@@ -528,10 +528,6 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       const lines = trackLines();
       const inset = readingInset(track);
       const width = readingWidth();
-      // The strip under the toolbar shows which part of the passage is in view.
-      const seen = (x: number) => Math.min(1, Math.max(0, (paper.scrollLeft + x - track.offsetLeft) / track.clientWidth)) * 100;
-      positionStrip.style.setProperty('--seen-from', seen(inset) + '%');
-      positionStrip.style.setProperty('--seen-to', seen(width) + '%');
       if (isDuet()) {
         // One native scrollbar pans all four parts across the fixed seam.
         reader.style.setProperty('--pan-x', -paper.scrollLeft + 'px');
@@ -576,15 +572,15 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       nameHiddenParts();
     }
     // A fade or a cut through an accidental turns a flat 7 into a plain 7. Find
-    // the note groups in each engraving, and end the visible music between them.
+    // the note groups of each part, and end its visible music between them.
     type Group = { start: number, end: number, barline: boolean };
-    const noteGroups = new Map<string, Group[]>();
-    function groupsIn(image: HTMLImageElement, width: number, lines: number[]) {
+    const noteGroups = new Map<string, Group[][]>();
+    function groupsIn(image: HTMLImageElement, source: HTMLImageElement, lines: number[]) {
       const known = noteGroups.get(image.src);
       if (known) return known;
       if (!image.complete || !image.naturalWidth) return [];
       const canvas = document.createElement('canvas');
-      canvas.width = width * 2;
+      canvas.width = Number(source.getAttribute('width')) * 2;
       canvas.height = Math.round(canvas.width * image.naturalHeight / image.naturalWidth);
       let data: Uint8ClampedArray;
       try {
@@ -600,95 +596,126 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         noteGroups.set(image.src, []);
         return [];
       }
-      // Longest vertical stroke in each column, in half units of the 160 dpi crop.
-      // Staff lines, ties and underlines stay thin, so they may be cut.
-      const strokes = Array.from({ length: canvas.width }, (_, x) => {
-        let longest = 0, run = 0;
-        for (let y = Math.ceil(canvas.height * .02); y < canvas.height; y++) {
-          run = data[(y * canvas.width + x) * 4] < 150 ? run + 1 : 0;
-          longest = Math.max(longest, run);
-        }
-        return longest;
-      });
-      function collect(from: number, to: number, stroke: number, gap: number) {
-        const found: number[][] = [];
-        for (let x = from; x < to; x++) {
-          if (strokes[x] <= stroke) continue;
-          const last = found.at(-1);
-          if (last && x - last[1] < gap) last[1] = x + 1;
-          else found.push([x, x + 1]);
-        }
-        return found;
-      }
-      // Beams tie a whole staff bar together. They may be cut between notes.
-      const groups = collect(0, canvas.width, 7, 20)
-        .flatMap(group => group[1] - group[0] > 100 ? collect(group[0], group[1], 16, 15) : [group])
-        .map(([start, end]): Group => {
-          // A lone Jianpu 1 is as narrow as a barline, so go by the known
-          // barlines. The outer two stand just inside the crop.
-          const middle = (start + end) / 2 / canvas.width;
-          const barline = end - start <= 6 && lines.some((line, i) => Math.abs(middle - line) < (i % 4 ? .004 : .016));
-          // The tips of a digit or a flat are too thin to count. Barlines have none.
-          const tip = barline ? 0 : 3;
-          return { start: (start - tip) / canvas.width, end: (end + tip) / canvas.width, barline };
+      const bands = source.dataset.bands!.split(',').map(Number);
+      const groups = bands.slice(1).map((bottom, part) => {
+        // Longest vertical stroke in each column, in half units of the 160 dpi crop.
+        // Staff lines, ties and underlines stay thin, so they may be cut.
+        const strokes = Array.from({ length: canvas.width }, (_, x) => {
+          let longest = 0, run = 0;
+          for (let y = Math.ceil(canvas.height * Math.max(bands[part], .02)); y < canvas.height * bottom; y++) {
+            run = data[(y * canvas.width + x) * 4] < 150 ? run + 1 : 0;
+            longest = Math.max(longest, run);
+          }
+          return longest;
         });
+        function collect(from: number, to: number, stroke: number, gap: number) {
+          const found: number[][] = [];
+          for (let x = from; x < to; x++) {
+            if (strokes[x] <= stroke) continue;
+            const last = found.at(-1);
+            if (last && x - last[1] < gap) last[1] = x + 1;
+            else found.push([x, x + 1]);
+          }
+          return found;
+        }
+        // Beams tie staff notes together. They may be cut between notes. Jianpu has
+        // none, and its small accidentals would be too short for the second pass.
+        const beamed = source.closest<HTMLElement>('[data-notation]')!.dataset.notation === 'staff';
+        return collect(0, canvas.width, 7, 20)
+          .flatMap(group => beamed && group[1] - group[0] > 60 ? collect(group[0], group[1], 16, 18) : [group])
+          .map(([start, end]): Group => {
+            // A lone Jianpu 1 is as narrow as a barline, so go by the known
+            // barlines. The outer two stand just inside the crop.
+            const middle = (start + end) / 2 / canvas.width;
+            const barline = end - start <= 6 && lines.some((line, i) => Math.abs(middle - line) < (i % 4 ? .004 : .016));
+            // The arm of a 4, a notehead's edge and a small sharp are too thin to
+            // count, up to three units on either side. Barlines have no such tips.
+            const tip = barline ? 0 : 6;
+            return { start: (start - tip) / canvas.width, end: (end + tip) / canvas.width, barline };
+          });
+      });
       noteGroups.set(image.src, groups);
       return groups;
     }
     function keepNotesWhole() {
+      const strips = isDuet() ? [...spread.querySelectorAll<HTMLElement>('.strip')] : [];
+      if (isFit()) {
+        for (const music of [detail, ...strips]) music.style.maskImage = '';
+        return;
+      }
       const passage = alternate.closest<HTMLElement>('.versions')!;
       const original = (id: string) => passage.querySelector<HTMLImageElement>(`[data-notation="${id}"] img`)!;
       const view = paper.getBoundingClientRect();
       const before = paper.hasAttribute('data-previous'), after = paper.hasAttribute('data-more');
       const scores = (isDuet() ? ['numbered', 'staff'] : [primary()]).map(id => {
         const image = !isDuet() ? detail : id === 'staff' ? pairImages.get(passage)! : original(id);
-        const box = (isDuet() ? spread.querySelector<HTMLElement>(`[data-source="${id}"]`)! : detail).getBoundingClientRect();
+        const own = strips.filter(strip => strip.dataset.source === id);
+        const box = (own[0] ?? detail).getBoundingClientRect();
         // Side by side, each notation has its own window. Otherwise the part names end it.
-        const lane = isDuet() && spread.querySelector<HTMLElement>(`[data-source="${id}"]`)!.closest('.lane')!.getBoundingClientRect();
-        const window = lane && lane.width ? lane : { left: view.left + readingInset(ruler()), right: view.left + paper.clientWidth };
+        const lane = own[0]?.closest('.lane')!.getBoundingClientRect();
+        const window = lane?.width ? lane : { left: view.left + readingInset(ruler()), right: view.left + paper.clientWidth };
         const lines = !isDuet() ? boundaries : id === 'staff' ? staff : numbered;
-        const groups = groupsIn(image, Number(original(id).getAttribute('width')), lines)
-          .map(({ start, end, barline }) => ({ start: box.left + start * box.width, end: box.left + end * box.width, barline }));
-        return { id, box, left: window.left, right: window.right, groups, lines };
+        return { own, box, lines, left: window.left, right: window.right, groups: groupsIn(image, original(id), lines) };
       });
-      type Score = typeof scores[number];
-      function limits({ groups }: Score, left: number, right: number) {
+      type Limits = { left: number, right: number, groups: Group[], box: DOMRect };
+      function limits({ left, right, groups, box }: Limits) {
         let from = left, to = right;
-        for (const { start, end, barline } of groups) {
+        for (const group of groups) {
+          const start = box.left + group.start * box.width, end = box.left + group.end * box.width;
           // A barline may touch the edge. Notes stay clear of the fade.
-          const fade = barline ? 0 : 6;
+          const fade = group.barline ? 0 : 6;
           if (before && start < left + fade && end > left) from = Math.max(from, end);
           if (after && end > right - fade && start < right) to = Math.min(to, start);
         }
         return [from, to];
       }
-      // Notations one above the other end at the same place, as far as their notes allow.
-      if (scores.length > 1 && scores[0].left === scores[1].left) {
-        for (let pass = 0; pass < 3; pass++) {
-          const all = scores.map(score => limits(score, score.left, score.right));
-          for (const score of scores) {
-            score.left = Math.max(...all.map(([from]) => from));
-            score.right = Math.min(...all.map(([, to]) => to));
+      const masks: string[] = [];
+      let seenFrom = 1, seenTo = 0;
+      for (let part = 0; part < partNames.length; part++) {
+        const rows = scores.map(score => ({ ...score, groups: score.groups[part] ?? [] }));
+        // Notations one above the other end at the same place, as far as their notes allow.
+        for (let pass = 0; rows.length > 1 && rows[0].left === rows[1].left && pass < 3; pass++) {
+          const all = rows.map(limits);
+          for (const row of rows) {
+            row.left = Math.max(...all.map(([from]) => from));
+            row.right = Math.min(...all.map(([, to]) => to));
+          }
+          if (all.every(([from, to]) => from === rows[0].left && to === rows[0].right)) break;
+        }
+        for (const [i, row] of rows.entries()) {
+          const { own, box, lines, groups } = row;
+          const [from, to] = limits(row);
+          const at = (x: number) => (x - box.left) / box.width;
+          // Lines that run on past the last whole note fade out over the free space.
+          // Without groups, a long fade could cover a note.
+          const reach = (groups.length ? 40 : 6) / box.width;
+          const start = before ? at(from) : -1, end = after ? at(to) : 2;
+          const fadeFrom = before ? Math.max(start + 1 / box.width, Math.min(start + reach, ...groups.map(group => group.start).filter(x => x >= start))) : -.5;
+          const fadeTo = after ? Math.min(end - 1 / box.width, Math.max(end - reach, ...groups.map(group => group.end).filter(x => x <= end))) : 1.5;
+          const inside = (x: number) => Math.min(fadeTo, Math.max(fadeFrom, x));
+          const [a, b, c, d, e, f] = [start, fadeFrom, inside(lines[current]), inside(lines[current + 1]), fadeTo, end].map(x => x * 100 + '%');
+          const mask = `linear-gradient(to right, transparent ${a}, #000b ${b} ${c}, black ${c} ${d}, #000b ${d} ${e}, transparent ${f})`;
+          if (own.length) own[part].style.maskImage = mask;
+          else masks.push(mask);
+          if (!i) {
+            seenFrom = Math.min(seenFrom, Math.max(0, start));
+            seenTo = Math.max(seenTo, Math.min(1, end));
           }
         }
       }
-      for (const score of scores) {
-        const { id, box, groups, lines } = score;
-        const [from, to] = limits(score, score.left, score.right);
-        // Lines that run on past the last whole note fade out over the free space.
-        // Without groups, a long fade could cover a note.
-        const reach = groups.length ? 40 : 6;
-        const last = Math.max(...groups.map(({ end }) => end).filter(end => end <= to), to - reach);
-        const first = Math.min(...groups.map(({ start }) => start).filter(start => start >= from), from + reach);
-        const at = (x: number) => (x - box.left) / box.width;
-        const start = before ? at(from) : -1, end = after ? at(to) : 2;
-        const fadeFrom = before ? at(Math.max(first, from + 1)) : -.5, fadeTo = after ? at(Math.min(last, to - 1)) : 1.5;
-        const inside = (x: number) => Math.min(fadeTo, Math.max(fadeFrom, x));
-        for (const [name, value] of Object.entries({ from: start, 'fade-from': fadeFrom, 'fade-to': fadeTo, to: end,
-          'bar-from': inside(lines[current]), 'bar-to': inside(lines[current + 1]) })) {
-          paper.style.setProperty(`--${id}-${name}`, value * 100 + '%');
-        }
+      if (masks.length) {
+        // One image holds all parts. Mask each part in a band of its own.
+        const bands = original(primary()).dataset.bands!.split(',').map(Number);
+        const edges = [0, ...bands.slice(1, -1), 1];
+        const heights = masks.map((_, i) => edges[i + 1] - edges[i]);
+        detail.style.maskImage = masks.join(', ');
+        detail.style.maskRepeat = 'no-repeat';
+        detail.style.maskSize = heights.map(height => `100% ${height * 100}%`).join(', ');
+        detail.style.maskPosition = heights.map((height, i) => `0 ${edges[i] / (1 - height) * 100}%`).join(', ');
       }
+      // The strip under the toolbar frames what is shown, not what is scrolled to.
+      positionStrip.style.setProperty('--seen-from', seenFrom * 100 + '%');
+      positionStrip.style.setProperty('--seen-to', seenTo * 100 + '%');
     }
     function locate() {
       if (isDuet()) {
@@ -1167,23 +1194,14 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .pan { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .15rem .75rem; color: var(--muted); font-size: .9rem; }
   div.pan { flex: 1 1 20rem; max-width: 22rem; }
   .pan button { flex: 1; max-width: 5rem; border: 1px solid var(--line); }
-  /* Solid indigo marks the notation being read. Scale, layout, bar and part are lighter. */
-  .pan button[aria-current="true"], dialog :is(.scale, .reading-mode, .part-filter) button[aria-pressed="true"] {
+  /* One style for everything selected in the window. The score is the darkest thing in it. */
+  dialog button:is([aria-current="true"], [aria-pressed="true"]) {
     background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
   }
   dialog:has(.fit[aria-pressed="true"]) :is(p.pan, .bar-marker) { display: none; }
   dialog:has(.fit[aria-pressed="true"]) .fit-hint { display: block; flex-basis: 100%; margin: 0; text-align: center; color: var(--muted); font: 500 .85rem/1.5 var(--sans); }
   dialog:has(.fit[aria-pressed="true"]) .swipe { display: none; }
   dialog:has(.fit[aria-pressed="true"]) .bar-name { display: inline; }
-  dialog:has(.fit[aria-pressed="false"]) .detail-paper .strip {
-    mask-image: linear-gradient(to right, transparent var(--from), #000b var(--fade-from) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) var(--fade-to), transparent var(--to));
-  }
-  .detail-paper [data-source="numbered"], dialog:not([data-clefs]) .detail-paper img {
-    --from: var(--numbered-from); --to: var(--numbered-to); --fade-from: var(--numbered-fade-from); --fade-to: var(--numbered-fade-to); --bar-from: var(--numbered-bar-from); --bar-to: var(--numbered-bar-to);
-  }
-  .detail-paper [data-source="staff"], dialog[data-clefs] .detail-paper img {
-    --from: var(--staff-from); --to: var(--staff-to); --fade-from: var(--staff-fade-from); --fade-to: var(--staff-fade-to); --bar-from: var(--staff-bar-from); --bar-to: var(--staff-bar-to);
-  }
   @media (max-width: 870px) {
     /* Keep the arc into the next bar visible at the initial zoom. */
     dialog:has(.fit[aria-pressed="false"]) .detail-paper img { min-width: max(230%, clamp(46rem, 267vw, 95rem)); }
@@ -1321,6 +1339,10 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   dialog[data-duet]:has(.fit[aria-pressed="false"]) .detail-paper .duo-reader {
     min-width: max(calc(220% - 3.6rem), min(248vw, (100dvh - 12rem) / .82 + 5rem));
   }
+  @media (max-width: 560px) {
+    /* Between the whole passage and one bar. Four parts no longer fit, so the row below names the rest. */
+    dialog[data-duet]:not([data-max]):has(.fit[aria-pressed="false"]) .detail-paper .duo-reader { min-width: 255vw; }
+  }
   @media (min-width: 871px) {
     /* The window and its controls never move. Only the score inside changes size. */
     /* Wide enough for four magnified pairs at the current height, in every view. */
@@ -1380,20 +1402,16 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
   .detail-tools .notation { background: var(--paper-deep); }
   .detail-tools .notation button { min-height: 44px; }
   .detail-tools .notation button:disabled { cursor: default; color: var(--muted); }
-  .detail-tools .notation button[aria-pressed="true"] { color: white; }
   @media (max-width: 359px) {
     .detail-tools .reading { font-size: .76rem; }
     .detail-tools .notation button { padding-inline: .22rem; font-size: .78rem; }
   }
   .notation { display: flex; gap: .12rem; border: 1px solid var(--line); border-radius: 6px; }
   .notation button { min-width: 44px; }
-  dialog button:focus-visible { outline-offset: -3px; outline-color: var(--accent); }
-  dialog .notation button[aria-pressed="true"]:focus-visible { outline-color: white; }
+  /* Dashed and inset, so focus is never mistaken for a selection. */
+  dialog button:focus-visible { outline: 2px dashed var(--ink); outline-offset: -5px; }
 
   .highlight { display: none; }
-  dialog:not([data-duet]):has(.fit[aria-pressed="false"]) .detail-paper img {
-    mask-image: linear-gradient(to right, transparent var(--from), #000b var(--fade-from) var(--bar-from), black var(--bar-from) var(--bar-to), #000b var(--bar-to) var(--fade-to), transparent var(--to));
-  }
   dialog:not([data-duet]) .highlight {
     display: block; position: absolute; top: 0; bottom: 0; left: var(--bar-start); width: var(--bar-width); height: var(--bar-height);
     background: rgb(239 186 60 / 12%); pointer-events: none;

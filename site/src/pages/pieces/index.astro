@@ -398,7 +398,13 @@ const reviewNotes = new Map([
     .piece:has([data-editions]) .score { grid-row: 1 / 5; }
     .piece:has([data-editions]) .matches { margin-top: .35rem; }
     .piece:has([data-editions]) .meta { min-height: 1.6em; }
-    .piece:has([data-editions]) { grid-template-rows: auto auto auto auto; }
+    .piece:has([data-editions]) { grid-template-rows: auto auto auto; }
+    /* The status shares the composer's line, so more pieces fit on a screen. */
+    .piece { grid-template-columns: 3.25rem minmax(0, 1fr) auto; padding-block: .7rem; }
+    .piece .meta { grid-area: 2 / 2 / 3 / 3; }
+    .review { grid-area: 2 / 3 / 3 / 4; align-self: start; margin-left: .6rem; }
+    .editions { grid-area: 3 / 2 / 4 / -1; margin-top: .3rem; }
+    .piece .score, .piece:has([data-editions]) .score { grid-row: 1 / 4; }
   }
   @media (max-width: 359px) {
     .page-head .field { grid-template-columns: minmax(0, 1fr); }

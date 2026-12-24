@@ -533,7 +533,7 @@ MuseScore {
         self.assertTrue(self.qml("pasteButton.enabled && !hasChanges"))
         self.click_control("pasteButton")
         self.assertTrue(self.qml("confirmMove.visible && confirmMove.activeFocus && pasteButton.enabled"))
-        self.assertTrue(self.qml("filledNote.visible && filledNote.text.includes('Filled in') && pasteButton.text === 'Paste settings'"))
+        self.assertTrue(self.qml("filledNote.visible && filledNote.text.includes('Form filled in') && pasteButton.text === 'Paste settings'"))
         self.assertIn("system 2 to system 3", self.qml("requestSummary"))
         self.assertIn("9.5 sp above staff 3", self.qml("requestSummary"))
         self.assertTrue(self.qml("received === null"))
@@ -824,8 +824,8 @@ MuseScore {
 
     def test_last_settings_say_what_they_hold(self):
         saved = "HarpScore layout v1\nSystems per page 4,5\nSystem 2\nSend last to next system\nMinimum gap 9.5 sp above staff 3"
-        for locale, wide, small in (("en_US", "Systems per page 4,5 · last measure of system 2 → 3 · 9.5 sp above staff 3", "Load last: 4,5 + move + gap"),
-                                    ("zh_TW", "每頁大行數 4,5 · 第 2 大行末小節 → 第 3 大行 · 第 3 譜表上方 9.5 sp", "載入上次：4,5 + 移動 + 間距")):
+        for locale, wide, small in (("en_US", "Systems per page 4,5 · last measure of system 2 → 3 · 9.5 sp above staff 3", "Last: 4,5 + move + gap"),
+                                    ("zh_TW", "每頁大行數 4,5 · 第 2 大行末小節 → 第 3 大行 · 第 3 譜表上方 9.5 sp", "上次：4,5 + 移動 + 間距")):
             with self.subTest(locale=locale):
                 self.addCleanup(QLocale.setDefault, QLocale())
                 QLocale.setDefault(QLocale(locale))
@@ -835,7 +835,7 @@ MuseScore {
                 self.view.resize(320, 240)
                 QTest.qWait(30)
                 self.assertEqual(self.qml("lastButton.text"), small)
-                self.assertTrue(self.qml("!lastSummary.visible && lastButton.implicitWidth <= form.availableWidth"))
+                self.assertTrue(self.qml("!lastSummary.visible && lastButton.implicitWidth <= lastButton.width && pasteButton.x + pasteButton.width <= form.availableWidth"))
                 self.view.close()
 
     def test_ensemble_counts_the_parts_that_change(self):
@@ -1522,6 +1522,7 @@ MuseScore {
     def test_count_edits_keep_fields_aligned_and_review_reveals_the_summary(self):
         self.open_dialog()
         self.view.resize(425, 340)
+        QTest.qWait(50)
         geometry = None
         system_state = self.qml("JSON.stringify([move.displayText, gap.text, pasteButton.text])")
         for key in (Qt.Key_4, Qt.Key_Comma, Qt.Key_5):

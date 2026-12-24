@@ -38,12 +38,12 @@ const downloads = [
       <ol class="setup">
         <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到「文件」內的 ', ' folder to ')}<code>MuseScore4/Plugins</code>{t('，macOS 和 Windows 相同。若改過位置，請依 MuseScore 偏好設定所列的外掛目錄。', ' in your Documents folder, on macOS and Windows alike. If you changed the location, use the plugin directory listed in MuseScore preferences.')}</p></li>
         <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
-        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><dl class="uses">
+        <li><strong>{t('在 MuseScore 的「插件」選單執行', 'Run a command from the Plugins menu in MuseScore')}</strong><dl class="uses">
           {([
-            [t('指定口琴聲部角色', 'Harmonica Parts'), t('樂器還不是口琴', 'Parts are not harmonicas yet'), 'HarpScore Ensemble: Harmonica Parts'],
-            [t('轉換或重建簡譜', 'Convert / Rebuild'), t('轉成簡譜，或改音後重建', 'Convert, or rebuild after editing notes'), 'HarpScore Jianpu: Convert / Rebuild'],
-            [t('調整版面', 'Adjust Layout'), t('改換行、分頁或間距', 'Change breaks, pages or gaps'), 'HarpScore Jianpu: Adjust Layout'],
-          ]).map(([name, when, command]) => <div><dt>{t(name, when)}</dt>{Astro.currentLocale !== 'en' && <dd class="when">{when}</dd>}<dd lang="en">{command}</dd></div>)}
+            [t('指定口琴聲部角色', 'Parts are not harmonicas yet'), t('樂器還不是口琴時', ''), 'HarpScore Ensemble: Harmonica Parts'],
+            [t('轉換或重建簡譜', 'Convert, or rebuild after editing notes'), t('轉成簡譜，或改音之後', ''), 'HarpScore Jianpu: Convert / Rebuild'],
+            [t('調整版面', 'Change breaks, pages or gaps'), t('改換行、分頁或間距時', ''), 'HarpScore Jianpu: Adjust Layout'],
+          ]).map(([name, when, command]) => <div><dt>{name}{when && <small>{when}</small>}</dt><dd lang="en">{command}</dd></div>)}
         </dl></li>
       </ol>
       <div class="commands">
@@ -77,10 +77,11 @@ const downloads = [
 </Base>
 
 <style>
-  .uses { display: grid; gap: .5rem; margin: .5rem 0 0; }
-  .uses div { display: grid; gap: .1rem; padding: .5rem .75rem; background: white; border: 1px solid var(--line); border-radius: 6px; }
-  .uses dt { font-weight: 650; }
-  .uses dd { margin: 0; color: var(--muted); font-size: .88rem; }
+  .uses { margin: .35rem 0 0; border-top: 1px solid var(--control); }
+  .uses div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 1rem; padding-block: .55rem; border-bottom: 1px solid var(--line); }
+  .uses dt { font-weight: 600; font-size: .94rem; }
+  .uses small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; }
+  .uses dd { margin: 0; font-size: .9rem; }
   .jump { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1rem; }
   .jump a { display: flex; align-items: center; min-height: 44px; font-size: .94rem; }
   .resources .card { display: flex; flex-direction: column; }
@@ -92,17 +93,12 @@ const downloads = [
   .install-overview > p:not(.platform), .setup p { color: var(--muted); }
   .install-overview p a { white-space: nowrap; }
   .install-doc { display: block; margin-top: .9rem; }
-  .commands { padding-top: 1rem; border-top: 1px solid var(--control); }
+  .commands { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--control); }
   .commands h3 { margin: 0; font: 650 1rem/1.5 var(--sans); }
-  .commands p { margin: .15rem 0 .4rem; color: var(--muted); font-size: .9rem; }
-  .commands dl { margin: 0; font-size: .9rem; }
-  .commands dl div { padding-block: .35rem; border-top: 1px solid var(--line); }
+  .commands p { margin: .15rem 0 .6rem; color: var(--muted); font-size: .9rem; }
+  .commands dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .6rem 2rem; margin: 0; font-size: .9rem; }
   .commands dt { font-weight: 600; }
   .commands dd { margin: 0; color: var(--muted); }
-  @media (min-width: 691px) {
-    .install { grid-template-rows: auto 1fr; }
-    .setup { grid-area: 1 / 2 / 3 / 3; }
-  }
   .setup { margin: 0; padding: 0 0 0 1.65rem; }
   .setup li { padding-inline-start: .4rem; }
   .setup li + li { margin-top: 1rem; }
@@ -111,6 +107,7 @@ const downloads = [
   .resources { padding-top: 2.5rem; }
   .resources h2 { margin-top: 0; font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
   .release { font-size: .9rem; }
+  @media (max-width: 540px) { .uses div { grid-template-columns: minmax(0, 1fr); gap: .1rem; } }
   @media (max-width: 690px) {
     .install { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
     .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .5rem; }

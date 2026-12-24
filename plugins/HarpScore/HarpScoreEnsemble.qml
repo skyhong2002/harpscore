@@ -87,7 +87,7 @@ MuseScore {
             id: instructions
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: root.chinese ? (partModel.count ? "套用角色會更改樂器與聲部名稱，和弦口琴另改為節奏記譜。選「保留原設定」則不變。"
+            text: root.chinese ? (partModel.count ? "更改樂器與聲部名稱，和弦口琴改用節奏記譜。選「保留原設定」則不變。"
                                                    : "沒有可指定的聲部。請開啟至少含一個聲部的樂譜。")
                   : partModel.count ? "Sets instruments and names, plus rhythm notation for Chord. Choose Keep to leave a part unchanged."
                                   : "No parts to assign. Open a score with at least one part."

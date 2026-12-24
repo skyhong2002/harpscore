@@ -127,18 +127,21 @@
     check(visible(last).length === 1 && get(last).closest('[data-ensemble]').hasAttribute('data-target'), 'an edition address opens its notation');
     frame.width = 390;
   }
-  // From each accidental to the end of its note, read off the engravings in
-  // 160 dpi units. Neither may be shown without the other at any position.
+  // Part, then from the accidental to the end of its note, read off the
+  // engravings in 160 dpi units. Neither may be shown without the other.
   const accidentals = {
     '9-12': { width: { numbered: 1152, staff: 752, paired: 749 },
-      numbered: [[240, 260], [501.5, 524], [584.5, 606.5], [1111, 1132]],
-      staff: [[137, 160], [308, 333], [376, 400], [704, 728]],
-      paired: [[136, 159], [302.5, 328], [369.5, 394], [703.5, 727.5]] },
+      numbered: [[1, 240, 260], [2, 501.5, 524], [0, 584.5, 606.5], [1, 584.5, 606.5], [0, 1111, 1132]],
+      staff: [[1, 137, 160], [2, 308, 333], [0, 376, 400], [1, 376, 400], [0, 704, 728]],
+      paired: [[1, 136, 159], [2, 302.5, 328], [0, 369.5, 394], [1, 369.5, 394], [0, 703.5, 727.5]] },
     '33-36': { width: { numbered: 1152, staff: 747, paired: 744 },
-      numbered: [[174, 194], [473, 494], [1111, 1132]],
-      staff: [[93, 116], [277.5, 300], [699, 723]],
-      paired: [[96, 118.5], [289.5, 312.5], [699, 722.6]] },
+      numbered: [[1, 174, 194], [2, 174, 194], [1, 473, 494], [2, 473, 494], [0, 1111, 1132]],
+      staff: [[1, 93, 116], [2, 93, 116], [1, 277.5, 300], [2, 277.5, 300], [0, 699, 723]],
+      paired: [[1, 96, 118.5], [2, 96, 118.5], [1, 289.5, 312.5], [2, 289.5, 312.5], [0, 699, 722.6]] },
   };
+  // The first and last stop of each part's mask, as percentages of the score.
+  const masks = element => frame.contentWindow.getComputedStyle(element).maskImage.split('linear-gradient(').slice(1)
+    .map(layer => layer.match(/-?[\d.]+(?=%)/g).map(Number)).map(stops => ({ from: stops[0], fadeFrom: stops[1], fadeTo: stops.at(-2), to: stops.at(-1) }));
   async function wholeNotes(prefix) {
     for (const passage of ['9-12', '33-36']) for (const width of [390, 1440]) {
       frame.width = width;
@@ -160,19 +163,20 @@
           area.scrollLeft = x;
           area.dispatchEvent(new Event('scroll'));
           for (const id of sources) {
-            const render = both && id === 'staff' ? 'paired' : id;
-            const [from, to] = ['from', 'to'].map(side => parseFloat(area.style.getPropertyValue('--' + id + '-' + side)) / 100 * accidentals[passage].width[render]);
-            const units = accidentals[passage].width[render];
-            const track = both ? get('.detail-paper .spread [data-source="' + id + '"]') : get('.detail-paper img');
-            const box = track.getBoundingClientRect(), lane = both && track.closest('.lane').getBoundingClientRect();
+            const render = both && id === 'staff' ? 'paired' : id, units = accidentals[passage].width[render];
+            const strips = both ? [...doc().querySelectorAll('.detail-paper .spread [data-source="' + id + '"]')] : [get('.detail-paper img')];
+            const limits = strips.flatMap(masks);
+            if (limits.length !== 4) { cut.push(id + ' has ' + limits.length + ' masks'); break; }
+            const box = strips[0].getBoundingClientRect(), lane = both && strips[0].closest('.lane').getBoundingClientRect();
             const view = lane && lane.width ? lane : { left: get(both ? '.detail-paper .part-name' : '.detail-paper .part-labels').getBoundingClientRect().right,
               right: area.getBoundingClientRect().left + area.clientWidth };
-            for (const [start, end] of accidentals[passage][render]) {
+            for (const [part, start, end] of accidentals[passage][render]) {
+              const [from, to] = [limits[part].from, limits[part].to].map(limit => limit / 100 * units);
               if ([from, to].some(limit => !(limit <= start + 1 || limit >= end - 1))) split.push(id + ' ' + start + ' at ' + x);
               const [left, right] = [start, end].map(unit => box.left + unit / units * box.width);
-              // A group spans all parts and at most 11% of the width, and more where
-              // two notations share limits. Farther from both edges, a note must show.
-              const reach = box.width * (lane && !lane.width ? .18 : .12);
+              // An accidental can share its group with the notes just before it, and
+              // paired notations share limits. Farther in than that, it must show.
+              const reach = box.width * (lane && !lane.width ? .11 : .07);
               if (left > view.left + reach && right < view.right - reach && (from > start + 1 || to < end - 1)) cut.push(id + ' ' + start + ' at ' + x);
             }
           }
@@ -191,10 +195,12 @@
     get('.detail-paper').dispatchEvent(new Event('scroll'));
     check(asked === 1 && get('.pan [aria-current="true"]').textContent === '11' && get('.bar-marker').textContent === '11',
       'the reader works when a canvas cannot be read');
-    const area = get('.detail-paper'), shown = get('.detail-paper img').getBoundingClientRect().width;
-    const at = name => parseFloat(area.style.getPropertyValue('--numbered-' + name)) / 100 * shown;
-    check(Math.abs(at('to') - at('fade-to') - 6) < .5 && Math.abs(at('fade-from') - at('from') - 6) < .5,
+    const shown = get('.detail-paper img').getBoundingClientRect().width / 100;
+    const edges = masks(get('.detail-paper img'));
+    check(edges.length === 4 && edges.every(edge => Math.abs((edge.to - edge.fadeTo) * shown - 6) < .5 && Math.abs((edge.fadeFrom - edge.from) * shown - 6) < .5),
       'without note groups, only the outermost pixels fade');
+    get('.fit').click();
+    check(frame.contentWindow.getComputedStyle(get('.detail-paper img')).maskImage === 'none', 'the full passage has no mask');
   }
   async function exercise(prefix) {
     await editions(prefix);
@@ -396,8 +402,10 @@
         check(area.getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 138 && visible('.position').length === 1 &&
           larger.offsetHeight >= 44 && larger.offsetWidth >= 40 && visible('.scale button').length === 3, 'two mobile rows leave space for the score and one three-step scale');
         const normal = get('.spread .strip').clientWidth;
-        check(larger.getAttribute('aria-pressed') === 'false' && area.scrollHeight === area.clientHeight && area.scrollWidth > area.clientWidth * 1.8,
-          'all four parts fit in the default mobile comparison');
+        const inView = () => voices[i % 4].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1 &&
+          voices[i % 4].getBoundingClientRect().top >= area.getBoundingClientRect().top - 1;
+        check(larger.getAttribute('aria-pressed') === 'false' && area.scrollWidth > area.clientWidth * 1.8 && inView() &&
+          get('.more-parts').getClientRects().length, 'the default mobile comparison opens on the chosen part and names the others');
         larger.click();
         const large = get('.spread .strip').clientWidth;
         check(voices.length === 4 && area.scrollHeight > area.clientHeight &&
@@ -408,8 +416,11 @@
         check(voices[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
           'last part reachable in magnified comparison');
         get('.zoom').click();
-        check(large > normal * 1.3 && area.scrollWidth > area.clientWidth * 1.8 &&
-          area.scrollHeight === area.clientHeight, 'compact comparison fits four parts at 390 by 844');
+        get('.fit').click();
+        const whole = visible('.paired-overview .strip')[0].clientWidth;
+        get('.zoom').click();
+        // A strip of the full passage holds four bars, of which the first pair takes about 48%.
+        check(large > normal * 1.12 && normal * .48 > whole * 1.25, 'each scale is clearly larger than the one before');
         check(get('.pan button[aria-current="true"]').textContent === String(parseInt(passage) + (i < 4 ? 1 : 3)) &&
           visible('.duo-reader .strip span').every(strip => frame.contentWindow.getComputedStyle(strip).backgroundImage.includes(passage)),
           'selected measure and matching images in reader');

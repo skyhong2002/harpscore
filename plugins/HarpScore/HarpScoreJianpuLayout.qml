@@ -705,36 +705,67 @@ HarpScoreJianpu {
                 id: fields
                 width: form.availableWidth
                 spacing: root.height < 350 ? 4 : systemFields.columns === 2 ? 3 : 5
-                ColumnLayout {
-                    visible: !!root.lastSettings
+                // Both buttons fill the whole form, so they stand apart from the
+                // first field. A small window has room for one row only.
+                RowLayout {
+                    id: fillRow
                     Layout.fillWidth: true
-                    Layout.bottomMargin: form.compact ? 0 : 8
-                    spacing: 4
+                    Layout.bottomMargin: form.compact ? 0 : root.lastSettings ? 0 : 6
+                    visible: !form.compact || !!root.lastSettings
+                    spacing: 8
                     Button {
                         id: lastButton
                         visible: !!root.lastSettings
                         Layout.fillWidth: form.compact
-                        horizontalPadding: 12
+                        horizontalPadding: form.compact ? 6 : 12
                         verticalPadding: form.compact ? 2 : 4
-                        // A small window has no room for a second line, so the button names the kinds of change.
-                        text: form.compact ? root.ui("Load last: ", "載入上次：") + root.briefLast(true) : root.ui("Load last settings", "載入上次設定")
+                        // There is no room for the summary, so the button names the kinds of change.
+                        text: form.compact ? root.ui("Last: ", "上次：") + root.briefLast(true) : root.ui("Load last settings", "載入上次設定")
                         Accessible.name: root.ui("Load last settings", "載入上次設定")
                         Accessible.description: root.lastSettings ? root.describeLayout(root.lastSettings.pages, root.lastSettings.system, root.lastSettings.move, root.lastSettings.gap, root.lastSettings.staff) : ""
                         onActiveFocusChanged: form.reveal(this)
                         onClicked: root.propose(root.lastSettings)
                     }
+                    Button {
+                        id: pasteButton
+                        parent: fillRow.visible ? fillRow : pagesHeading
+                        text: form.compact ? root.width < 290 ? root.ui("Paste", "貼上") : root.ui("Paste all", "貼上全部") : root.ui("Paste settings", "貼上設定")
+                        horizontalPadding: form.compact ? 8 : 12
+                        verticalPadding: form.compact ? 2 : 4
+                        Accessible.name: root.ui("Paste settings", "貼上設定")
+                        Accessible.description: root.ui("Only fills the form.", "只會填入表單。") + (root.pristine ? root.ui(" Fills all fields.", "將填入整份表單。") : root.ui(" Asks before replacing.", "取代前會先確認。"))
+                        onActiveFocusChanged: form.reveal(this)
+                        onClicked: root.pasteSettings()
+                    }
                     Label {
-                        id: lastSummary
-                        visible: !form.compact
+                        id: filledNote
+                        parent: fillRow.visible ? fillRow : pagesHeading
+                        visible: root.justPasted
+                        Layout.fillWidth: !form.compact
+                        text: "✓" + (form.compact ? "" : root.ui(" Form filled in", " 已填入表單"))
+                        Accessible.name: root.ui("Form filled in", "已填入表單")
+                    }
+                    Label {
+                        visible: !form.compact && !root.justPasted && !root.lastSettings
                         Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
+                        Layout.preferredWidth: 1
                         elide: Text.ElideRight
-                        textFormat: Text.PlainText
-                        text: root.briefLast(false)
+                        text: root.ui("Fills the whole form", "填入整份表單")
                     }
                 }
+                Label {
+                    id: lastSummary
+                    visible: !form.compact && !!root.lastSettings
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 8
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: root.briefLast(false)
+                }
                 RowLayout {
+                    id: pagesHeading
                     Layout.fillWidth: true
                     spacing: 8
                     Label {
@@ -743,22 +774,6 @@ HarpScoreJianpu {
                         wrapMode: Text.WordWrap
                         text: root.ui("Systems per page", "每頁大行數")
                         font.bold: true
-                    }
-                    Label {
-                        id: filledNote
-                        visible: root.justPasted
-                        text: "✓" + (root.width < 425 ? "" : root.ui(" Filled in", " 已填入"))
-                        Accessible.name: root.ui("Filled in", "已填入")
-                    }
-                    Button {
-                        id: pasteButton
-                        text: root.width < 360 ? root.ui("Paste", "貼上") : root.ui("Paste settings", "貼上設定")
-                        horizontalPadding: 10
-                        verticalPadding: 2
-                        Accessible.name: root.ui("Paste settings", "貼上設定")
-                        Accessible.description: root.ui("Only fills the form.", "只會填入表單。") + (root.pristine ? root.ui(" Fills all fields.", "將填入整份表單。") : root.ui(" Asks before replacing.", "取代前會先確認。"))
-                        onActiveFocusChanged: form.reveal(this)
-                        onClicked: root.pasteSettings()
                     }
                 }
                 TextField {
@@ -947,7 +962,7 @@ HarpScoreJianpu {
                             readonly property bool compactLabel: root.width < 425 || gapMetrics.advanceWidth(selectedGap) > labelWidth
                             text: {
                                 if (root.chinese) {
-                                    if (!selectedGap) return row.value ? "設定第 " + row.value + " 大行的聲部間距" : "設定間距";
+                                    if (!selectedGap) return row.value ? "設定第 " + row.value + " 大行的譜表間距" : "設定間距";
                                     if (root.width < 290) return "大行 " + row.value + " · 譜表 " + staff.value + " 上方";
                                     return compactLabel ? "第 " + row.value + " 大行 · 第 " + staff.value + " 譜表上方" : selectedGap;
                                 }

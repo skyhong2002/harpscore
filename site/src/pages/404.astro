@@ -11,12 +11,10 @@ const { t, page } = localize(Astro.currentLocale);
     <p class="lead">{t('這個連結可能已失效。你可以回到首頁，或到文件與曲目展示繼續查找。', 'This link may be out of date. Try the homepage, browse the docs or search the score catalogue.')}</p>
     <div class="actions">
       <a class="button" href={page()}>{t('回首頁', 'Home')}</a>
-      <a class="button quiet" href={page('docs/')}>{t('查看文件', 'Browse docs')}</a>
-      <a class="button quiet" href={page('pieces/')}>{t('搜尋曲目', 'Find a score')}</a>
     </div>
     <ul class="places" role="list">
-      <li><a class="card" href={page('jianpu/')}><strong>{t('簡譜對照', 'Compare notations')}</strong><span>{t('同一段四重奏的簡譜與五線譜。', 'One quartet passage in Jianpu and staff notation.')}</span></a></li>
-      <li><a class="card" href={page('rules/')}><strong>{t('規則索引', 'Rule index')}</strong><span>{t('用編號或關鍵字查找排版規則。', 'Find engraving rules by ID or keyword.')}</span></a></li>
+      <li><a class="card" href={page('pieces/')}><strong>{t('搜尋曲目', 'Find a score')}</strong><span>{t('依曲名、編制或記譜方式查找並下載。', 'Search by title, ensemble or notation, then download.')}</span></a></li>
+      <li><a class="card" href={page('docs/')}><strong>{t('查看文件', 'Browse docs')}</strong><span>{t('外掛說明、編曲規則與規則索引。', 'Plugin guide, arranging rules and the rule index.')}</span></a></li>
       <li><a class="card" href={page('download/')}><strong>{t('下載與安裝', 'Downloads')}</strong><span>{t('MuseScore 外掛、重奏模板與 agent skill。', 'The MuseScore plugin, ensemble templates and agent skill.')}</span></a></li>
     </ul>
   </div>
@@ -27,7 +25,7 @@ const { t, page } = localize(Astro.currentLocale);
   .eyebrow { font: bold 1.2rem var(--mono); border-left: 4px solid var(--mark); padding-left: .65rem; }
   .actions { margin-top: 1.75rem; }
   .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
-  .places a { display: grid; gap: .3rem; height: 100%; padding: 1.1rem 1.25rem; text-decoration: none; }
+  .places a { display: grid; align-content: start; gap: .3rem; height: 100%; padding: 1.1rem 1.25rem; text-decoration: none; }
   .places a:hover { border-color: var(--accent); }
   .places strong { font: 700 1.1rem var(--serif); }
   .places span { color: var(--muted); font-size: .92rem; line-height: 1.6; }
