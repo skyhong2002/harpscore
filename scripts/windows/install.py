@@ -6,10 +6,23 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
+from contextlib import contextmanager
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent
 LOCAL = Path(os.environ["LOCALAPPDATA"])
+
+
+@contextmanager
+def staging(parent):
+    # Inherit the destination ACL. Python 3.13 TemporaryDirectory uses mode
+    # 0700, which can leave files accessible only to an elevated owner.
+    tmp = parent / (".harpscore-" + uuid4().hex)
+    tmp.mkdir(mode=0o755)
+    try:
+        yield tmp
+    finally:
+        shutil.rmtree(tmp)
 
 
 def install():
@@ -43,7 +56,7 @@ def install():
         dest = vst / bundle.name
         if not dest.exists():
             vst.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=vst) as tmp:
+            with staging(vst) as tmp:
                 staged = Path(tmp) / bundle.name
                 shutil.copytree(bundle, staged)
                 staged.rename(dest)
@@ -63,7 +76,7 @@ def install():
     shutil.copytree(ROOT / "harpscore", plugins, dirs_exist_ok=True)
     for path, data in [(registry, records), (config, entries)]:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        with staging(path.parent) as tmp:
             staged = Path(tmp) / path.name
             staged.write_text(json.dumps(data, indent=2), encoding="utf-8")
             staged.replace(path)

@@ -26,7 +26,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 先儲存本機 .mscz，執行 **HarpScore: Sound Library**。當譜名唯一符合最近開啟清單的第一筆，外掛會直接套用並開啟副本。其他情形請按「選擇樂譜」，確認路徑後按「套用並開啟副本」。副本會在原資料夾加上「 - HarpScore」，已有副本就加流水號。只替換可辨識口琴音軌的輸入音源，保留原有音量、聲像、效果器、靜音和排版。未儲存的修改不會帶入。
 
-Windows x64 請關閉 MuseScore，連按兩下 [HarpScore 音色庫安裝程式](https://github.com/skyhong2002/harpscore/releases/download/sounds-windows-v1/HarpScore-Windows-x64.exe)。內含 Python，使用預設資料夾。macOS 需要 /usr/bin/python3。Apple silicon 可從 [HarpScore 音色庫](https://github.com/skyhong2002/harpscore/releases/tag/sounds-macos-v2) 一次安裝外掛與三套音色，授權同為 MIT。授權不含原始錄音及樂曲。安裝時會自動無損解壓。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
+Windows x64 請關閉 MuseScore，連按兩下 [HarpScore 音色庫安裝程式](https://github.com/skyhong2002/harpscore/releases/download/sounds-windows-v2/HarpScore-Windows-x64.exe)。內含 Python，使用預設資料夾。macOS 需要 /usr/bin/python3。Apple silicon 可從 [HarpScore 音色庫](https://github.com/skyhong2002/harpscore/releases/tag/sounds-macos-v2) 一次安裝外掛與三套音色，授權同為 MIT。授權不含原始錄音及樂曲。安裝時會自動無損解壓。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
 
 ## 五線譜＋數字標音
 
