@@ -190,7 +190,7 @@ def build(out=None):
     installer = dict(downloads["harpscore-musescore-plugin.zip"])
     for name in ("Install HarpScore.command", "install.py", "README.txt"):
         installer[name] = (ROOT / "scripts/macos" / name).read_bytes()
-    installer["Sounds/README.txt"] = b"Place licensed Bamboo sounds here before installation. See ../README.txt.\n"
+    installer["Sounds/README.txt"] = b"Place the HarpScore sound library here before installation. See ../README.txt.\n"
     downloads["harpscore-macos.zip"] = {"HarpScore/" + n: data for n, data in installer.items()}
     owned = set(generated) | {"downloads/" + name for name in downloads}
     journal = target / OWNERSHIP

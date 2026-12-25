@@ -6,8 +6,8 @@ import MuseScore 3.0
 
 MuseScore {
     id: root
-    title: "HarpScore: Bamboo Sounds"
-    description: "Apply Bamboo harmonica sounds to a new copy of a saved score (macOS)."
+    title: "HarpScore: Sound Library"
+    description: "Apply HarpScore harmonica sounds to a new copy of a saved score (macOS)."
     categoryCode: "composing-arranging-tools"
     pluginType: "dialog"
     version: "1.0"
@@ -30,7 +30,7 @@ MuseScore {
             if (result.error) errorText = result.error
             return result.path || ""
         } catch (e) {
-            errorText = "無法執行音色工具。請確認已安裝 macOS Python 3 和 bamboo_sound.py。"
+            errorText = "無法執行音色工具。請確認已安裝 macOS Python 3 和完整的 HarpScore 外掛。"
             return ""
         }
     }
@@ -50,8 +50,8 @@ MuseScore {
         anchors.fill: parent
         anchors.margins: 18
         spacing: 8
-        Label { text: "Bamboo 口琴音色"; font.bold: true; font.pixelSize: 19 }
-        Label { text: "半音階   Plain        低音   Reed156        和弦   Reed154" }
+        Label { text: "HarpScore 音色庫"; font.bold: true; font.pixelSize: 19 }
+        Label { text: "半音階口琴　·　低音口琴　·　和弦口琴" }
         Label { text: "使用最後儲存的版本建立副本，保留原譜、排版與混音。" }
         RowLayout {
             Label {

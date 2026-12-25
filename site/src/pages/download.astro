@@ -34,12 +34,13 @@ const downloads = [
         <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('保留五線譜加數字請選 ', 'For pitch cues above the staff, run ')}<code>HarpScore: Staff + Pitch Numbers</code>{t('。完整簡譜請選 ', '. For full Jianpu, run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
       </ol>
     </section>
-    <section id="bamboo" class="install bamboo" aria-labelledby="bamboo-title">
+    <div id="bamboo" aria-hidden="true"></div>
+    <section id="sounds" class="install sounds" aria-labelledby="sounds-title">
       <div class="install-overview">
         <p class="platform">macOS · MuseScore Studio 4.7</p>
-        <h2 id="bamboo-title">{t('外掛與 Bamboo 音色庫', 'Plugins and Bamboo sounds')}</h2>
-        <p>{t('一次安裝全套外掛與三種口琴音色。Bamboo Plain 用於半音階口琴，Reed156 用於低音口琴，Reed154 用於和弦口琴。', 'Install the plugins and all three harmonica sounds together. Bamboo Plain covers chromatic parts, Reed156 handles bass and Reed154 plays chord harmonica.')}</p>
-        <a class="button" href={REPO + '/releases/download/bamboo-macos-v1/HarpScore-Bamboo-MIT-macOS.zip'}>{t('下載完整版 · 248 MiB', 'Download full bundle · 248 MiB')} ↓</a>
+        <h2 id="sounds-title">{t('HarpScore 音色庫', 'HarpScore Sound Library')}</h2>
+        <p>{t('一次安裝全套外掛與半音階、低音、和弦口琴音色。安裝時自動解壓，保留原始音質。', 'Install all plugins with chromatic, bass and chord harmonica sounds. The installer restores the original samples losslessly.')}</p>
+        <a class="button" href={REPO + '/releases/download/sounds-macos-v2/HarpScore-Sound-Library-macOS.zip'}>{t('下載完整版 · 99 MiB', 'Download full bundle · 99 MiB')} ↓</a>
         <a class="install-doc" href={url('downloads/harpscore-macos.zip')} download>{t('只安裝外掛（不含音色）', 'Install plugins only (no sounds)')}</a>
         <p>{t('外掛及隨附音色採 ', 'The plugins and bundled sounds use the ')}<a href={REPO + '/blob/main/LICENSE'}>{t('MIT 授權', 'MIT license')}</a>{t('。請保留授權與 Steinberg 聲明。', '. Keep the license and Steinberg notices.')}</p>
         <p class="requirements">{t('需 Apple Command Line Tools 的 Python 3。安裝程式未經 Apple 公證，macOS 可能阻擋執行。', 'Requires Python 3 from Apple Command Line Tools. macOS may block this unnotarized installer.')}</p>
@@ -47,7 +48,7 @@ const downloads = [
       <ol class="setup">
         <li><strong>{t('下載並解壓縮', 'Download and extract')}</strong><p>{t('完整版需要 Apple silicon。三套音色已放在 Sounds 資料夾，請保留整個資料夾結構。', 'The full bundle requires Apple silicon. Leave the three instruments in the included Sounds folder.')}</p></li>
         <li><strong>{t('結束 MuseScore，執行安裝', 'Quit MuseScore and install')}</strong><p>{t('連按兩下 ', 'Double-click ')}<code>Install HarpScore.command</code>{t('。程式會啟用新外掛並保留既有同名音源。', '. New plugins are enabled and existing sounds are kept.')}</p></li>
-        <li><strong>{t('套用口琴音色', 'Apply harmonica sounds')}</strong><p>{t('重開 MuseScore，儲存樂譜，從外掛選單執行 ', 'Restart MuseScore, save the score and run ')}<code>HarpScore: Bamboo Sounds</code>{t('。音源齊全時會建立副本，保留原譜與混音。', ' from Plugins. With the required sounds installed, this creates a copy and preserves your score and mix.')}</p></li>
+        <li><strong>{t('套用口琴音色', 'Apply harmonica sounds')}</strong><p>{t('重開 MuseScore，儲存樂譜，從外掛選單執行 ', 'Restart MuseScore, save the score and run ')}<code>HarpScore: Sound Library</code>{t('。音源齊全時會建立副本，保留原譜與混音。', ' from Plugins. With the required sounds installed, this creates a copy and preserves your score and mix.')}</p></li>
       </ol>
     </section>
     <EnsembleTemplates />
@@ -67,7 +68,7 @@ const downloads = [
 
 <style>
   .install { display: grid; grid-template-columns: .86fr 1.14fr; gap: 2rem; padding: clamp(1.25rem, 4vw, 3rem); border: 1px solid var(--line); border-radius: 16px; background: var(--accent-soft); }
-  .bamboo { margin-top: 1.5rem; background: transparent; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+  .sounds { margin-top: 1.5rem; background: transparent; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
   .requirements { font-size: .9rem; margin-bottom: 0; }
   .install h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.3rem); }
   .platform { margin: 0 0 .6rem; color: var(--accent-ink); font: 650 .85rem var(--sans); }

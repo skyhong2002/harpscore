@@ -60,7 +60,7 @@ def check_installed(names):
                      for root in vst):
             missing.append(name)
     if missing:
-        raise ValueError("請先安裝音源並重開 MuseScore：" + "、".join(missing))
+        raise ValueError("請先安裝音源並重開 MuseScore：" + "、".join({PLAIN: "半音階口琴", BASS: "低音口琴", CHORD: "和弦口琴"}[n] for n in missing))
 
 
 def apply(path, check=check_installed):
@@ -98,7 +98,7 @@ def apply(path, check=check_installed):
             updated = z.read(MANIFEST)
         for i in range(1, 10000):
             suffix = "" if i == 1 else f" {i}"
-            out = path.with_name(f"{path.stem} - Bamboo{suffix}.mscz")
+            out = path.with_name(f"{path.stem} - HarpScore{suffix}.mscz")
             try:
                 handle = out.open("xb")
                 break
