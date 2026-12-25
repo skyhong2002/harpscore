@@ -28,6 +28,7 @@ const { locale, t, page } = localize(Astro.currentLocale);
           <a href="#templates">{t('重奏模板', 'Ensemble templates')}</a>
           <a href="#agent">{t('給 AI 的指令', 'AI prompt')}</a>
         </div>
+        <p><a href={page('download/') + '#bamboo'}>{t('macOS 安裝包與 Bamboo 音色設定 →', 'macOS installer and Bamboo sound setup →')}</a></p>
       </div>
       <figure class="hero-score">
         <a class="score" href={page('jianpu/')} aria-label={t('查看 The Entertainer 的簡譜與五線譜對照', 'Compare numbered and staff notation for The Entertainer')}>

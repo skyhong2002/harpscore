@@ -44,6 +44,8 @@ const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const out = input.map(c => c.fn === 'role' ? ctx.roleForPart(c.id, c.names)
+  : c.fn === 'pitchLabels' ? c.bars.map(bar =>
+      bar.map(notes => ctx.pitchLabels(notes, c.role, ctx.profileFor(c.meta))))
   : c.fn === 'staff' ? ctx.planStaffMeasure(c.measure, c.role, ctx.DEFAULT_PROFILE)
   : c.fn === 'stretch' ? ctx.measureStretchPlan(c.bars, c.print)
   : c.fn === 'rows' ? ctx.layoutRows(c.ends, c.moves, c.sizes)
@@ -103,6 +105,133 @@ def texts(plan, kind=None):
 class CoreRules(unittest.TestCase):
     def plan(self, events, role="melody", **sig):
         return run_core([{"measure": measure(events, **sig), "role": role}])[0]
+
+    def test_pitch_labels_repeat_sharps_on_every_attack_without_cancellations(self):
+        sharp = ev(0, 120, "F#5")["notes"]
+        natural = ev(0, 120, "F5")["notes"]
+        partial = ev(0, 120, "C4", chord=["E5"], tied=["C4"])["notes"]
+        self.assertEqual(run_core([{"fn": "pitchLabels", "role": "melody",
+                                    "bars": [[sharp, sharp, natural, [], partial], [sharp]]}])[0],
+                         [[[{"digit": "4", "mark": "♯", "octave": 0}],
+                           [{"digit": "4", "mark": "♯", "octave": 0}],
+                           [{"digit": "4", "mark": "", "octave": 0}], [],
+                           [{"digit": "3", "mark": "", "octave": 0}]],
+                          [[{"digit": "4", "mark": "♯", "octave": 0}]]])
+
+    def test_pitch_labels_use_sounding_pitch_for_flats_and_octave_boundaries(self):
+        pitches = "Cb5 B#4 Db5 Eb5 Fb5 E#5 Gb5 G5 Ab5 A5 Bb5 B5 C##5".split()
+        bar = [ev(0, 120, p)["notes"] for p in pitches]
+        result = run_core([{"fn": "pitchLabels", "role": "melody", "bars": [bar]}])[0][0]
+        self.assertEqual([note["mark"] + note["digit"] for note, in result],
+                         "7 1 ♯1 ♯2 3 4 ♯4 5 ♯5 6 ♯6 7 2".split())
+        self.assertEqual([note["octave"] for note, in result], [-1] + [0] * 12)
+
+    def test_pitch_labels_octave_pairs_bass_and_skipped_roles(self):
+        octave = ev(0, 120, "C3", chord=["C4"])["notes"]
+        hidden = [dict(octave[0], visible=False)]
+        cases = [{"fn": "pitchLabels", "role": role, "meta": {"bass": "C4"},
+                  "bars": [[octave, hidden]]} for role in ["bass", "chord", None]]
+        result = run_core(cases)
+        self.assertEqual(result[0], [[[{"digit": "1", "octave": 0, "mark": ""}], []]])
+        self.assertEqual(result[1:], [[[[], []]], [[[], []]]])
+
+    def test_staff_octave_cue_repeats_only_the_upper_sharp(self):
+        pair = ev(0, 120, "F#5", chord=["F#4"])["notes"]
+        lower = ev(0, 120, "F#4")["notes"]
+        other = ev(0, 120, "D5", chord=["F5"])["notes"]
+        bar = run_core([{"fn": "pitchLabels", "role": "melody",
+                         "bars": [[pair, pair[::-1], lower, other]]}])[0][0]
+        self.assertEqual(bar[0], [{"digit": "4", "octave": 0, "mark": "♯"}])
+        self.assertEqual(bar[1], bar[0])
+        self.assertEqual(bar[2], [{"digit": "4", "octave": -1, "mark": "♯"}])
+        self.assertEqual([n["digit"] for n in bar[3]], ["4", "2"])
+
+    def test_pitch_layout_uses_printed_ink_and_staff_bounds(self):
+        subprocess.run([NODE, "-e", """
+            const fs = require('fs'), assert = require('node:assert/strict');
+            const ctx = {}; require('vm').runInNewContext(fs.readFileSync(process.argv[1],'utf8'), ctx);
+            const page = {width: 9, height: 3, bits: '000001800000'};
+            assert.equal(JSON.stringify(ctx.inkBands({page, px:1}, 7, 9, 0, 3)), '[[1,2]]');
+            assert.equal(ctx.inkBands({page, px:1}, 4, 7, 0, 3).length, 0);
+            const row = {ink:[{l:4,r:8,t:8,b:10}]};
+            const group = [5,9].map(x=>({x,y:10,ceiling:4,bar:1,labels:[{octave:0}]}));
+            ctx.placePitchRow(row,group);
+            assert.equal(group[0].baseline, group[1].baseline);
+            assert.ok(group[0].baseline < -2 && group[0].baseline > -5);
+            assert.equal(group[0].shift, 0);
+            const tight = [5,6.25,9].map(x=>({x,y:10,ceiling:4,bar:1,labels:[{octave:0}]}));
+            tight[1].labels[0].mark = '♭';
+            ctx.placePitchRow({ink:[]}, tight);
+            assert.ok(tight[1].x + tight[1].shift - 1.1*tight[1].scale > tight[0].x + 0.46);
+            const line = [5, 12].map(x=>({x,y:15,ceiling:4,labels:[{octave:1}]}));
+            // An ottava dash between attacks should lift the whole line.
+            const directions = {ink:[{l:4,r:7,t:4,b:6}, {l:8,r:10,t:11,b:12}]};
+            assert.equal(ctx.placePitchLine(directions,line,11.5), true);
+            assert.equal(line[0].baseline, line[1].baseline);
+            assert.ok(line[0].baseline < -4 && line[0].baseline > -6);
+            assert.equal(line[0].scale, 11.5/9);
+            line.forEach(e=>e.ceiling=10);
+            assert.equal(ctx.placePitchLine(directions,line,11.5), false);
+            assert.equal(ctx.placePitchLine({ink:[]},tight,11.5), true);
+            assert.ok(tight[0].scale < tight[2].scale);
+            assert.equal(tight[0].baseline, tight[2].baseline);
+            // Rounding the fitted width back to staff spaces can add one ulp.
+            for (const [gap, warning] of [[1.672, false], [1.2, true]]) {
+                const pair = [0, gap].map(x=>({x,y:10,ceiling:4,labels:[{octave:0,mark:'♯'}]}));
+                assert.equal(ctx.placePitchLine({ink:[]},pair,11.5), true);
+                assert.equal(Boolean(pair[1].tight), warning);
+            }
+        """, str(CORE.with_name("pitch-layout.js"))], check=True)
+
+    def test_player_cues_follow_the_printed_attack_and_clear_the_previous_system(self):
+        subprocess.run([NODE, "-e", """
+            const fs = require('fs'), assert = require('node:assert/strict');
+            const ctx = {}; require('vm').runInNewContext(fs.readFileSync(process.argv[1],'utf8'), ctx);
+            const cue = {l:13, r:16, t:8, b:9, tick:5, staff:0, bar:1, cue:true};
+            const digit = {l:13, r:14, t:11, b:13, tick:5, staff:0, pitch:'2'};
+            const sharp = {...digit, l:12, r:12.7, t:10, b:11.5, pitch:'♯'};
+            const title = {l:6, r:20, t:4, b:6, bar:1, staff:0, heading:true};
+            const tempo = {...title,l:21,r:27};
+            const row = [cue,digit,sharp,title,tempo];
+            assert.equal(ctx.fitPlayerCues(row,9).length,0);
+            assert.equal(ctx.fitPlayerCues([{...cue,r:25},digit,sharp],4).length,0);
+            assert.equal(ctx.fitPlayerCues([cue,{...digit,staff:1}],4).length,0);
+            assert.equal(ctx.fitPlayerCues([cue,{...digit,tick:6}],4).length,0);
+            for (const obstacle of [{l:7,r:9,t:10,b:16}, {...digit,l:7,r:8,tick:4}])
+                assert.equal(ctx.fitPlayerCues([...row,obstacle],4).length,0);
+            const edits = ctx.fitPlayerCues(row,4);
+            assert.equal(edits.length,3);
+            assert.ok(cue.r < sharp.l && cue.t+cue.b===digit.t+digit.b);
+            assert.ok(title.b < sharp.t && title.b > 6 && title.t===tempo.t);
+            assert.equal(ctx.fitPlayerCues(row,4).length,0);
+            assert.equal(ctx.reclaimedSpace([{l:8,r:9,b:title.t-1}],row,edits),0);
+            assert.equal(ctx.reclaimedSpace([{l:8,r:9,b:title.t-2}],row,edits),0.75);
+        """, str(CORE.with_name("pitch-layout.js"))], check=True)
+
+    def test_instrument_cues_after_opening_rests_share_the_section_heading(self):
+        subprocess.run([NODE, "-e", """
+            const fs = require('fs'), assert = require('node:assert/strict');
+            const ctx = {}; require('vm').runInNewContext(fs.readFileSync(process.argv[1],'utf8'), ctx);
+            for (const cue of ['one','two','one · Marimba','Harp','Violins','E. Guitar',
+                               'Oboes','Lead · Cello','Reply · Flute','Solo · E. Bass'])
+                assert.ok(ctx.isPitchCue(cue),cue);
+            for (const other of ['Con moto','Triumphant','Strings attached','Solo','one more','tr.'])
+                assert.ok(!ctx.isPitchCue(other),other);
+            function layout(earlier) {
+                const heading = {l:6,r:20,t:4,b:6,bar:1,staff:0,heading:true};
+                const tempo = {...heading,l:21,r:26};
+                const cue = {l:19,r:24,t:8,b:9,tick:12,staff:0,bar:3,cue:ctx.isPitchCue('Harp')};
+                const attack = {l:19,r:20,t:11,b:13,tick:12,staff:0,pitch:'3'};
+                const row = [heading,tempo,cue,attack];
+                if (earlier) row.push({...attack,l:7,r:8,tick:6});
+                ctx.fitPlayerCues(row,4);
+                assert.ok(cue.r < attack.l && cue.t > attack.t);
+                assert.equal(heading.t,tempo.t);
+                return heading.t;
+            }
+            assert.ok(layout(false)>4);
+            assert.equal(layout(true),4);
+        """, str(CORE.with_name("pitch-layout.js"))], check=True)
 
     def test_boundary_moves_change_only_the_two_adjacent_rows(self):
         ends = [3, 7, 11, 15, 18, 20]
@@ -483,6 +612,31 @@ class VerifyTool(unittest.TestCase):
         path.write_text(MSCX.format(**fmt))
         return path
 
+    def test_pitch_label_cleanup_leaves_native_text_and_numbered_overlay(self):
+        root = ET.fromstring("""<museScore><Score><Staff><Measure><voice>
+        <StaffText><color r="1" g="0" b="2" a="255"/><text>5</text></StaffText>
+        <StaffText><text>Solo</text></StaffText>
+        <StaffText><color r="0" g="0" b="1" a="255"/><text>2</text></StaffText>
+        </voice></Measure></Staff></Score></museScore>""")
+        self.assertEqual(tool.strip_pitch_labels(root), {"removed": 1})
+        self.assertEqual([el.text for el in root.iter("text")], ["Solo", "2"])
+        with self.assertRaisesRegex(ValueError, "preserve the staff layout"):
+            tool.convert("in.mscz", "out.mscz", layout={"print": True}, pitch_labels=True)
+
+    def test_pitch_ink_restores_automatic_cues_and_respects_subsequent_edits(self):
+        root = ET.fromstring("""<museScore><Score><metaTag name="harpscorePitchCueLayout">
+        {"text":{"a":[0,-8,true,-4,-3],"b":[0,-7,false,-3,-2]},"gaps":{"m":[12,9]}}
+        </metaTag><Staff><Measure><eid>m</eid><vspacerUp>9</vspacerUp><voice>
+        <StaffText><eid>a</eid><autoplace>0</autoplace><offset x="-4" y="-3"/></StaffText>
+        <StaffText><eid>b</eid><offset x="1" y="-2"/></StaffText>
+        </voice></Measure></Staff></Score></museScore>""")
+        tool.strip_pitch_labels(root)
+        a, b = root.iter("StaffText")
+        self.assertEqual(a.find("offset").attrib, {"x": "0", "y": "-8"})
+        self.assertIsNone(a.find("autoplace"))
+        self.assertEqual(b.find("offset").get("x"), "1")
+        self.assertEqual(root.findtext(".//vspacerUp"), "12")
+
     def test_overlay_only_changes_pass_and_music_changes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.write(tmp, "a.mscx")
@@ -804,6 +958,9 @@ class PluginFiles(unittest.TestCase):
                 continue
             head = text[:text.index("MuseScore {")]
             self.assertNotIn("{", head, qml.name)
+            if qml.name == "HarpScoreBamboo.qml":
+                self.assertIn("bamboo_sound.py", text)
+                continue
             self.assertIn('import "jianpu-core.js" as Core', text, qml.name)
 
     def test_chord_staff_uses_slash_heads_not_dead_cross(self):

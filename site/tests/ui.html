@@ -320,8 +320,8 @@
     if (!prefix) {
       await load('download/');
       const commands = visible('.uses dd[lang], .commands dd');
-      check(commands.length === 9 && commands.every(command =>
-        command.lang === 'en' && command.textContent.startsWith('HarpScore ')), 'nine Chinese command descriptions with English menu names');
+      check(commands.length === 10 && commands.every(command =>
+        command.lang === 'en' && /^HarpScore[ :]/.test(command.textContent)), 'ten Chinese command descriptions with English menu names');
     }
     await load(prefix + 'docs/rules/jianpu/#J08a');
     check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');

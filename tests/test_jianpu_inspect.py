@@ -105,6 +105,22 @@ class InspectionTests(unittest.TestCase):
 
 
 class NativeInspectionTests(unittest.TestCase):
+    def test_linked_rest_heading_can_materialize_type_style_only(self):
+        text = "<text><sym>metNoteQuarterUp</sym> = 90</text>"
+        original = f"<StaffText><eid>head</eid>{text}</StaffText>"
+        linked = ('<StaffText><linkedTo>head</linkedTo><size>9</size>'
+                  f'<bold>1</bold><italic>1</italic>{text}</StaffText>')
+        def check(heading):
+            staff = ET.fromstring(f"<Staff><Measure><voice>{original}<Rest/></voice></Measure>"
+                                  "<Measure><multiMeasureRest>2</multiMeasureRest>"
+                                  f"<voice>{heading}<Rest/></voice></Measure></Staff>")
+            return list(cli.played_measures(staff))
+        self.assertEqual(len(check(linked)), 1)
+        for bad in (linked.replace("90", "91"), linked.replace("head", "other"),
+                    linked.replace("<linkedTo>head</linkedTo>", "")):
+            with self.assertRaises(ValueError):
+                check(bad)
+
     def test_display_rest_annotations_must_match_the_original(self):
         rest = "<Rest><durationType>measure</durationType><duration>1/1</duration></Rest>"
         tempo = "<Tempo><tempo>1.5</tempo><eid>source</eid></Tempo>"

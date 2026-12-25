@@ -9,6 +9,7 @@
 // Entertainer prototype; recheck them when the font or spatium changes.
 
 var TICKS_PER_QUARTER = 480;
+var PITCH_LABEL_COLOR = "#010002";  // distinct from the full Jianpu overlay
 
 var FONT_DIGIT = "Avenir Next";
 var FONT_MARK = "Arial";
@@ -686,4 +687,22 @@ function quarterCorrection(gaps, width, stretch, uniformRow) {
     });
     return {leading: leading, stretch: uniformRow ? 1 :
         Math.min(2.2, Math.max(0.41, stretch + 0.48 * (beat / 2 - last) / beat))};
+}
+
+// J16b: each cue stands alone. Use sounding pitch, independent of the
+// staff's spelling, key signature and previous accidentals in the bar.
+var PITCH_CUES = ["1", "♯1", "2", "♯2", "3", "4", "♯4", "5", "♯5", "6", "♯6", "7"];
+
+function pitchLabels(notes, role, profile) {
+    if (role !== "melody" && role !== "bass") return [];
+    var base = Math.floor(profile.unpointed[role] / 12);
+    var attacks = notes.filter(function (n) { return !n.tieIn && n.visible !== false; })
+        .sort(function (a, b) { return b.pitch - a.pitch; });
+    // The staff already shows the octave. Cue only the upper note.
+    if (isOctavePair(attacks)) attacks.pop();
+    return attacks.map(function (n) {
+        var octave = Math.floor(n.pitch / 12);
+        var cue = PITCH_CUES[n.pitch - octave * 12];
+        return {digit: cue.slice(-1), mark: cue.slice(0, -1), octave: octave - base};
+    });
 }

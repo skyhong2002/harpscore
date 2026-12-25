@@ -57,6 +57,8 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 | 插件 | 用途 |
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | 為各聲部選擇 Chromatic、Chord、Bass 或 Keep。樂器名稱和 Chord 記譜方式見[重奏設定](#重奏設定)。 |
+| HarpScore: Bamboo Sounds | 替已儲存的口琴譜建立 Bamboo 音色副本（macOS）。 |
+| HarpScore: Staff + Pitch Numbers | 保留原生五線譜，在半音階、低音等有音高的口琴聲部上方加手寫體數字（J16b）。 |
 | HarpScore Jianpu: Convert / Rebuild | 把口琴聲部轉成簡譜覆層；已轉過的譜再執行會先刪除舊覆層再重建。鋼琴等其他聲部保持五線譜（J19）。 |
 | HarpScore Jianpu: Print Layout | 選用印刷版，套用標題和頁尾格式，依減時線與字形密度重排每行的小節寬度。 |
 | HarpScore Jianpu: Adjust Layout | 指定每頁大行數，移動相鄰大行間的一個小節，或調整單一大行的聲部間距，再重建簡譜。 |
@@ -65,6 +67,26 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 | HarpScore Jianpu: Refine Vertical Spacing | 對既有簡譜套用弧線避碰，並增加有上下疊音的聲部與相鄰聲部之間的留白。 |
 | HarpScore Jianpu: Tighten Chord Accidentals | 更新既有簡譜的和弦代號字距，使 ♯／♭ 貼近根音或斜線低音字母。 |
 | HarpScore Jianpu: Separate Octave Dots | 依實際字形分開既有簡譜的數字、減時線和上下加點，對齊疊寫數字、八度點、斷奏與重音的水平中心，並補足垂直淨空。 |
+
+## Bamboo Sounds
+
+先儲存本機 .mscz，執行 **HarpScore: Bamboo Sounds**。當譜名唯一符合最近開啟清單的第一筆，外掛會直接套用並開啟副本。其他情形請按「選擇樂譜」，確認路徑後按「套用並開啟副本」。副本會在原資料夾加上「 - Bamboo」，已有副本就加流水號。只替換可辨識口琴音軌的輸入音源，保留原有音量、聲像、效果器、靜音和排版。未儲存的修改不會帶入。
+
+需要 macOS 的 /usr/bin/python3。Apple silicon 可從 [Bamboo 完整安裝包](https://github.com/skyhong2002/harpscore/releases/tag/bamboo-macos-v1) 一次安裝外掛與三套音色，授權同為 MIT。授權不含原始錄音及樂曲。手動安裝時，半音階使用 Documents/MuseScore4/SoundFonts 下的 Bamboo Plain.sf2，低音和和弦分別使用標準 VST3 目錄的 Bamboo Reed156 Bass 和 Bamboo Reed154 Chord。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
+
+## 五線譜＋數字標音
+
+在五線譜副本執行 **HarpScore: Staff + Pitch Numbers**。MuseJazz Text 手寫體數字只標音高，節奏保留在五線譜。每個起音獨立標示，半音一律用升記號。例如同一小節連吹兩次 B♭ 再吹 A，標成「♯6 ♯6 6」。八度雙音只標上方音與相應八度點（J16b）。改音、換行或改變譜距後重新執行，只重建這個指令加的標音。切換到全簡譜時從原始五線譜另存。
+
+要在重排過的分譜放大數字，可在 MuseScore 的「樂譜屬性」新增自訂欄位 `harpscorePitchRowSize`，填入 9 到 16 之間的數值，例如 `11.5`。先在五線譜與文字指示之間留出一行，再執行插件。插件會讓同一大行的數字對齊，保留既有換行與分頁。若報告出現 `No clear pitch row at bar`，該行會改用預設的局部避讓。只需在指出的小節附近挪開文字或增加行距，再重新執行。刪除欄位即可恢復預設模式。
+
+插件會把 `one`、`two`、常見的樂器名稱（如 `Harp`、`Flute`）和帶有 `Lead ·`、`Reply ·`、`Solo ·` 的提示排在對應起音的數字左側。插件依當下的文字寬度、升記號、八度點和周圍譜面決定能否放下，空間不足時沿用原位。移走提示後，成排的段名、速度與表情會一起靠近數字。若同一行開頭有休止，插件會找出休止後的第一個起音，連同前面小節的段名一起調整。只有一個譜表且設有 `harpscorePitchRowSize` 的分譜，也會依前一行的淨空收緊既有的彈性行距。改音、改字級或換行後，重新執行插件即可重算。
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
+```
+
+選單版依 MuseScore 提供的外框避讓。密集總譜建議安裝 Poppler，讓上列指令能找到 `pdftoppm`。工具在暫存目錄渲染未標音的頁面，依實際墨跡找空位，完成後移除暫存圖。報告中 `renderedInk` 為 true 才有使用這一步。沒有 `pdftoppm` 時沿用選單版的外框估算。兩種方式都要放大檢查密集符槓、力度和跨行連線，特別是報告列出的狹窄位置。裝飾小音符沿用五線譜。
 
 ## 重奏設定
 

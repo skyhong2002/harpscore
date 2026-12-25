@@ -30,17 +30,18 @@ const downloads = [
       <div class="install-overview">
         <p class="platform">MuseScore Studio 4.7</p>
         <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
-        <p>{t('包含簡譜轉換與重建、口琴重奏設定，以及既有簡譜的版面修整指令。', 'Convert or rebuild Jianpu, set up a harmonica ensemble and refine the layout of an existing Jianpu score.')}</p>
+        <p>{t('可以在五線譜上方加手寫體音高數字，也能轉成完整簡譜、調整版面或設定口琴重奏聲部。', 'Add handwritten pitch numbers above staff notation, convert or rebuild Jianpu, refine the layout or set up a harmonica ensemble.')}</p>
         <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
         {Astro.currentLocale !== 'en' && <p>聲部角色與版面調整視窗支援繁體中文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤說明</a></p>}
         <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">
         <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到「文件」內的 ', ' folder to ')}<code>MuseScore4/Plugins</code>{t('，macOS 和 Windows 相同。若改過位置，請依 MuseScore 偏好設定所列的外掛目錄。', ' in your Documents folder, on macOS and Windows alike. If you changed the location, use the plugin directory listed in MuseScore preferences.')}</p></li>
-        <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份作為簡譜版。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy for the Jianpu edition.')}</p></li>
+        <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份副本。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy.')}</p></li>
         <li><strong>{t('在 MuseScore 的「插件」選單執行', 'Run a command from the Plugins menu in MuseScore')}</strong><dl class="uses">
           {([
             [t('指定口琴聲部角色', 'Parts are not harmonicas yet'), t('樂器還不是口琴時', ''), 'HarpScore Ensemble: Harmonica Parts'],
+            [t('五線譜加標音高數字', 'Keep the staff and add pitch numbers'), t('保留五線譜，只要數字提示時', ''), 'HarpScore: Staff + Pitch Numbers'],
             [t('轉換或重建簡譜', 'Convert, or rebuild after editing notes'), t('轉成簡譜，或改音之後', ''), 'HarpScore Jianpu: Convert / Rebuild'],
             [t('調整版面', 'Change breaks, pages or gaps'), t('改換行、分頁或間距時', ''), 'HarpScore Jianpu: Adjust Layout'],
           ]).map(([name, when, command]) => <div><dt>{name}{when && <small>{when}</small>}</dt><dd lang="en">{command}</dd></div>)}
@@ -60,6 +61,22 @@ const downloads = [
           ].map(([meaning, command]) => <div><dt>{meaning}</dt><dd lang="en">HarpScore Jianpu: {command}</dd></div>)}
         </dl>
       </div>
+    </section>
+    <section id="bamboo" class="install bamboo" aria-labelledby="bamboo-title">
+      <div class="install-overview">
+        <p class="platform">macOS · MuseScore Studio 4.7</p>
+        <h2 id="bamboo-title">{t('外掛與 Bamboo 音色庫', 'Plugins and Bamboo sounds')}</h2>
+        <p>{t('一次安裝全套外掛與三種口琴音色。Bamboo Plain 用於半音階口琴，Reed156 用於低音口琴，Reed154 用於和弦口琴。', 'Install the plugins and all three harmonica sounds together. Bamboo Plain covers chromatic parts, Reed156 handles bass and Reed154 plays chord harmonica.')}</p>
+        <a class="button" href={REPO + '/releases/download/bamboo-macos-v1/HarpScore-Bamboo-MIT-macOS.zip'}>{t('下載完整版 · 248 MiB', 'Download full bundle · 248 MiB')} ↓</a>
+        <a class="install-doc" href={url('downloads/harpscore-macos.zip')} download>{t('只安裝外掛（不含音色）', 'Install plugins only (no sounds)')}</a>
+        <p>{t('外掛及隨附音色採 ', 'The plugins and bundled sounds use the ')}<a href={REPO + '/blob/main/LICENSE'}>{t('MIT 授權', 'MIT license')}</a>{t('。請保留授權與 Steinberg 聲明。', '. Keep the license and Steinberg notices.')}</p>
+        <p class="requirements">{t('需 Apple Command Line Tools 的 Python 3。安裝程式未經 Apple 公證，macOS 可能阻擋執行。', 'Requires Python 3 from Apple Command Line Tools. macOS may block this unnotarized installer.')}</p>
+      </div>
+      <ol class="setup">
+        <li><strong>{t('下載並解壓縮', 'Download and extract')}</strong><p>{t('完整版需要 Apple silicon。三套音色已放在 Sounds 資料夾，請保留整個資料夾結構。', 'The full bundle requires Apple silicon. Leave the three instruments in the included Sounds folder.')}</p></li>
+        <li><strong>{t('結束 MuseScore，執行安裝', 'Quit MuseScore and install')}</strong><p>{t('連按兩下 ', 'Double-click ')}<code>Install HarpScore.command</code>{t('。程式會啟用新外掛並保留既有同名音源。', '. New plugins are enabled and existing sounds are kept.')}</p></li>
+        <li><strong>{t('套用口琴音色', 'Apply harmonica sounds')}</strong><p>{t('重開 MuseScore，儲存樂譜，從外掛選單執行 ', 'Restart MuseScore, save the score and run ')}<code>HarpScore: Bamboo Sounds</code>{t('。音源齊全時會建立副本，保留原譜與混音。', ' from Plugins. With the required sounds installed, this creates a copy and preserves your score and mix.')}</p></li>
+      </ol>
     </section>
     <EnsembleTemplates />
     <AgentPrompt showFiles />
@@ -88,6 +105,8 @@ const downloads = [
   .resources .card h3 { margin-bottom: .3rem; }
   .resources .card span { margin-top: auto; padding-top: 1rem; color: var(--accent); font-weight: 600; }
   .install { display: grid; grid-template-columns: .86fr 1.14fr; gap: 2rem; padding: clamp(1.25rem, 4vw, 3rem); border: 1px solid var(--line); border-radius: 16px; background: var(--accent-soft); }
+  .bamboo { margin-top: 1.5rem; background: transparent; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+  .requirements { font-size: .9rem; margin-bottom: 0; }
   .install h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.3rem); }
   .platform { margin: 0 0 .6rem; color: var(--accent-ink); font: 650 .85rem var(--sans); }
   .install-overview > p:not(.platform), .setup p { color: var(--muted); }

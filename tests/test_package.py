@@ -76,6 +76,14 @@ class PackageTests(unittest.TestCase):
             self.assertIn('scripts/package.py', z.namelist())
             self.assertIn('VERSION', z.namelist())
 
+    def test_mac_installer_has_executable_launcher_but_no_samples(self):
+        with zipfile.ZipFile(self.target/'downloads/harpscore-macos.zip') as z:
+            self.assertTrue(z.getinfo('HarpScore/Install HarpScore.command').external_attr >> 16 & 0o100)
+            self.assertIn('HarpScore/harpscore/HarpScoreBamboo.qml', z.namelist())
+            self.assertIn('HarpScore/install.py', z.namelist())
+            self.assertEqual([n for n in z.namelist() if '/Sounds/' in n], ['HarpScore/Sounds/README.txt'])
+            self.assertFalse(any(n.endswith(('.sf2', '.bin')) or '.vst3/' in n for n in z.namelist()))
+
     def test_download_reproducibility(self):
         paths = list((self.target/'downloads').glob('*.zip'))
         before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
@@ -84,7 +92,7 @@ class PackageTests(unittest.TestCase):
 
     def test_musescore_download_contains_only_the_installable_plugin(self):
         plugins = {f"harpscore/{p.name}": p.read_bytes() for p in package.files_in("plugins/HarpScore")
-                   if p.parent == ROOT / "plugins/HarpScore" and p.suffix in {".qml", ".js"}}
+                   if p.parent == ROOT / "plugins/HarpScore" and p.suffix in {".qml", ".js", ".py"}}
         with zipfile.ZipFile(self.target/'downloads/harpscore-musescore-plugin.zip') as z:
             self.assertEqual(set(z.namelist()), {"LICENSE", *plugins})
             self.assertEqual(z.read("LICENSE"), (ROOT/"LICENSE").read_bytes())

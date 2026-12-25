@@ -56,6 +56,8 @@ Pasting never applies changes to the score. Check the system and staff numbers a
 | Plugin | Purpose |
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | Assign Chromatic, Chord, Bass or Keep to each part. See [Ensemble settings](#ensemble-settings) for instrument names and Chord notation. |
+| HarpScore: Bamboo Sounds | Create a saved score copy with Bamboo harmonica sounds on macOS. |
+| HarpScore: Staff + Pitch Numbers | Keep staff notation and add handwritten pitch cues above pitched harmonica parts (J16b). |
 | HarpScore Jianpu: Convert / Rebuild | Creates the overlay for harmonica staves. Rerunning removes the old overlay first. Piano and other parts stay in staff notation (J19). |
 | HarpScore Jianpu: Print Layout | Apply print typography and footers. Distribute measure widths using glyph density and rhythm groups. |
 | HarpScore Jianpu: Adjust Layout | Set systems per page, move a measure across a system break or change one staff gap, then rebuild Jianpu. |
@@ -64,6 +66,26 @@ Pasting never applies changes to the score. Check the system and staff numbers a
 | HarpScore Jianpu: Refine Vertical Spacing | Applies curve clearance and adds clearance around parts with vertically stacked pitches. |
 | HarpScore Jianpu: Tighten Chord Accidentals | Tightens ♯ and ♭ spacing against their root or slash-bass letters in existing Jianpu. |
 | HarpScore Jianpu: Separate Octave Dots | Uses rendered glyphs to separate digits, underlines and octave dots. Centers stacked digits, dots, staccato and accents on a common line and adds needed vertical clearance. |
+
+## Bamboo Sounds
+
+Save a local .mscz file and run **HarpScore: Bamboo Sounds**. If the first recent file uniquely matches the score name, the plugin applies the sounds and opens the copy automatically. Otherwise use 選擇樂譜 to select the saved score, verify the path and click 套用並開啟副本 (apply and open copy). A sibling copy gets the suffix “ - Bamboo” and a number if needed. Only recognized harmonica inputs change. Existing levels, pan, effects, mute states and layout stay intact. Unsaved edits are excluded.
+
+Requires macOS /usr/bin/python3. On Apple silicon the [Bamboo bundle](https://github.com/skyhong2002/harpscore/releases/tag/bamboo-macos-v1) installs the plugins and all three sounds under MIT. This excludes original recordings and compositions. For manual installation, place Bamboo Plain.sf2 in Documents/MuseScore4/SoundFonts for chromatic parts and Bamboo Reed156 Bass and Bamboo Reed154 Chord in a standard VST3 folder. Restart MuseScore and check the Mixer. Label concertina parts Chord or 和弦 for chord harmonica playback.
+
+## Pitch numbers above the staff
+
+Run **HarpScore: Staff + Pitch Numbers** on a copy of the staff score. MuseJazz Text digits indicate pitch while the staff carries rhythm. Read each cue independently. Use sharps only and repeat them on every attack. For example, two B♭ attacks followed by A in one bar read “♯6 ♯6 6”. For octave pairs, label only the upper pitch with its octave dots (J16b). Run again after editing notes, breaks or staff size to replace just these labels. For full Jianpu, start with a fresh copy of the original staff score.
+
+To enlarge digits in a reflowed part, add the custom field `harpscorePitchRowSize` in MuseScore’s Score properties. Enter a value from 9 to 16, such as `11.5`. Leave room between the music and the directions before running the plugin. It aligns digits across each system and keeps existing system and page breaks. A `No clear pitch row at bar` warning means that system used the default local positioning. Move the directions or increase spacing there and run again. Remove the field to restore the default mode.
+
+The plugin places `one`, `two`, common instrument names such as `Harp` and `Flute`, and cues beginning with `Lead ·`, `Reply ·` or `Solo ·` to the left of the corresponding attack. It measures the text, sharps, octave dots and surrounding notation. If space is tight, it keeps the original position. Aligned section headings, tempo and expression text can move down together into the vacated space. When a system opens with rests, the first attack can also bring down a heading from an earlier bar in that system. In single-staff parts with `harpscorePitchRowSize`, existing flexible spacers can also shrink according to clearance above the system. Run the plugin again after changing notes, type size or line breaks.
+
+```sh
+python3 tools/harpscore_jianpu.py convert staff.mscz annotated.mscz --pitch-labels
+```
+
+The menu uses MuseScore bounding boxes. For dense scores, make Poppler’s `pdftoppm` available on PATH. The command above renders the unlabelled pages in temporary storage, fits the numbers around printed ink and discards the images. Check for `renderedInk` set to true in the report. Without `pdftoppm` it uses the menu’s bounding boxes. Check dense beams, dynamics and ties across breaks at high zoom, especially positions listed in the warnings. Grace notes retain only their native notation.
 
 ## Ensemble settings
 
