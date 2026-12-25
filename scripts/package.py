@@ -56,7 +56,7 @@ def write_zip(output, files):
             item = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
             item.compress_type = zipfile.ZIP_DEFLATED
             item.create_system = 3
-            item.external_attr = 0o100644 << 16
+            item.external_attr = (0o100755 if name.endswith(".command") else 0o100644) << 16
             target.writestr(item, data)
 
 
@@ -187,6 +187,11 @@ def build(out=None):
         },
         "source.zip": source_files(target),
     }
+    installer = dict(downloads["harpscore-musescore-plugin.zip"])
+    for name in ("Install HarpScore.command", "install.py", "README.txt"):
+        installer[name] = (ROOT / "scripts/macos" / name).read_bytes()
+    installer["Sounds/README.txt"] = b"Place licensed Bamboo sounds here before installation. See ../README.txt.\n"
+    downloads["harpscore-macos.zip"] = {"HarpScore/" + n: data for n, data in installer.items()}
     owned = set(generated) | {"downloads/" + name for name in downloads}
     journal = target / OWNERSHIP
     if journal.exists():

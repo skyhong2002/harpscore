@@ -76,6 +76,14 @@ class PackageTests(unittest.TestCase):
             self.assertIn('scripts/package.py', z.namelist())
             self.assertIn('VERSION', z.namelist())
 
+    def test_mac_installer_has_executable_launcher_but_no_samples(self):
+        with zipfile.ZipFile(self.target/'downloads/harpscore-macos.zip') as z:
+            self.assertTrue(z.getinfo('HarpScore/Install HarpScore.command').external_attr >> 16 & 0o100)
+            self.assertIn('HarpScore/harpscore/HarpScoreBamboo.qml', z.namelist())
+            self.assertIn('HarpScore/install.py', z.namelist())
+            self.assertEqual([n for n in z.namelist() if '/Sounds/' in n], ['HarpScore/Sounds/README.txt'])
+            self.assertFalse(any(n.endswith(('.sf2', '.bin')) or '.vst3/' in n for n in z.namelist()))
+
     def test_download_reproducibility(self):
         paths = list((self.target/'downloads').glob('*.zip'))
         before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
