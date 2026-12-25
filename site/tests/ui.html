@@ -239,10 +239,79 @@
     get('.fit').click();
     check(frame.contentWindow.getComputedStyle(get('.detail-paper img')).maskImage === 'none', 'the full passage has no mask');
   }
+  // The chosen bar must survive a change of notation or scale, however it was
+  // chosen. Layout, image loading and scroll events each settle in later frames.
+  async function keepsBar(prefix) {
+    const settled = async () => {
+      await new Promise(resolve => setTimeout(resolve, 30));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    };
+    const chosen = () => get('.pan [aria-current="true"]').textContent;
+    const steps = { numbered: '[data-solo="numbered"]', staff: '[data-solo="staff"]', both: '.duet', fit: '.fit', zoom: '.zoom', max: '.max',
+      columns: '[data-reading="columns"]', map: '[data-reading="parts"]' };
+    const route = ['staff', 'numbered', 'staff', 'max', 'numbered', 'zoom', 'fit', 'staff', 'zoom', 'both', 'numbered', 'both', 'map', 'max', 'columns', 'staff', 'fit', 'numbered', 'zoom'];
+    for (const [width, height] of [[1440, 900], [1280, 720], [900, 700], [390, 844], [320, 568]]) {
+      frame.width = width;
+      frame.height = height;
+      for (const passage of ['9-12', '33-36']) {
+        await load(prefix + 'jianpu/?passage=' + passage);
+        const panel = get('[data-passage-panel="' + passage + '"]');
+        await Promise.all([...panel.querySelectorAll('img')].map(image => { image.loading = 'eager'; return image.decode(); }));
+        for (let i = 0; i < 100 && !panel.hasAttribute('data-ready'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+        const lost = [];
+        for (const how of width > 1000 ? ['button', 'score'] : ['button']) for (let bar = 0; bar < 4; bar++) {
+          const wanted = String(parseInt(passage) + bar);
+          const excerpts = [...panel.querySelectorAll('[data-notation="numbered"] .excerpt')].filter(item => item.getClientRects().length);
+          const excerpt = excerpts[excerpts.length > 1 ? Math.floor(bar / 2) : 0];
+          const box = excerpt.querySelector('.first, .second').getBoundingClientRect();
+          const lines = [0, ...linesFor(passage, 'numbered', false), 1], middle = (lines[bar] + lines[bar + 1]) / 2;
+          const share = excerpts.length === 1 ? middle : bar < 2 ? middle / lines[2] : (middle - lines[2]) / (1 - lines[2]);
+          excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: how === 'score' ? 1 : 0,
+            clientX: box.left + share * box.width, clientY: box.top + box.height / 2 }));
+          await settled();
+          if (how === 'button') visible('.pan button')[bar].click();
+          await settled();
+          const trail = [chosen()];
+          for (const step of route) {
+            const control = get(steps[step]);
+            if (!control.getClientRects().length) continue;
+            control.click();
+            // The browser may report the scroll before or after the new image has
+            // loaded. Report it at once, since loading would put a wrong bar right.
+            get('.detail-paper').dispatchEvent(new Event('scroll'));
+            await settled();
+            trail.push(step + ' ' + chosen());
+          }
+          if (trail.some(entry => entry.split(' ').at(-1) !== wanted)) lost.push(how + ' ' + wanted + ': ' + trail.join(', '));
+          get('dialog form button').click();
+        }
+        check(!lost.length, 'the chosen bar survives every switch at ' + width + ' by ' + height + ', lost ' + lost.length + ': ' + lost.slice(0, 4).join('; '));
+      }
+      // Scrolling by hand still moves the selection, and a switch keeps that too.
+      get('.version-panel .excerpt').click();
+      await settled();
+      const area = get('.detail-paper');
+      for (const notation of ['staff', 'numbered', 'both']) {
+        get(steps[notation]).click();
+        await settled();
+        if (area.scrollWidth <= area.clientWidth + 8) continue;
+        const seen = [];
+        for (const share of [0, .25, .5, .75, 1]) {
+          area.scrollLeft = share * (area.scrollWidth - area.clientWidth);
+          await settled();
+          seen.push(visible('.pan button').findIndex(button => button.getAttribute('aria-current') === 'true'));
+        }
+        check(seen[0] === 0 && seen.at(-1) === 3 && seen.every((bar, i) => !i || bar >= seen[i - 1]) && new Set(seen).size > 2,
+          'scrolling by hand moves through the bars in ' + notation + ' at ' + width + ': ' + seen.join(' '));
+      }
+      get('dialog form button').click();
+    }
+  }
   async function exercise(prefix) {
     await editions(prefix);
     await missingPair(prefix);
     await wholeNotes(prefix);
+    await keepsBar(prefix);
     frame.width = 390;
     frame.height = 844;
     await load(prefix);
@@ -1029,10 +1098,13 @@
     check(recovered.length === 2 && recovered.every(part => part.href === image.src), 'open either recovered half in a new tab');
   }
   try {
-    // Add ?locale=zh or ?locale=en to run the two independent halves in separate tabs.
-    const only = new URLSearchParams(location.search).get('locale');
+    // Add ?locale=zh or ?locale=en to run the two independent halves in separate tabs,
+    // and &only=keepsBar or &only=wholeNotes for one group of the score reader.
+    const params = new URLSearchParams(location.search);
+    const only = params.get('locale');
     const locales = { zh: '', en: 'en/' };
-    for (const prefix of only ? [locales[only]] : Object.values(locales)) await exercise(prefix);
+    const run = { keepsBar, wholeNotes }[params.get('only')] ?? exercise;
+    for (const prefix of only ? [locales[only]] : Object.values(locales)) await run(prefix);
     report.textContent = failures.length ? failures.join('\n') : 'PASS · ' + checks + ' checks';
   } catch (error) {
     report.textContent = [...failures, frame.src, error.stack].join('\n');

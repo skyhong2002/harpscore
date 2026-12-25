@@ -384,6 +384,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
     let boundaries: number[] = [], numbered: number[] = [], staff: number[] = [];
     const trackLines = () => isDuet() ? numbered : boundaries;
     let current = 0;
+    // Where jump() left the score. The selection stands until the user scrolls away.
+    let landed = NaN;
     let voice = 0;
     let lastTop = 0;
     let overviewTop = 0;
@@ -433,7 +435,13 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       numbered = measureLines(source('numbered'));
       staff = [0, ...passage.dataset.pairLines!.split(',').map(Number), 1];
     }
+    // The highlight keeps the place and size it had in the last score. Left there,
+    // it stretches the area a narrower score can scroll over, and jump() overshoots.
+    function clearHighlight() {
+      for (const side of ['start', 'width', 'height']) paper.style.setProperty('--bar-' + side, '0px');
+    }
     function centerPart() {
+      clearHighlight();
       reserveMoreParts();
       if (pairedOverview.clientHeight) {
         if (pairedOverview.dataset.only) voice = Number(pairedOverview.dataset.only);
@@ -534,7 +542,8 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       }
       const rect = track.getBoundingClientRect();
       const center = (paper.getBoundingClientRect().left + readingPoint(inset) - rect.left) / rect.width;
-      if (paper.scrollWidth > paper.clientWidth) {
+      if (paper.scrollWidth > paper.clientWidth && !(Math.abs(paper.scrollLeft - landed) < 1)) {
+        landed = NaN;
         current = paper.scrollLeft <= 1 ? 0
           : paper.scrollLeft + paper.clientWidth >= paper.scrollWidth - 1 ? 3
           : lines.slice(1, -1).filter(x => x <= center).length;
@@ -763,6 +772,7 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
         position();
         return;
       }
+      clearHighlight();
       const track = ruler();
       const lines = trackLines();
       const center = (lines[index] + lines[index + 1]) / 2;
@@ -773,11 +783,14 @@ const bars = (passage: string) => t(`第 ${passage.replace('-', '–')} 小節`,
       paper.scrollLeft = bar > width - inset ? track.offsetLeft + track.clientWidth * lines[index] - inset : index === 0 ? 0 : index === 3 ? paper.scrollWidth
         : travels() ? (target - inset) / (1 + (width - inset) / Math.max(1, scrollRange()))
         : target - (width + inset) / 2;
+      landed = paper.scrollLeft;
       position();
     }
     jumps.forEach((button, i) => button.addEventListener('click', () => {
       jump(i);
-      if (isFit()) centerPart();
+      if (!isFit()) return;
+      centerPart();
+      position();
     }));
     // On phones, one part at a time puts all four bars on one screen.
     const partFilter = [...dialog.querySelectorAll<HTMLButtonElement>('.part-filter button')];
