@@ -10,7 +10,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 | Plugin | Purpose |
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | Choose Chromatic, Chord, Bass or Keep for each part. Applies verified instruments (`harmonica-c16c`, `concertina` reed timbre and `bass-harmonica`) and names (C H. 1, C H. 2, Chord and DB H., D124 and D128). Clears short names so later systems omit labels. For Chord, sets a single rhythmic line with a two-bar percussion clef, no key signature and up-stems. Uses the Large diamond group for short slashes and upright open half and whole notes. Matches hidden reed sizes to the visible head (A07a, A07b). The plugin does not lock breaks. Check existing layouts under V18a. Places chord symbols under the rhythm and dynamics below the symbols (J10). Preserves pitch, duration and velocity. |
-| HarpScore: Sound Library | Create a saved score copy with the HarpScore Sound Library on macOS. |
+| HarpScore: Sound Library | Create a saved score copy with the HarpScore Sound Library on Windows x64 or macOS. |
 | HarpScore: Staff + Pitch Numbers | Keep staff notation and add handwritten pitch cues above pitched harmonica parts (J16b). |
 | HarpScore Jianpu: Convert / Rebuild | Creates the overlay for harmonica staves. Rerunning removes the old overlay first. Piano and other parts stay in staff notation (J19). |
 | HarpScore Jianpu: Print Layout | Apply print typography and footers. Distribute measure widths using glyph density and rhythm groups. |
@@ -25,7 +25,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 
 Save a local .mscz file and run **HarpScore: Sound Library**. If the first recent file uniquely matches the score name, the plugin applies the sounds and opens the copy automatically. Otherwise use 選擇樂譜 to select the saved score, verify the path and click 套用並開啟副本 (apply and open copy). A sibling copy gets the suffix “ - HarpScore” and a number if needed. Only recognized harmonica inputs change. Existing levels, pan, effects, mute states and layout stay intact. Unsaved edits are excluded.
 
-Requires macOS /usr/bin/python3. On Apple silicon the [HarpScore Sound Library](https://github.com/skyhong2002/harpscore/releases/tag/sounds-macos-v2) installs the plugins and all three sounds under MIT. This excludes original recordings and compositions. The installer unpacks the sounds losslessly. Restart MuseScore and check the Mixer. Label concertina parts Chord or 和弦 for chord harmonica playback.
+On Windows x64, quit MuseScore and double-click the [HarpScore installer](https://github.com/skyhong2002/harpscore/releases/download/sounds-windows-v1/HarpScore-Windows-x64.exe). It includes Python and uses default folders. macOS requires /usr/bin/python3. On Apple silicon the [HarpScore Sound Library](https://github.com/skyhong2002/harpscore/releases/tag/sounds-macos-v2) installs the plugins and all three sounds under MIT. This excludes original recordings and compositions. The installer unpacks the sounds losslessly. Restart MuseScore and check the Mixer. Label concertina parts Chord or 和弦 for chord harmonica playback.
 
 ## Pitch numbers above the staff
 
