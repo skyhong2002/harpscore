@@ -1,5 +1,6 @@
-"""Assign Bamboo sources to a saved MuseScore 4 copy. No score XML edits."""
+"""Assign HarpScore sources to a saved MuseScore 4 copy. No score XML edits."""
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -8,14 +9,15 @@ from zipfile import ZipFile, ZIP_DEFLATED, BadZipFile
 
 AUDIO = "audiosettings.json"
 MANIFEST = "META-INF/container.xml"
-BASS = "Bamboo Reed156 Bass"
-CHORD = "Bamboo Reed154 Chord"
-PLAIN = "Bamboo Plain"
+WINDOWS = sys.platform == "win32"
+BASS = "HarpScore Bass" if WINDOWS else "Bamboo Reed156 Bass"
+CHORD = "HarpScore Chord" if WINDOWS else "Bamboo Reed154 Chord"
+PLAIN = "HarpScore Chromatic" if WINDOWS else "Bamboo Plain"
 
 
 def source(name):
     attrs = {"playbackSetupData": "last.last.last"}
-    meta = {"id": name, "type": "vst_plugin", "vendor": "Bamboo",
+    meta = {"id": name, "type": "vst_plugin", "vendor": "HarpScore" if WINDOWS else "Bamboo",
             "hasNativeEditorSupport": True, "attributes": attrs}
     if name == PLAIN:
         meta.update(id=name + r"\0\0", type="fluid_soundfont", vendor="Fluid",
@@ -48,15 +50,27 @@ def instruments(score):
         yield part.get("id"), key, name
 
 
+def documents():
+    if WINDOWS:
+        import ctypes
+        path = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, path) == 0:
+            return Path(path.value)
+    return Path.home() / "Documents"
+
+
 def check_installed(names):
     home = Path.home()
     vst = [home / "Library/Audio/Plug-Ins/VST3", Path("/Library/Audio/Plug-Ins/VST3")]
+    if WINDOWS:
+        vst = [Path(os.environ["LOCALAPPDATA"]) / "Programs/Common/VST3",
+               Path(os.environ["CommonProgramFiles"]) / "VST3"]
     missing = []
     for name in sorted(names):
         if name == PLAIN:
-            if not (home / "Documents/MuseScore4/SoundFonts/Bamboo Plain.sf2").is_file():
+            if not (documents() / "MuseScore4/SoundFonts" / (name + ".sf2")).is_file():
                 missing.append(name)
-        elif not any((root / (name + ".vst3") / "Contents/MacOS" / name).is_file()
+        elif not any((root / (name + ".vst3") / "Contents" / (("x86_64-win/" + name + ".vst3") if WINDOWS else ("MacOS/" + name))).is_file()
                      for root in vst):
             missing.append(name)
     if missing:
@@ -120,6 +134,8 @@ def apply(path, check=check_installed):
 
 def recent(name):
     index = Path.home() / "Library/Application Support/MuseScore/MuseScore4/recent_files.json"
+    if WINDOWS:
+        index = Path(os.environ["LOCALAPPDATA"]) / "MuseScore/MuseScore4/recent_files.json"
     if index.is_file():
         paths = [Path(p) for p in json.loads(index.read_text()) if isinstance(p, str)]
         matches = {p for p in paths if p.stem == name and p.suffix == ".mscz" and p.is_file()}
