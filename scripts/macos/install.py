@@ -46,6 +46,9 @@ def install(home, plugins, package=ROOT):
             continue
         copies.append((source, dest))
         sounds.append(name)
+    notice = package / "Sounds/Bamboo-LICENSE.txt"
+    if notice.is_file():
+        copies.append((notice, home / "Documents/MuseScore4/SoundFonts/Bamboo-LICENSE.txt"))
     for source, dest in copies:
         dest.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:

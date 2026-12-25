@@ -1,14 +1,14 @@
 HarpScore · MuseScore Studio 4.7 · macOS
 
 先結束 MuseScore，解壓後連按兩下 Install HarpScore.command。需要 Apple Command Line Tools 的 Python 3。
-安裝程式會更新目前使用者的 HarpScore 外掛、啟用新增的指令，並保留既有的啟用設定。
-網站下載包沒有附取樣。若已有合法取得的音源，請在安裝前把下列檔案放在這份說明旁的 Sounds 資料夾。
-既有同名音源會保留。VST3 需要 Apple silicon。音源的使用範圍依原授權，與程式的 MIT 授權分開。
+完整版含下列三套音色，需 Apple silicon。精簡版僅安裝外掛，可將音源放入 Sounds 後重裝。
+安裝程式會啟用新外掛並保留既有同名音源。重開 MuseScore，先儲存樂譜，再從 Plugins → Composing/arranging tools 執行 HarpScore: Bamboo Sounds。
+HarpScore 外掛、安裝程式、隨附的 Bamboo 音色及其取樣採 MIT 授權，全文見 LICENSE。請保留各 VST3 內的 Steinberg 聲明。授權不含原始演出錄音或樂曲。
 
-Quit MuseScore, extract the archive and double-click Install HarpScore.command. Requires Python 3 from Apple Command Line Tools.
-This updates your HarpScore plugins and enables new commands while preserving existing preferences.
-The web download contains no samples. Place any licensed files listed below in the adjacent Sounds folder before running.
-Existing sounds are preserved. The VST3 instruments require Apple silicon. Sound licenses are separate from the MIT code license.
+Quit MuseScore, extract the ZIP and double-click Install HarpScore.command. Requires Python 3 from Apple Command Line Tools.
+The full edition includes all three sounds and requires Apple silicon. The plugin-only installer also accepts sounds placed in Sounds.
+New plugins are enabled and existing sounds are kept. Restart MuseScore, save your score, then choose Plugins → Composing/arranging tools → HarpScore: Bamboo Sounds.
+The MIT license in LICENSE covers the HarpScore plugins, installer and included Bamboo instruments and samples. Retain the Steinberg notices in each VST3. Original performances, recordings and compositions are excluded.
 
 Bamboo Plain.sf2
 Bamboo Reed156 Bass.vst3
