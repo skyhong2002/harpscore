@@ -87,7 +87,7 @@ def install(plugin_root=None):
 def copy_plugin(dest):
     dest.mkdir(parents=True, exist_ok=True)
     for src in PLUGIN_SRC.iterdir():
-        if src.suffix in (".qml", ".js", ".md"):
+        if src.suffix in (".qml", ".js", ".md", ".py"):
             shutil.copy2(src, dest / src.name)
     return dest
 

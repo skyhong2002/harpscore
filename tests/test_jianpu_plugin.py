@@ -958,6 +958,9 @@ class PluginFiles(unittest.TestCase):
                 continue
             head = text[:text.index("MuseScore {")]
             self.assertNotIn("{", head, qml.name)
+            if qml.name == "HarpScoreBamboo.qml":
+                self.assertIn("bamboo_sound.py", text)
+                continue
             self.assertIn('import "jianpu-core.js" as Core', text, qml.name)
 
     def test_chord_staff_uses_slash_heads_not_dead_cross(self):

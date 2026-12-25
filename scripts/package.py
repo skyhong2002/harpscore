@@ -176,7 +176,7 @@ def build(out=None):
         "harpscore-musescore-plugin.zip": {
             "LICENSE": kit["LICENSE"],
             **{"harpscore/" + Path(name).name: data for name, data in kit.items()
-               if Path(name).parent == Path("plugins/HarpScore") and Path(name).suffix in {".qml", ".js"}},
+               if Path(name).parent == Path("plugins/HarpScore") and Path(name).suffix in {".qml", ".js", ".py"}},
         },
         "harpscore-musescore-templates.zip": {
             **templates,

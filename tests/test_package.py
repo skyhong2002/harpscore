@@ -84,7 +84,7 @@ class PackageTests(unittest.TestCase):
 
     def test_musescore_download_contains_only_the_installable_plugin(self):
         plugins = {f"harpscore/{p.name}": p.read_bytes() for p in package.files_in("plugins/HarpScore")
-                   if p.parent == ROOT / "plugins/HarpScore" and p.suffix in {".qml", ".js"}}
+                   if p.parent == ROOT / "plugins/HarpScore" and p.suffix in {".qml", ".js", ".py"}}
         with zipfile.ZipFile(self.target/'downloads/harpscore-musescore-plugin.zip') as z:
             self.assertEqual(set(z.namelist()), {"LICENSE", *plugins})
             self.assertEqual(z.read("LICENSE"), (ROOT/"LICENSE").read_bytes())
