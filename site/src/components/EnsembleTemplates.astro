@@ -14,22 +14,22 @@ const english = {
 ---
 <section class="template-section" id="templates" aria-labelledby="template-title">
   <h2 id="template-title">{includePlugin ? t('外掛與口琴重奏模板', 'Plugin and ensemble templates') : t('口琴重奏模板', 'Harmonica ensemble templates')}</h2>
-  <p>{t('下載 .mscz 後可直接用 MuseScore Studio 開啟。各模板已配好聲部，另存後即可開始輸入音符。', 'Open an .mscz file in MuseScore Studio. Each template has the parts set up. Save a copy and start entering notes.')}</p>
   {includePlugin && (
     <div class="plugin-download">
       <strong>{t('HarpScore MuseScore 外掛', 'HarpScore plugin for MuseScore')}</strong>
       <div class="actions">
-        <a href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載 ZIP', 'Download ZIP')}</a>
+        <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載 ZIP', 'Download ZIP')}</a>
         <a href={page('download/')}>{t('安裝說明', 'Installation guide')}</a>
       </div>
     </div>
   )}
+  <p>{t('以下重奏模板（.mscz）已配好聲部。用 MuseScore Studio 開啟，另存一份即可開始輸入音符。', 'The ensemble templates below (.mscz) have the parts set up. Open one in MuseScore Studio and save a copy to start entering notes.')}</p>
   <ul class="template-list">
     {templates.map(({ id, title, parts }) => (
       <li>
         <a href={url(`downloads/templates/harpscore-${id}.mscz`)} download>
           <strong>{t(title, english[id as keyof typeof english][0])}</strong>
-          <span class="format">.mscz ↓</span>
+          <span class="format">{t('下載模板', 'Download template')} · MSCZ ↓</span>
           <span class="parts">{t(parts, english[id as keyof typeof english][1])}</span>
         </a>
       </li>
@@ -42,12 +42,13 @@ const english = {
   .template-section { padding-top: clamp(1.5rem, 4vw, 2.9rem); }
   .template-section h2 { margin: 0; }
   .template-section p { color: var(--muted); margin: .45rem 0 1.1rem; }
-  .plugin-download { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .45rem 1rem; background: var(--accent-soft); border-radius: var(--radius); padding: .85rem 1.1rem; margin-bottom: .85rem; }
-  .plugin-download a { font-size: .9rem; }
+  .plugin-download { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .45rem 1rem; background: var(--accent-soft); border-radius: var(--radius); padding: .85rem 1.1rem; margin-block: .85rem; }
+  .plugin-download a { display: inline-flex; align-items: center; min-height: 44px; font-size: .93rem; }
   .template-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .85rem; margin: 0; padding: 0; }
-  .template-list a { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .3rem .75rem; padding: .85rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: white; text-decoration: none; }
-  .template-list a:hover { border-color: var(--accent); }
+  .template-list a { height: 100%; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); align-items: baseline; align-content: start; gap: .3rem .75rem; padding: .85rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: white; text-decoration: none; }
+  .template-list a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .template-list strong { font-size: 1.07rem; }
   .parts { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
-  .format { font: .85rem var(--mono); white-space: nowrap; }
+  .format { grid-row: 3; font: 600 .88rem var(--sans); }
   .template-section .template-note { font-size: .9rem; margin: .9rem 0 0; }
 </style>

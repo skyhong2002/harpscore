@@ -8,17 +8,23 @@ import { REPO, url, VERSION } from '../lib/site';
 const { t, doc } = localize(Astro.currentLocale);
 
 const downloads = [
-  { file: 'harpscore-skill.zip', title: t('可安裝的 skill', 'Installable skill'), description: t('解壓到 agent 的 skills 目錄，從 SKILL.md 進入。內含完整繁中與英文規範。', 'Extract to your agent’s skills folder and start with SKILL.md. The complete English and Traditional Chinese handbooks work offline.') },
-  { file: 'agent-kit.zip', title: t('Agent 文件包', 'Agent reference kit'), description: t('繁中及英文規範、版式、範例和程式工具。', 'English and Traditional Chinese rules, layouts, examples and tools.') },
-  { file: 'harpscore-musescore-templates.zip', title: t('MuseScore 版式與範例', 'MuseScore layouts and examples'), description: t('共用版式及隨包展示作品的可編輯譜。', 'Shared layouts and editable scores for the included examples.') },
-  { file: 'source.zip', title: t('原始碼', 'Source code'), description: t('網站、外掛、文件與測試的原始檔。', 'Sources for the site, plugin, documentation and tests.') },
+  { file: 'harpscore-skill.zip', action: t('下載安裝版 skill ZIP', 'Download skill ZIP'), title: t('安裝到 agent 的 skill', 'Install the skill in your agent'), description: t('解壓到 agent 的 skills 目錄，從 SKILL.md 進入。內含完整繁中與英文規範。', 'Extract to your agent’s skills folder and start with SKILL.md. The complete English and Traditional Chinese handbooks work offline.') },
+  { file: 'agent-kit.zip', action: t('下載 Agent 文件包 ZIP', 'Download agent reference kit ZIP'), title: t('附給 agent 的文件包', 'Attach the kit to your prompt'), description: t('無須安裝。把雙語規範、版式、範例和工具連同指令交給 agent。', 'Attach this bilingual kit of rules, layouts, examples and tools to your prompt. No installation needed.') },
+  { file: 'harpscore-musescore-templates.zip', action: t('下載版式與範例 ZIP', 'Download layouts and examples ZIP'), title: t('MuseScore 版式與範例', 'MuseScore layouts and examples'), description: t('共用版式及隨包展示作品的可編輯譜。', 'Shared layouts and editable scores for the included examples.') },
+  { file: 'source.zip', action: t('下載原始碼 ZIP', 'Download source code ZIP'), title: t('原始碼', 'Source code'), description: t('網站、外掛、文件與測試的原始檔。', 'Sources for the site, plugin, documentation and tests.') },
 ];
 ---
 <Base title={t('下載與安裝', 'Downloads and installation')} description={t('下載 HarpScore MuseScore 4.7 外掛、安裝 AI agent skill，或取得可編輯樂譜和共用版式。', 'Get the HarpScore plugin for MuseScore 4.7, install the AI agent skill or download editable scores and templates.')} current="download">
   <div class="wrap">
     <header class="page-head">
       <h1>{t('下載與安裝', 'Downloads and installation')}</h1>
-      <p class="lead">{t('用 HarpScore 在 MuseScore 把口琴五線譜轉成簡譜，或補排已有的簡譜。', 'Use HarpScore to turn harmonica staff notation into Jianpu or refine an existing Jianpu score in MuseScore.')}</p>
+      <p class="lead">{t('在 MuseScore 轉換或補排簡譜，只需安裝 HarpScore 外掛。', 'To convert harmonica staff notation to Jianpu or refine a Jianpu score in MuseScore, you only need the HarpScore plugin.')}</p>
+      <nav class="jump" aria-label={t('下載項目', 'Downloads on this page')}>
+        <a href="#install-title">{t('外掛安裝', 'Install plugin')}</a>
+        <a href="#templates">{t('重奏模板', 'Templates')}</a>
+        <a href="#agent">{t('給 AI 的指令', 'AI prompt')}</a>
+        <a href="#resources">{t('Skill 與文件包', 'Skill and resources')}</a>
+      </nav>
     </header>
     <section class="install" aria-labelledby="install-title">
       <div class="install-overview">
@@ -26,13 +32,35 @@ const downloads = [
         <h2 id="install-title">{t('HarpScore 外掛', 'HarpScore plugin')}</h2>
         <p>{t('可以在五線譜上方加手寫體音高數字，也能轉成完整簡譜、調整版面或設定口琴重奏聲部。', 'Add handwritten pitch numbers above staff notation, convert or rebuild Jianpu, refine the layout or set up a harmonica ensemble.')}</p>
         <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛 ZIP', 'Download plugin ZIP')} <span aria-hidden="true">↓</span></a>
+        {Astro.currentLocale !== 'en' && <p>聲部角色與版面調整視窗支援繁體中文。<a href={`${doc('engraving/jianpu-plugin')}#調整版面時怎麼填`}>欄位與錯誤說明</a></p>}
         <a class="install-doc" href={doc('engraving/jianpu-plugin')}>{t('完整使用說明 →', 'Full plugin guide →')}</a>
       </div>
       <ol class="setup">
-        <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到 MuseScore 偏好設定中所列的插件目錄。', ' folder to the plugin directory listed in MuseScore preferences.')}</p></li>
+        <li><strong>{t('把外掛複製到 MuseScore', 'Copy the plugin into MuseScore')}</strong><p>{t('解壓 ZIP，將整個 ', 'Extract the ZIP and copy the entire ')}<code>harpscore</code>{t(' 資料夾複製到「文件」內的 ', ' folder to ')}<code>MuseScore4/Plugins</code>{t('，macOS 和 Windows 相同。若改過位置，請依 MuseScore 偏好設定所列的外掛目錄。', ' in your Documents folder, on macOS and Windows alike. If you changed the location, use the plugin directory listed in MuseScore preferences.')}</p></li>
         <li><strong>{t('啟用後另存樂譜', 'Enable it and save a copy of your score')}</strong><p>{t('重新開啟 MuseScore，在「管理插件」啟用 HarpScore。開啟來源譜，另存一份副本。', 'Restart MuseScore and enable HarpScore in Manage Plugins. Open the source score and save a copy.')}</p></li>
-        <li><strong>{t('轉換或補排', 'Convert or refine the layout')}</strong><p>{t('保留五線譜加數字請選 ', 'For pitch cues above the staff, run ')}<code>HarpScore: Staff + Pitch Numbers</code>{t('。完整簡譜請選 ', '. For full Jianpu, run ')}<code>HarpScore Jianpu: Convert / Rebuild</code>{t('。樂器尚未設成口琴時，先用 Ensemble 指定聲部角色。既有簡譜可使用個別排版指令。', '. If the parts are still set to other instruments, assign their roles with Ensemble first. Use the individual layout commands for an existing Jianpu score.')}</p></li>
+        <li><strong>{t('在 MuseScore 的「插件」選單執行', 'Run a command from the Plugins menu in MuseScore')}</strong><dl class="uses">
+          {([
+            [t('指定口琴聲部角色', 'Parts are not harmonicas yet'), t('樂器還不是口琴時', ''), 'HarpScore Ensemble: Harmonica Parts'],
+            [t('五線譜加標音高數字', 'Keep the staff and add pitch numbers'), t('保留五線譜，只要數字提示時', ''), 'HarpScore: Staff + Pitch Numbers'],
+            [t('轉換或重建簡譜', 'Convert, or rebuild after editing notes'), t('轉成簡譜，或改音之後', ''), 'HarpScore Jianpu: Convert / Rebuild'],
+            [t('調整版面', 'Change breaks, pages or gaps'), t('改換行、分頁或間距時', ''), 'HarpScore Jianpu: Adjust Layout'],
+          ]).map(([name, when, command]) => <div><dt>{name}{when && <small>{when}</small>}</dt><dd lang="en">{command}</dd></div>)}
+        </dl></li>
       </ol>
+      <div class="commands">
+        <h3>{t('其他版面指令', 'Other layout commands')}</h3>
+        <p>{t('用於印刷版，或修整既有簡譜的個別細節。', 'For print editions, or single details of an existing Jianpu score.')}</p>
+        <dl>
+          {[
+            [t('列印版面', 'Typography, page numbers and measure widths for print'), 'Print Layout'],
+            [t('平衡小節寬度', 'Even out measure widths'), 'Balance Measure Widths'],
+            [t('調整聲部間距', 'Add room around stacked notes'), 'Refine Vertical Spacing'],
+            [t('分開八度點', 'Move octave dots off digits and underlines'), 'Separate Octave Dots'],
+            [t('避開圓滑線與延音線碰撞', 'Keep curves clear of digits'), 'Clear Slurs and Ties'],
+            [t('縮小和弦升降記號', 'Bring ♯ and ♭ closer to chord roots'), 'Tighten Chord Accidentals'],
+          ].map(([meaning, command]) => <div><dt>{meaning}</dt><dd lang="en">HarpScore Jianpu: {command}</dd></div>)}
+        </dl>
+      </div>
     </section>
     <section id="bamboo" class="install bamboo" aria-labelledby="bamboo-title">
       <div class="install-overview">
@@ -52,12 +80,12 @@ const downloads = [
     </section>
     <EnsembleTemplates />
     <AgentPrompt showFiles />
-    <section class="resources" aria-labelledby="resources-title">
+    <section class="resources" id="resources" aria-labelledby="resources-title">
       <h2 id="resources-title">{t('其他下載', 'Other downloads')}</h2>
-      <p>{t('逐頁碰撞檢查工具收在 skill 和 Agent 文件包內。', 'The skill and agent kit include the page inspection tools.')} <a href={doc('engraving/jianpu-collisions')}>{t('查看碰撞報告與 MIDI 比對用法', 'Check collisions and compare MIDI')}</a></p>
+      <p>{t('只要轉簡譜，安裝上方的', 'For Jianpu conversion, all you need is the ')}<a href="#install-title">{t('外掛', 'plugin')}</a>{t('即可。逐頁碰撞檢查工具收在 skill 和 Agent 文件包內。', '. The skill and agent reference kit include the page inspection tools.')} <a href={doc('engraving/jianpu-collisions')}>{t('查看碰撞報告與 MIDI 比對用法', 'Check collisions and compare MIDI')}</a></p>
       <div class="grid">
-        {downloads.map(({ file, title, description }) => (
-          <a class="card" href={url(`downloads/${file}`)} download><h3>{title}</h3><p>{description}</p></a>
+        {downloads.map(({ file, title, description, action }) => (
+          <a class="card" href={url(`downloads/${file}`)} download><h3>{title}</h3><p>{description}</p><span>{action} ↓</span></a>
         ))}
       </div>
       <p class="release">HarpScore v{VERSION} · <a href={REPO}>GitHub</a></p>
@@ -66,20 +94,42 @@ const downloads = [
 </Base>
 
 <style>
+  .uses { margin: .35rem 0 0; border-top: 1px solid var(--control); }
+  .uses div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 1rem; padding-block: .55rem; border-bottom: 1px solid var(--line); }
+  .uses dt { font-weight: 600; font-size: .94rem; }
+  .uses small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; }
+  .uses dd { margin: 0; font-size: .9rem; }
+  .jump { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1rem; }
+  .jump a { display: flex; align-items: center; min-height: 44px; font-size: .94rem; }
+  .resources .card { display: flex; flex-direction: column; }
+  .resources .card h3 { margin-bottom: .3rem; }
+  .resources .card span { margin-top: auto; padding-top: 1rem; color: var(--accent); font-weight: 600; }
   .install { display: grid; grid-template-columns: .86fr 1.14fr; gap: 2rem; padding: clamp(1.25rem, 4vw, 3rem); border: 1px solid var(--line); border-radius: 16px; background: var(--accent-soft); }
   .bamboo { margin-top: 1.5rem; background: transparent; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
   .requirements { font-size: .9rem; margin-bottom: 0; }
   .install h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.3rem); }
   .platform { margin: 0 0 .6rem; color: var(--accent-ink); font: 650 .85rem var(--sans); }
   .install-overview > p:not(.platform), .setup p { color: var(--muted); }
+  .install-overview p a { white-space: nowrap; }
   .install-doc { display: block; margin-top: .9rem; }
+  .commands { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--control); }
+  .commands h3 { margin: 0; font: 650 1rem/1.5 var(--sans); }
+  .commands p { margin: .15rem 0 .6rem; color: var(--muted); font-size: .9rem; }
+  .commands dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .6rem 2rem; margin: 0; font-size: .9rem; }
+  .commands dt { font-weight: 600; }
+  .commands dd { margin: 0; color: var(--muted); }
   .setup { margin: 0; padding: 0 0 0 1.65rem; }
   .setup li { padding-inline-start: .4rem; }
   .setup li + li { margin-top: 1rem; }
   .setup li::marker { color: var(--accent); font-weight: 750; }
   .setup p { margin: .2rem 0 0; font-size: .93rem; }
-  .resources { padding-top: 2rem; }
-  .resources h2 { font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
+  .resources { padding-top: 2.5rem; }
+  .resources h2 { margin-top: 0; font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
   .release { font-size: .9rem; }
-  @media (max-width: 690px) { .install { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 540px) { .uses div { grid-template-columns: minmax(0, 1fr); gap: .1rem; } }
+  @media (max-width: 690px) {
+    .install { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+    .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .5rem; }
+    .install-doc { padding-block: .5rem; margin-top: .25rem; }
+  }
 </style>

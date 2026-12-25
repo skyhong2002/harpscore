@@ -15,8 +15,10 @@ MuseScore {
     categoryCode: "composing-arranging-tools"
     requiresScore: true
     pluginType: "dialog"
-    width: 460
-    height: 140 + partModel.count * 40
+    width: 500
+    height: 178 + Math.min(8, Math.max(1, partModel.count)) * 44
+    focus: true
+    Keys.onEscapePressed: quit()
 
     // Instruments validated in the HarpScore layouts (layouts/summer).
     readonly property var instrumentFor: ({
@@ -25,9 +27,43 @@ MuseScore {
         bass: "bass-harmonica"
     })
     readonly property var roles: ["keep", "melody", "chord", "bass"]
-    readonly property var roleLabels: ["Keep", "Chromatic", "Chord", "Bass (DB H.)"]
+    // Only the controls are localized. The preview and score use the same part names.
+    readonly property bool chinese: /^zh_(TW|HK|MO)$/.test(Qt.locale().name)
+    readonly property var roleLabels: chinese ? ["保留原設定", "半音階口琴", "和弦口琴", "低音口琴"]
+                                              : ["Keep", "Chromatic", "Chord", "Bass (DB H.)"]
 
     ListModel { id: partModel }
+
+    // D124/D128. Preview the same names Apply will write, including
+    // renumbering the other chromatic parts when one role changes.
+    readonly property var assignedNames: {
+        var total = 0, melodyCount = 0, names = [];
+        for (var i = 0; i < partModel.count; i++)
+            if (roles[partModel.get(i).roleIndex] === "melody") total++;
+        for (var j = 0; j < partModel.count; j++) {
+            var part = partModel.get(j), role = roles[part.roleIndex];
+            names.push(role === "keep" ? part.name : role === "chord" ? "Chord" : role === "bass" ? "DB H."
+                       : total > 1 ? "C H. " + (++melodyCount) : "C H.");
+        }
+        return names;
+    }
+
+    // Count the parts that get another name or instrument, which cannot be seen
+    // while they are scrolled away. Apply writes the long name and clears the short one.
+    function newInstrument(i) {
+        var part = partModel.get(i), role = roles[part.roleIndex];
+        return role !== "keep" && part.instrument !== instrumentFor[role];
+    }
+    function renames(i) {
+        var part = partModel.get(i);
+        return roles[part.roleIndex] !== "keep" && (assignedNames[i] !== part.longName || part.shortName !== "");
+    }
+    readonly property int changeCount: {
+        var count = 0;
+        for (var i = 0; i < partModel.count; i++)
+            if (renames(i) || newInstrument(i)) count++;
+        return count;
+    }
 
     Component.onCompleted: {
         if (!curScore) return;
@@ -35,42 +71,143 @@ MuseScore {
             var p = curScore.parts[i];
             var role = Core.roleForPart(p.instrumentId, [p.longName, p.shortName, p.partName]);
             if (role === "chord" && !curScore.staves[p.startTrack / 4].show) role = "keep";
-            partModel.append({name: p.longName || p.partName || ("Part " + (i + 1)),
+            partModel.append({name: p.longName || p.partName || ("Part " + (i + 1)), instrument: String(p.instrumentId || ""),
+                              longName: p.longName || "", shortName: p.shortName || "",
                               roleIndex: Math.max(0, roles.indexOf(role || "keep"))});
         }
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
-        Label { text: "Harmonica role for each part"; font.bold: true }
-        Repeater {
-            model: partModel
-            RowLayout {
-                // Keep the delegate row: ComboBox.activated(index) would
-                // shadow it inside the handler.
-                readonly property int row: index
-                Layout.fillWidth: true
-                Label { text: model.name; Layout.fillWidth: true; elide: Text.ElideRight }
-                ComboBox {
-                    model: root.roleLabels
-                    currentIndex: roleIndex
-                    onActivated: function (choice) { partModel.setProperty(parent.row, "roleIndex", choice); }
+        anchors.margins: root.width < 425 ? 12 : 18
+        spacing: 10
+
+        Label { text: root.chinese ? "口琴聲部角色" : "Harmonica roles"; font.bold: true; font.pixelSize: 18 }
+        Label {
+            id: instructions
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: root.chinese ? (partModel.count ? "更改樂器與聲部名稱，和弦口琴改用節奏記譜。選「保留原設定」則不變。"
+                                                   : "沒有可指定的聲部。請開啟至少含一個聲部的樂譜。")
+                  : partModel.count ? "Sets instruments and names, plus rhythm notation for Chord. Choose Keep to leave a part unchanged."
+                                  : "No parts to assign. Open a score with at least one part."
+        }
+
+        // Keep the actions on screen even for a full orchestral score.
+        Flickable {
+            id: list
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentWidth: width
+            contentHeight: rows.height
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                id: scrollBar
+                policy: list.contentHeight > list.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
+
+            Column {
+                id: rows
+                width: list.width - (list.contentHeight > list.height ? scrollBar.width + 6 : 0)
+                spacing: 6
+                Repeater {
+                    model: partModel
+                    RowLayout {
+                        id: partRow
+                        readonly property int row: index
+                        readonly property string partName: model.name
+                        width: rows.width
+                        height: Math.max(36, roleBox.implicitHeight, labels.implicitHeight)
+                        spacing: 10
+                        Label {
+                            text: (partRow.row + 1) + "."
+                            Layout.preferredWidth: 28
+                            horizontalAlignment: Text.AlignRight
+                            Accessible.ignored: true
+                        }
+                        ColumnLayout {
+                            id: labels
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: 0
+                            Label {
+                                text: partRow.partName
+                                textFormat: Text.PlainText
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                                HoverHandler { id: hover }
+                                ToolTip.visible: truncated && (hover.hovered || roleBox.visualFocus)
+                                ToolTip.text: partRow.partName
+                            }
+                            Label {
+                                id: preview
+                                readonly property string newName: root.assignedNames[partRow.row] || ""
+                                // roleIndex keeps both bindings current.
+                                readonly property bool renamed: roleIndex >= 0 && root.renames(partRow.row)
+                                readonly property bool replaced: roleIndex >= 0 && root.newInstrument(partRow.row)
+                                visible: renamed || replaced
+                                text: "→ " + (newName !== partRow.partName ? newName : replaced ? (root.chinese ? "更換樂器" : "New instrument")
+                                      : root.chinese ? "整理聲部名稱" : "Tidy part name")
+                                textFormat: Text.PlainText
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                font.bold: true
+                            }
+                        }
+                        ComboBox {
+                            id: roleBox
+                            Layout.preferredWidth: Math.max(164, implicitWidth)
+                            model: root.roleLabels
+                            currentIndex: roleIndex
+                            Accessible.name: root.chinese ? "第 " + (partRow.row + 1) + " 聲部的角色，" + partRow.partName
+                                                         : "Role for part " + (partRow.row + 1) + ": " + partRow.partName
+                            Accessible.description: preview.visible ? preview.newName !== partRow.partName ? (root.chinese ? "新名稱為 " : "New name: ") + preview.newName : preview.text : ""
+                            onActivated: function (choice) { partModel.setProperty(partRow.row, "roleIndex", choice); }
+                            onActiveFocusChanged: {
+                                if (!activeFocus) return;
+                                if (partRow.y < list.contentY) list.contentY = partRow.y;
+                                else if (partRow.y + partRow.height > list.contentY + list.height)
+                                    list.contentY = partRow.y + partRow.height - list.height;
+                            }
+                        }
+                    }
                 }
             }
         }
+        ToolSeparator {
+            orientation: Qt.Horizontal
+            Layout.fillWidth: true
+            verticalPadding: 0
+        }
         RowLayout {
-            Layout.alignment: Qt.AlignRight
-            Button { text: "Cancel"; onClicked: quit() }
-            Button { text: "Apply"; highlighted: true; onClicked: { apply(); quit(); } }
+            Layout.fillWidth: true
+            Label {
+                id: summary
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font.bold: root.changeCount > 0
+                text: root.changeCount ? (root.chinese ? "將變更 " + root.changeCount + "／" + partModel.count + " 個聲部"
+                                                       : root.changeCount + " of " + partModel.count + " will change")
+                      : root.chinese ? partModel.count + " 個聲部" : partModel.count === 1 ? "1 part" : partModel.count + " parts"
+            }
+            Button { text: root.chinese ? "取消" : "Cancel"; horizontalPadding: 12; onClicked: quit() }
+            Button {
+                id: applyButton
+                text: root.chinese ? "套用角色" : "Apply roles"
+                horizontalPadding: 12
+                highlighted: true
+                enabled: partModel.count > 0
+                onClicked: { apply(); quit(); }
+            }
         }
     }
 
     function apply() {
-        var melodyCount = 0, total = 0, chordStaves = [];
-        for (var i = 0; i < partModel.count; i++)
-            if (roles[partModel.get(i).roleIndex] === "melody") total++;
+        var chordStaves = [];
         curScore.startCmd("HarpScore ensemble");
         // Read parts first: replacing an instrument may rebuild the part list.
         var parts = [];
@@ -84,9 +221,7 @@ MuseScore {
             if (part.instrumentId !== instrumentFor[role]) curScore.replaceInstrument(part, instrumentFor[role]);
             // D124/D128: C H. n, Chord, DB H.; no short names, so only the
             // first system shows part names (J14).
-            var name = role === "chord" ? "Chord" : role === "bass" ? "DB H."
-                     : total > 1 ? "C H. " + (++melodyCount) : "C H.";
-            curScore.setInstrumentName(part, fraction(0, 1), name);
+            curScore.setInstrumentName(part, fraction(0, 1), assignedNames[k]);
             curScore.setInstrumentAbbreviature(part, fraction(0, 1), "");
             if (role === "chord") { formatChordStaff(staffIdx, oneLine); chordStaves.push(staffIdx); }
         }

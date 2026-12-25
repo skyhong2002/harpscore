@@ -8,10 +8,29 @@ const { t, page } = localize(Astro.currentLocale);
   <div class="wrap page-head">
     <p class="eyebrow">404</p>
     <h1>{t('找不到這個頁面', 'Page unavailable')}</h1>
-    <p class="lead">{t('回到首頁，或從文件查找需要的資訊。', 'Return home or look for what you need in the docs.')}</p>
+    <p class="lead">{t('這個連結可能已失效。你可以回到首頁，或到文件與曲目展示繼續查找。', 'This link may be out of date. Try the homepage, browse the docs or search the score catalogue.')}</p>
     <div class="actions">
       <a class="button" href={page()}>{t('回首頁', 'Home')}</a>
-      <a class="button quiet" href={page('docs/')}>{t('查看文件', 'Browse docs')}</a>
     </div>
+    <ul class="places" role="list">
+      <li><a class="card" href={page('pieces/')}><strong>{t('搜尋曲目', 'Find a score')}</strong><span>{t('依曲名、編制或記譜方式查找並下載。', 'Search by title, ensemble or notation, then download.')}</span></a></li>
+      <li><a class="card" href={page('docs/')}><strong>{t('查看文件', 'Browse docs')}</strong><span>{t('外掛說明、編曲規則與規則索引。', 'Plugin guide, arranging rules and the rule index.')}</span></a></li>
+      <li><a class="card" href={page('download/')}><strong>{t('下載與安裝', 'Downloads')}</strong><span>{t('MuseScore 外掛、重奏模板與 agent skill。', 'The MuseScore plugin, ensemble templates and agent skill.')}</span></a></li>
+    </ul>
   </div>
 </Base>
+
+<style>
+  .page-head { padding-top: clamp(3rem, 12vh, 8rem); }
+  .eyebrow { font: bold 1.2rem var(--mono); border-left: 4px solid var(--mark); padding-left: .65rem; }
+  .actions { margin-top: 1.75rem; }
+  .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .places a { display: grid; align-content: start; gap: .3rem; height: 100%; padding: 1.1rem 1.25rem; text-decoration: none; }
+  .places a:hover { border-color: var(--accent); }
+  .places strong { font: 700 1.1rem var(--serif); }
+  .places span { color: var(--muted); font-size: .92rem; line-height: 1.6; }
+  @media (max-width: 540px) {
+    .page-head { padding-top: 2.5rem; }
+    .button { width: 100%; }
+  }
+</style>

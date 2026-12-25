@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import ScorePreview from '../components/ScorePreview.astro';
 import EnsembleTemplates from '../components/EnsembleTemplates.astro';
 import AgentPrompt from '../components/AgentPrompt.astro';
 import { localize } from '../lib/i18n';
@@ -11,40 +12,84 @@ const { locale, t, page } = localize(Astro.currentLocale);
   <section class="hero">
     <div class="wrap hero-inner">
       <div>
-        <p class="eyebrow">{t('MuseScore Studio 外掛', 'MuseScore Studio plugin')}</p>
+        <p class="eyebrow">{t('MuseScore Studio 4.7 外掛', 'MuseScore Studio 4.7 plugin')}</p>
         {locale === 'zh-Hant'
-          ? <h1>把口琴五線譜<br />自動排成<em>簡譜</em>。</h1>
+          ? <h1>把口琴五線譜<br />自動排成<em>簡譜</em></h1>
           : <h1>Turn harmonica staff notation into <em>Jianpu</em>.</h1>}
-        <p class="lead">{t('HarpScore 在 MuseScore 將口琴聲部轉成固定 C 簡譜，依譜面內容安排音符與記號的位置。', 'HarpScore converts harmonica parts to fixed-C numbered notation in MuseScore and adjusts the spacing to fit the music.')}</p>
+        <p class="lead">{locale === 'zh-Hant'
+          ? <>用 MuseScore 將口琴聲部轉成<span class="term">固定 C 簡譜</span>，自動調整音符、八度點和連線的位置。</>
+          : 'HarpScore converts harmonica parts to fixed-C numbered notation in MuseScore and adjusts the spacing to fit the music.'}</p>
         <div class="actions">
-          <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛', 'Download plugin')}</a>
+          <a class="button" href={url('downloads/harpscore-musescore-plugin.zip')} download>{t('下載外掛', 'Download plugin')} <span aria-hidden="true">↓</span></a>
           <a class="button quiet" href={page('jianpu/')}>{t('看譜面對照', 'Compare notation')}</a>
-          <a class="agent-link" href="#agent">{t('給 AI 的 Prompt ↓', 'Prompt for your AI agent ↓')}</a>
+        </div>
+        <div class="actions shortcuts">
+          <a href={page('download/')}>{t('安裝說明', 'How to install')}</a>
+          <a href="#templates">{t('重奏模板', 'Ensemble templates')}</a>
+          <a href="#agent">{t('給 AI 的指令', 'AI prompt')}</a>
         </div>
         <p><a href={page('download/') + '#bamboo'}>{t('macOS 安裝包與 Bamboo 音色設定 →', 'macOS installer and Bamboo sound setup →')}</a></p>
       </div>
       <figure class="hero-score">
         <a class="score" href={page('jianpu/')} aria-label={t('查看 The Entertainer 的簡譜與五線譜對照', 'Compare numbered and staff notation for The Entertainer')}>
-          <img src={url('images/jianpu/entertainer-numbered-cover.webp')} alt={t('The Entertainer 口琴四重奏簡譜第一頁', 'The Entertainer for harmonica quartet, first page in Jianpu')} width="1323" height="1870" />
+          <ScorePreview loading="eager" src={url('images/jianpu/entertainer-numbered-cover.webp')} alt={t('The Entertainer 口琴四重奏簡譜第一頁', 'The Entertainer for harmonica quartet, first page in Jianpu')} fallback={t('預覽暫時無法載入，查看小節對照 →', 'Preview unavailable. Compare passages →')} />
+          <span class="inset">
+            <span>The Entertainer · {t('第 9–10 小節', 'Bars 9–10')} ↗</span>
+            <span class="quartet">
+              <span class="parts">{['C H. 1', 'C H. 2', 'DB H.', 'Chord'].map((part, i) =>
+                <span style={`top: ${100 * [64, 132, 204, 262][i] / 307}%`}>{part}</span>
+              )}</span>
+              <span class="bars"><img loading="eager" src={url('images/jianpu/entertainer-numbered-9-12.webp')}
+                width="1152" height="307" alt={t('口琴四重奏簡譜局部放大', 'Detail of the quartet in Jianpu')} /></span>
+            </span>
+          </span>
         </a>
-        <figcaption>{t('The Entertainer · 口琴四重奏簡譜 · MuseScore 實際渲染', 'The Entertainer · Harmonica quartet in Jianpu · Rendered in MuseScore')}</figcaption>
+        <figcaption>{t('口琴四重奏簡譜 · MuseScore 實際渲染', 'Harmonica quartet in Jianpu · Rendered in MuseScore')}</figcaption>
       </figure>
     </div>
   </section>
   <div class="wrap"><EnsembleTemplates includePlugin /><AgentPrompt /></div>
 </Base>
 
+<script>
+  const detail = document.querySelector<HTMLImageElement>('.bars img')!;
+  const hideDetail = () => { detail.closest<HTMLElement>('.inset')!.hidden = true; };
+  detail.addEventListener('error', hideDetail);
+  if (detail.complete && !detail.naturalWidth) hideDetail();
+</script>
+
 <style>
   .hero { background: linear-gradient(180deg, var(--paper), var(--paper-deep)); border-bottom: 1px solid var(--line); }
-  .hero-inner { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: clamp(2rem, 7vw, 5.4rem); align-items: center; padding-block: clamp(3rem, 6.8vw, 5.5rem); }
+  .hero-inner { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: clamp(2rem, 7vw, 5.4rem); align-items: center; padding-block: clamp(3rem, 5vw, 4.5rem); }
   .hero h1 { font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.27; }
-  .hero h1 em { font-style: normal; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--mark) 60%, transparent) 62%); }
-  .hero .lead { margin-block: 1.15rem 1.6rem; max-width: 24em; }
-  .agent-link { font-size: .9rem; }
-  .hero-score { width: min(100%, 25rem); justify-self: center; transform: rotate(1.1deg); }
-  .hero-score .score { display: block; }
+  .hero h1 em { white-space: nowrap; font-style: normal; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--mark) 60%, transparent) 62%); }
+  .term { white-space: nowrap; }
+  .hero .lead { margin-block: 1.15rem 1.6rem; max-width: 25em; text-wrap: balance; }
+  .eyebrow { display: flex; align-items: center; gap: .75rem; }
+  .eyebrow::before { content: ""; width: 2rem; height: .8rem; background: linear-gradient(var(--accent) 0 2px, transparent 2px) 0 0 / 100% 5px; }
+  .shortcuts { margin-top: .85rem; gap: .2rem 1.25rem; font-size: .93rem; }
+  .shortcuts a { display: inline-flex; align-items: center; min-height: 44px; }
+  .hero-score .score:hover { border-color: var(--accent); }
+  .hero-score { width: min(100%, 27rem); justify-self: center; position: relative; }
+  .hero-score figcaption { text-align: center; }
+  /* Leave the first two systems visible above the enlarged passage. */
+  .inset { position: relative; display: block; margin: -74% -10% 0; padding: 1rem 1.15rem; background: white; border-radius: var(--radius); border: 1px solid var(--line); box-shadow: 0 12px 36px #1f203032; font-size: .9rem; font-weight: 650; }
+  .inset > span:first-child { display: block; padding-bottom: .55rem; color: var(--accent); }
+  .quartet { display: grid; grid-template-columns: 2.85rem minmax(0, 1fr); }
+  .parts { position: relative; color: var(--muted); font: 600 .75rem/1.2 var(--sans); }
+  .parts span { position: absolute; transform: translateY(-50%); }
+  .bars { display: block; overflow: hidden; }
+  .bars img { width: 206.08%; max-width: none; }
+  .score:has(:global([data-failed])) .inset { display: none; }
+  .hero-score .score { display: block; overflow: visible; margin-inline: 9%; text-decoration: none; }
   @media (max-width: 760px) {
-    .hero-inner { grid-template-columns: minmax(0, 1fr); }
-    .hero-score { transform: none; }
+    .hero-score { max-width: 22rem; }
+    .hero-score .score { margin: 0; }
+    .hero-score .score:has(.inset:not([hidden])) :global(.preview:not(:has([data-failed]))) { display: none; }
+    .inset { position: static; margin: 0; padding: .7rem .9rem; box-shadow: none; border: 0; }
+    .hero-inner { grid-template-columns: minmax(0, 1fr); padding-block: 2rem; gap: 1.5rem; }
+    .hero .lead { margin-block: 1rem 1.25rem; }
+    .button { padding-inline: .85rem; flex: 1 1 auto; }
+    .shortcuts { margin-top: .45rem; gap: 0 1rem; }
   }
 </style>
