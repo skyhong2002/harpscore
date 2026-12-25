@@ -26,7 +26,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 
 先儲存本機 .mscz，執行 **HarpScore: Bamboo Sounds**。當譜名唯一符合最近開啟清單的第一筆，外掛會直接套用並開啟副本。其他情形請按「選擇樂譜」，確認路徑後按「套用並開啟副本」。副本會在原資料夾加上「 - Bamboo」，已有副本就加流水號。只替換可辨識口琴音軌的輸入音源，保留原有音量、聲像、效果器、靜音和排版。未儲存的修改不會帶入。
 
-需要 macOS 的 /usr/bin/python3。音源另行安裝，半音階使用 Documents/MuseScore4/SoundFonts 下的 Bamboo Plain.sf2，低音和和弦分別使用標準 VST3 目錄的 Bamboo Reed156 Bass 和 Bamboo Reed154 Chord。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
+需要 macOS 的 /usr/bin/python3。Apple silicon 可從 [Bamboo 完整安裝包](https://github.com/skyhong2002/harpscore/releases/tag/bamboo-macos-v1) 一次安裝外掛與三套音色，授權同為 MIT。授權不含原始錄音及樂曲。手動安裝時，半音階使用 Documents/MuseScore4/SoundFonts 下的 Bamboo Plain.sf2，低音和和弦分別使用標準 VST3 目錄的 Bamboo Reed156 Bass 和 Bamboo Reed154 Chord。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
 
 ## 五線譜＋數字標音
 

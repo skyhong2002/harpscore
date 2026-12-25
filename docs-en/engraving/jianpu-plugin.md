@@ -25,7 +25,7 @@ summary: Convert harmonica staff notation to fixed-C Jianpu in MuseScore 4.7 and
 
 Save a local .mscz file and run **HarpScore: Bamboo Sounds**. If the first recent file uniquely matches the score name, the plugin applies the sounds and opens the copy automatically. Otherwise use 選擇樂譜 to select the saved score, verify the path and click 套用並開啟副本 (apply and open copy). A sibling copy gets the suffix “ - Bamboo” and a number if needed. Only recognized harmonica inputs change. Existing levels, pan, effects, mute states and layout stay intact. Unsaved edits are excluded.
 
-Requires macOS /usr/bin/python3. Install sounds separately. Place Bamboo Plain.sf2 in Documents/MuseScore4/SoundFonts for chromatic parts and Bamboo Reed156 Bass and Bamboo Reed154 Chord in a standard VST3 folder. Restart MuseScore and check the Mixer. Label concertina parts Chord or 和弦 for chord harmonica playback.
+Requires macOS /usr/bin/python3. On Apple silicon the [Bamboo bundle](https://github.com/skyhong2002/harpscore/releases/tag/bamboo-macos-v1) installs the plugins and all three sounds under MIT. This excludes original recordings and compositions. For manual installation, place Bamboo Plain.sf2 in Documents/MuseScore4/SoundFonts for chromatic parts and Bamboo Reed156 Bass and Bamboo Reed154 Chord in a standard VST3 folder. Restart MuseScore and check the Mixer. Label concertina parts Chord or 和弦 for chord harmonica playback.
 
 ## Pitch numbers above the staff
 
