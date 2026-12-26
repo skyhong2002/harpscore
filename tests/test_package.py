@@ -76,6 +76,10 @@ class PackageTests(unittest.TestCase):
             self.assertIn('scripts/package.py', z.namelist())
             self.assertIn('VERSION', z.namelist())
 
+    def test_plugin_runtime_files_are_private(self):
+        for name in ("last-layout.txt", "last-run.json", "renderer-geometry.json"):
+            self.assertFalse(package.included(Path("plugins/HarpScore") / name), name)
+
     def test_mac_installer_has_executable_launcher_but_no_samples(self):
         with zipfile.ZipFile(self.target/'downloads/harpscore-macos.zip') as z:
             self.assertTrue(z.getinfo('HarpScore/Install HarpScore.command').external_attr >> 16 & 0o100)

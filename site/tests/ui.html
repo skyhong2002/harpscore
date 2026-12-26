@@ -1,0 +1,1112 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HarpScore browser regression tests</title>
+<!-- After npm run build, serve dist at /harpscore/ and this file on the same origin.
+     For example, symlink dist as harpscore in a temporary directory, copy this file
+     alongside it, then run python3 -m http.server --bind 127.0.0.1 there. -->
+<pre id="report" role="status">Running…</pre>
+<iframe style="border:0" width="390" height="844" title="Page under test"></iframe>
+<script type="module">
+  const frame = document.querySelector('iframe');
+  const report = document.querySelector('#report');
+  const doc = () => frame.contentDocument;
+  const get = selector => doc().querySelector(selector);
+  const visible = selector => [...doc().querySelectorAll(selector)].filter(el => el.getClientRects().length);
+  const load = path => new Promise(resolve => {
+    frame.onload = resolve;
+    frame.src = '/harpscore/' + path;
+  });
+  const fill = (selector, value) => {
+    const el = get(selector);
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  // Barlines of the render shown for a notation. Pairs use a staff engraved to the Jianpu bar widths.
+  const linesFor = (passage, id, paired) => {
+    const panel = get('[data-passage-panel="' + passage + '"]');
+    return (paired && id === 'staff' ? panel.dataset.pairLines : panel.querySelector('[data-notation="' + id + '"] img').dataset.lines).split(',').map(Number);
+  };
+  let checks = 0;
+  const failures = [];
+  function check(condition, name) {
+    checks++;
+    if (!condition) failures.push(frame.src + ' — ' + name);
+  }
+  async function missingPair(prefix) {
+    // Change the address while the page is still parsing, before its script can
+    // request the image. Loading can outrun this, so repeat until it is in time.
+    let panel, source;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const previous = doc();
+      const done = load(prefix + 'jianpu/?format=both&attempt=' + attempt);
+      let changed = false;
+      const early = setInterval(() => {
+        const next = doc();
+        const target = next !== previous && next?.querySelector('[data-passage-panel="33-36"]');
+        if (!target || changed) return;
+        changed = !next.querySelector('[data-interactive]');
+        source = target.dataset.pair;
+        target.dataset.pair = 'data:image/png,invalid';
+      }, 1);
+      await done;
+      clearInterval(early);
+      panel = get('[data-passage-panel="33-36"]');
+      if (changed) break;
+    }
+    check(panel.dataset.pair.startsWith('data:'), 'paired image blocked before the page script runs');
+    frame.width = 390;
+    get('[data-passage-option="33-36"]').click();
+    get('[data-format-option="both"]').click();
+    const originals = [...panel.querySelectorAll('img')];
+    for (const image of originals) image.loading = 'eager';
+    await Promise.all(originals.map(image => image.decode()));
+    await new Promise(resolve => setTimeout(resolve, 60));
+    check(!panel.hasAttribute('data-ready') && visible('.excerpt').length === 4, 'originals stay when the paired image fails');
+    const open = () => visible('.excerpt')[0].click();
+    open();
+    check(!get('[data-solo="staff"]').disabled && !get('[data-solo="numbered"]').disabled && get('.duet').disabled,
+      'both notations can still be opened without the paired image');
+    get('[data-solo="staff"]').click();
+    check(get('dialog img').src.includes('staff'), 'switch notation without the paired image');
+    get('dialog form button').click();
+    // Let the request made by that switch fail first.
+    await new Promise(resolve => setTimeout(resolve, 100));
+    panel.dataset.pair = source;
+    open();
+    for (let i = 0; i < 100 && get('.duet').disabled; i++) await new Promise(resolve => setTimeout(resolve, 50));
+    check(!get('.duet').disabled && panel.hasAttribute('data-ready'), 'reopening the score requests the paired image again');
+    get('dialog form button').click();
+  }
+  async function editions(prefix) {
+    await load(prefix + 'pieces/entertainer/#edition-' + 'missing');
+    const cards = visible('[data-ensemble]');
+    check(cards.length === 3 && visible('[data-ensemble] article').length === 3, 'one edition per ensemble card');
+    const links = [...doc().querySelectorAll('[data-notation-link]')];
+    check(links.length === 6, 'every notation has a switch');
+    for (const width of [320, 390, 900, 1440]) {
+      frame.width = width;
+      check(doc().documentElement.scrollWidth <= width, 'editions fit at ' + width);
+      check(links.every(link => link.clientHeight >= 44 && link.scrollWidth <= link.clientWidth), 'notation switches fit at ' + width);
+    }
+    for (const link of links) {
+      const card = link.closest('[data-ensemble]');
+      const top = card.getBoundingClientRect().top;
+      link.click();
+      const shown = [...card.querySelectorAll('article')].filter(article => article.getClientRects().length);
+      check(shown.length === 1 && '#' + shown[0].id === link.hash && link.getAttribute('aria-current') === 'true' &&
+        card.querySelectorAll('[aria-current="true"]').length === 1 && shown[0].querySelector('a[download]'), 'switch to ' + link.hash);
+      check(frame.contentWindow.location.hash === link.hash && Math.abs(card.getBoundingClientRect().top - top) < 1, 'switching stays in place');
+      check(get('[data-language-switch]').hash === link.hash, 'language switch keeps the edition');
+    }
+    const last = links.at(-1).hash;
+    // One ensemble in two notations has its own wide layout.
+    await load(prefix + 'pieces/p-1aecdd36a7c6/');
+    for (const width of [390, 700, 900, 1440]) {
+      frame.width = width;
+      for (const link of visible('[data-notation-link]')) {
+        link.click();
+        const preview = visible('.edition-preview'), download = visible('[data-ensemble] a[download]');
+        check(preview.length === 1 && download.length === 1 && get(link.hash).contains(preview[0]) && get(link.hash).contains(download[0]) &&
+          download[0].textContent.toLowerCase().includes(link.textContent.toLowerCase()) && download[0].scrollWidth <= download[0].clientWidth && download[0].clientHeight < 60, 'preview and download match ' + link.textContent + ' at ' + width);
+      }
+    }
+    // Both notations stay readable and clickable when scripts do not run.
+    for (const width of [390, 700, 1440]) {
+      frame.width = width;
+      const card = get('[data-ensemble]');
+      card.removeAttribute('data-enhanced');
+      const boxes = visible('.edition-preview').map(link => link.getBoundingClientRect());
+      check(boxes.length === 2 && boxes[1].top >= boxes[0].bottom && visible('[data-ensemble] a[download]').length === 2,
+        'both notations are listed without scripts at ' + width);
+      check(visible('.edition-notation').length === 2, 'each listed notation is named at ' + width);
+      card.setAttribute('data-enhanced', '');
+    }
+    await load('404.html');
+    await load(prefix + 'pieces/entertainer/' + last);
+    check(visible(last).length === 1 && get(last).closest('[data-ensemble]').hasAttribute('data-target'), 'an edition address opens its notation');
+    frame.width = 390;
+  }
+  // Part, then from the accidental to the end of its note, read off the
+  // engravings in 160 dpi units. Neither may be shown without the other.
+  const accidentals = {
+    '9-12': { width: { numbered: 1152, staff: 752, paired: 749 },
+      numbered: [[1, 240, 260], [2, 501.5, 524], [0, 584.5, 606.5], [1, 584.5, 606.5], [0, 1111, 1132]],
+      staff: [[1, 137, 160], [2, 308, 333], [0, 376, 400], [1, 376, 400], [0, 704, 728]],
+      paired: [[1, 136, 159], [2, 302.5, 328], [0, 369.5, 394], [1, 369.5, 394], [0, 703.5, 727.5]] },
+    '33-36': { width: { numbered: 1152, staff: 747, paired: 744 },
+      numbered: [[1, 174, 194], [2, 174, 194], [1, 473, 494], [2, 473, 494], [0, 1111, 1132]],
+      staff: [[1, 93, 116], [2, 93, 116], [1, 277.5, 300], [2, 277.5, 300], [0, 699, 723]],
+      paired: [[1, 96, 118.5], [2, 96, 118.5], [1, 289.5, 312.5], [2, 289.5, 312.5], [0, 699, 722.6]] },
+  };
+  // The first and last stop of each part's mask, as percentages of the score.
+  const masks = element => frame.contentWindow.getComputedStyle(element).maskImage.split('linear-gradient(').slice(1)
+    .map(layer => layer.match(/-?[\d.]+(?=%)/g).map(Number)).map(stops => ({ from: stops[0], fadeFrom: stops[1], fadeTo: stops.at(-2), to: stops.at(-1) }));
+  async function wholeNotes(prefix) {
+    for (const passage of ['9-12', '33-36']) for (const width of [390, 1440]) {
+      frame.width = width;
+      frame.height = 844;
+      await load(prefix + 'jianpu/?passage=' + passage);
+      const panel = get('[data-passage-panel="' + passage + '"]');
+      await Promise.all([...panel.querySelectorAll('img')].map(image => { image.loading = 'eager'; return image.decode(); }));
+      for (let i = 0; i < 100 && !panel.hasAttribute('data-ready'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+      panel.querySelector('.excerpt').click();
+      const area = get('.detail-paper');
+      for (const mode of ['[data-solo="numbered"]', '[data-solo="staff"]', '.duet']) for (const scale of ['.zoom', '.max']) {
+        get(mode).click();
+        get(scale).click();
+        await get('.detail-paper img').decode();
+        const both = mode === '.duet';
+        const sources = both ? ['numbered', 'staff'] : [mode.match(/"(\w+)"/)[1]];
+        const split = [], cut = [];
+        for (let x = 0; x <= area.scrollWidth - area.clientWidth; x += 5) {
+          area.scrollLeft = x;
+          area.dispatchEvent(new Event('scroll'));
+          for (const id of sources) {
+            const render = both && id === 'staff' ? 'paired' : id, units = accidentals[passage].width[render];
+            const strips = both ? [...doc().querySelectorAll('.detail-paper .spread [data-source="' + id + '"]')] : [get('.detail-paper img')];
+            const limits = strips.flatMap(masks);
+            if (limits.length !== 4) { cut.push(id + ' has ' + limits.length + ' masks'); break; }
+            const box = strips[0].getBoundingClientRect(), lane = both && strips[0].closest('.lane').getBoundingClientRect();
+            const view = lane && lane.width ? lane : { left: get(both ? '.detail-paper .part-name' : '.detail-paper .part-labels').getBoundingClientRect().right,
+              right: area.getBoundingClientRect().left + area.clientWidth };
+            for (const [part, start, end] of accidentals[passage][render]) {
+              const [from, to] = [limits[part].from, limits[part].to].map(limit => limit / 100 * units);
+              if ([from, to].some(limit => !(limit <= start + 1 || limit >= end - 1))) split.push(id + ' ' + start + ' at ' + x);
+              const [left, right] = [start, end].map(unit => box.left + unit / units * box.width);
+              // An accidental can share its group with the notes just before it, and
+              // paired notations share limits. Farther in than that, it must show.
+              const reach = box.width * (lane && !lane.width ? .11 : .07);
+              if (left > view.left + reach && right < view.right - reach && (from > start + 1 || to < end - 1)) cut.push(id + ' ' + start + ' at ' + x);
+            }
+          }
+        }
+        check(!cut.length, 'notes well inside the view are shown, ' + [passage, width, mode, scale, cut.slice(0, 3)].join(' '));
+        check(!split.length, 'accidentals stay with their notes, ' + [passage, width, mode, scale, split.slice(0, 3)].join(' '));
+      }
+    }
+    // Choosing a bar that fits must show all of it, up to both barlines.
+    for (const passage of ['9-12', '33-36']) {
+      await load(prefix + 'jianpu/?passage=' + passage);
+      const panel = get('[data-passage-panel="' + passage + '"]');
+      await Promise.all([...panel.querySelectorAll('img')].map(image => { image.loading = 'eager'; return image.decode(); }));
+      for (let i = 0; i < 100 && !panel.hasAttribute('data-ready'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+      panel.querySelector('.excerpt').click();
+      const area = get('.detail-paper'), missing = [];
+      let fitted = 0;
+      for (const width of [320, 390, 412, 560, 1440]) {
+        frame.width = width;
+        frame.contentWindow.dispatchEvent(new Event('resize'));
+        for (const mode of ['[data-solo="numbered"]', '[data-solo="staff"]', '.duet']) for (const scale of ['.zoom', '.max']) {
+          get(mode).click();
+          get(scale).click();
+          await get('.detail-paper img').decode();
+          const both = mode === '.duet';
+          for (const [bar, button] of [...visible('.pan button')].entries()) {
+            button.click();
+            for (const id of both ? ['numbered', 'staff'] : [mode.match(/"(\w+)"/)[1]]) {
+              const strips = both ? [...doc().querySelectorAll('.detail-paper .spread [data-source="' + id + '"]')] : [get('.detail-paper img')];
+              const box = strips[0].getBoundingClientRect(), lane = both && strips[0].closest('.lane').getBoundingClientRect();
+              const view = lane && lane.width ? lane : { left: get(both ? '.detail-paper .part-name' : '.detail-paper .part-labels').getBoundingClientRect().right,
+                right: area.getBoundingClientRect().left + area.clientWidth };
+              const lines = [0, ...linesFor(passage, id, both), 1], [start, end] = [lines[bar], lines[bar + 1]];
+              if (box.left + start * box.width < view.left - 1 || box.left + end * box.width > view.right + 1) continue;
+              fitted++;
+              // Barlines are at most .5% wide, and the outer two stand 1.5% inside the crop.
+              strips.flatMap(masks).forEach((limit, part) => {
+                if (limit.from / 100 > start + .006 || limit.to / 100 < end - (bar === 3 ? .02 : .006)) missing.push([width, mode, scale, id, 'part ' + part, 'bar ' + bar].join(' '));
+              });
+            }
+          }
+        }
+      }
+      check(fitted > 100 && !missing.length, 'a chosen bar is shown whole in ' + passage + ', ' + fitted + ' views, missing ' + missing.length + ': ' + missing.slice(0, 4).join('; '));
+    }
+    // Reading a canvas can be blocked. Everything else must still work.
+    await load(prefix + 'jianpu/');
+    let asked = 0;
+    frame.contentWindow.HTMLCanvasElement.prototype.getContext = () => { asked++; throw new Error('blocked'); };
+    await get('[data-passage-panel="9-12"] img').decode();
+    get('.excerpt').click();
+    visible('.pan button')[2].click();
+    get('.detail-paper').dispatchEvent(new Event('scroll'));
+    check(asked === 1 && get('.pan [aria-current="true"]').textContent === '11' && get('.bar-marker').textContent === '11',
+      'the reader works when a canvas cannot be read');
+    const shown = get('.detail-paper img').getBoundingClientRect().width / 100;
+    const edges = masks(get('.detail-paper img'));
+    check(edges.length === 4 && edges.every(edge => Math.abs((edge.to - edge.fadeTo) * shown - 6) < .5 && Math.abs((edge.fadeFrom - edge.from) * shown - 6) < .5),
+      'without note groups, only the outermost pixels fade');
+    get('.fit').click();
+    check(frame.contentWindow.getComputedStyle(get('.detail-paper img')).maskImage === 'none', 'the full passage has no mask');
+  }
+  // The chosen bar must survive a change of notation or scale, however it was
+  // chosen. Layout, image loading and scroll events each settle in later frames.
+  async function keepsBar(prefix) {
+    const settled = async () => {
+      await new Promise(resolve => setTimeout(resolve, 30));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    };
+    const chosen = () => get('.pan [aria-current="true"]').textContent;
+    const steps = { numbered: '[data-solo="numbered"]', staff: '[data-solo="staff"]', both: '.duet', fit: '.fit', zoom: '.zoom', max: '.max',
+      columns: '[data-reading="columns"]', map: '[data-reading="parts"]' };
+    const route = ['staff', 'numbered', 'staff', 'max', 'numbered', 'zoom', 'fit', 'staff', 'zoom', 'both', 'numbered', 'both', 'map', 'max', 'columns', 'staff', 'fit', 'numbered', 'zoom'];
+    for (const [width, height] of [[1440, 900], [1280, 720], [900, 700], [390, 844], [320, 568]]) {
+      frame.width = width;
+      frame.height = height;
+      for (const passage of ['9-12', '33-36']) {
+        await load(prefix + 'jianpu/?passage=' + passage);
+        const panel = get('[data-passage-panel="' + passage + '"]');
+        await Promise.all([...panel.querySelectorAll('img')].map(image => { image.loading = 'eager'; return image.decode(); }));
+        for (let i = 0; i < 100 && !panel.hasAttribute('data-ready'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+        const lost = [];
+        for (const how of width > 1000 ? ['button', 'score'] : ['button']) for (let bar = 0; bar < 4; bar++) {
+          const wanted = String(parseInt(passage) + bar);
+          const excerpts = [...panel.querySelectorAll('[data-notation="numbered"] .excerpt')].filter(item => item.getClientRects().length);
+          const excerpt = excerpts[excerpts.length > 1 ? Math.floor(bar / 2) : 0];
+          const box = excerpt.querySelector('.first, .second').getBoundingClientRect();
+          const lines = [0, ...linesFor(passage, 'numbered', false), 1], middle = (lines[bar] + lines[bar + 1]) / 2;
+          const share = excerpts.length === 1 ? middle : bar < 2 ? middle / lines[2] : (middle - lines[2]) / (1 - lines[2]);
+          excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: how === 'score' ? 1 : 0,
+            clientX: box.left + share * box.width, clientY: box.top + box.height / 2 }));
+          await settled();
+          if (how === 'button') visible('.pan button')[bar].click();
+          await settled();
+          const trail = [chosen()];
+          for (const step of route) {
+            const control = get(steps[step]);
+            if (!control.getClientRects().length) continue;
+            control.click();
+            // The browser may report the scroll before or after the new image has
+            // loaded. Report it at once, since loading would put a wrong bar right.
+            get('.detail-paper').dispatchEvent(new Event('scroll'));
+            await settled();
+            trail.push(step + ' ' + chosen());
+          }
+          if (trail.some(entry => entry.split(' ').at(-1) !== wanted)) lost.push(how + ' ' + wanted + ': ' + trail.join(', '));
+          get('dialog form button').click();
+        }
+        check(!lost.length, 'the chosen bar survives every switch at ' + width + ' by ' + height + ', lost ' + lost.length + ': ' + lost.slice(0, 4).join('; '));
+      }
+      // Scrolling by hand still moves the selection, and a switch keeps that too.
+      get('.version-panel .excerpt').click();
+      await settled();
+      const area = get('.detail-paper');
+      for (const notation of ['staff', 'numbered', 'both']) {
+        get(steps[notation]).click();
+        await settled();
+        if (area.scrollWidth <= area.clientWidth + 8) continue;
+        const seen = [];
+        for (const share of [0, .25, .5, .75, 1]) {
+          area.scrollLeft = share * (area.scrollWidth - area.clientWidth);
+          await settled();
+          seen.push(visible('.pan button').findIndex(button => button.getAttribute('aria-current') === 'true'));
+        }
+        check(seen[0] === 0 && seen.at(-1) === 3 && seen.every((bar, i) => !i || bar >= seen[i - 1]) && new Set(seen).size > 2,
+          'scrolling by hand moves through the bars in ' + notation + ' at ' + width + ': ' + seen.join(' '));
+      }
+      get('dialog form button').click();
+    }
+  }
+  async function exercise(prefix) {
+    await editions(prefix);
+    await missingPair(prefix);
+    await wholeNotes(prefix);
+    await keepsBar(prefix);
+    frame.width = 390;
+    frame.height = 844;
+    await load(prefix);
+    check(get('#templates .plugin-download + p + .template-list') && get('#templates .plugin-download + p').textContent.includes('.mscz'),
+      'template instructions follow the plugin ZIP and introduce the score files');
+    if (!prefix) {
+      await load('download/');
+      const commands = visible('.uses dd[lang], .commands dd');
+      check(commands.length === 10 && commands.every(command =>
+        command.lang === 'en' && /^HarpScore[ :]/.test(command.textContent)), 'ten Chinese command descriptions with English menu names');
+    }
+    await load(prefix + 'docs/rules/jianpu/#J08a');
+    check(get('#J08a') && (prefix || get('#J08a').textContent.includes('（外掛）')), 'localized rule marker');
+    check(visible('#J08a strong').length === 3 && get('#J08a code')?.textContent === '0.3', 'rule sections and exact clearance');
+    const lookup = visible('.rule-search-link');
+    check(lookup.length === 1 && lookup[0].href.endsWith('/' + prefix + 'rules/?q=J08a'), 'target rule leads back to the localized index');
+    check(visible('.rule-context')[0]?.textContent.includes(' / '), 'target chapter and section');
+    frame.width = 1440;
+    check(visible('.rule-search-link').length === 1, 'desktop rule search link');
+    frame.width = 390;
+    await load(prefix + 'rules/?q=J08');
+    await new Promise(resolve => {
+      frame.onload = resolve;
+      get('.definition[href$="#J08a"]').click();
+    });
+    check(visible('.rule-search-link')[0]?.href.endsWith('/rules/?q=J08'), 'keep the originating search');
+    await load(prefix + 'rules/?q=J08a');
+    const matches = visible('[data-rule]');
+    check(matches.length > 0 && matches.length === parseInt(get('#count').textContent), 'visible count');
+    check(get('#count').textContent.includes(prefix ? '1 exact ID' : '1 條編號完全符合'), 'distinguish the rule from related hits');
+    check(matches.every(item => item.dataset.search.includes('j08a')), 'unrelated rows hidden');
+    check(visible('[data-rule] .definition').length === matches.length, 'chapter links on all rule matches');
+    fill('#filter', prefix ? '0.3 staff spaces' : '0.3 個譜距');
+    check(!get('#count').textContent.includes(prefix ? 'exact ID' : '編號完全符合'), 'keyword count clears the exact ID hint');
+    check(visible('[data-rule="j08a"] strong').length === 3, 'find a formatted clearance value');
+    fill('#filter', 'Ｊ０８ａ');
+    check(visible('[data-exact]').length === 1, 'full-width rule ID');
+    fill('#filter', 'no-such-rule-123');
+    check(visible('#empty').length && !visible('[data-group]').length, 'empty state');
+    check(visible('[data-clear-filter]').length === 1, 'one clear action for rules');
+    get('#empty button').click();
+    check(doc().activeElement === get('#filter') && !frame.contentWindow.location.search, 'clear and refocus');
+
+    await load(prefix + 'pieces/?notation=invalid&ensemble=invalid');
+    check(!get('#piece-ensemble').value, 'invalid ensemble URL');
+    const folds = [...doc().querySelectorAll('[data-editions]')];
+    const searchY = get('#piece-search').getBoundingClientRect().top;
+    get('.review-key summary').click();
+    check(get('.review-key').open && get('#piece-search').getBoundingClientRect().top === searchY, 'status guide leaves search in place');
+    get('.review-key summary').click();
+    check(folds.length === 3 && folds.every(details => !details.open), 'three multi-ensemble scores start closed on narrow screens');
+    const summary = folds[0].querySelector('summary');
+    const box = summary.getBoundingClientRect();
+    check(doc().elementFromPoint(box.left + 16, box.top + 16)?.closest('summary') === summary, 'title link does not cover edition summary');
+    summary.click();
+    check(folds[0].open && folds[0].querySelectorAll('[data-edition]').length === 6, 'all six edition links in first disclosure');
+    const expanded = folds[0].querySelector('.matches').getBoundingClientRect();
+    const title = folds[0].closest('[data-piece]').querySelector('h2').getBoundingClientRect();
+    check(Math.abs(expanded.left - title.left) < 1 && expanded.right <= frame.clientWidth,
+      'expanded editions align with the title on mobile');
+    const statuses = visible('[data-piece] .review-status').map(node => node.textContent);
+    check(statuses.length === visible('[data-piece]').length && statuses.every(Boolean), 'listening status on every card');
+    check(get('[data-title][href$="/entertainer/"]').closest('[data-piece]').querySelector('.review-status')?.textContent ===
+      (prefix ? 'Sample' : '範例') && get('.review-key').textContent.includes(prefix ? 'No listening review on record' : '尚無聽奏驗收紀錄'), 'sample score has no recorded listening review');
+    check(statuses.includes(prefix ? 'Review pending' : '待聽奏') &&
+      statuses.includes(prefix ? 'Draft' : '候選版') &&
+      get('.review-key').textContent.includes(prefix ? 'Listening and rehearsal reviews pending' : '尚未完成聽奏與排練驗收'), 'distinguish pending editions from drafts');
+    check(get('.page-head').textContent.includes(prefix ? 'Inclusion does not indicate listening or rehearsal approval' : '收錄不代表已通過聽奏或排練驗收'),
+      'explain review status before the list');
+    check(new Set(visible('.review-status').map(status => {
+      const style = frame.contentWindow.getComputedStyle(status);
+      return [style.color, style.borderLeftWidth, style.fontWeight].join();
+    })).size === 1, 'no status looks approved next to another');
+    await doc().fonts.ready;
+    const toggle = get('.filter-toggle');
+    check(!visible('#piece-filters select').length && toggle.clientHeight >= 44, 'mobile search first, filters on demand');
+    toggle.click();
+    const ctx = doc().createElement('canvas').getContext('2d');
+    for (const width of [320, 390, 575, 576, 900, 1440]) {
+      frame.width = width;
+      check(visible('#piece-filters select').length === 2, 'both filters available at ' + width);
+      for (const control of visible('select')) {
+        const style = frame.contentWindow.getComputedStyle(control);
+        ctx.font = style.font;
+        const space = control.clientWidth - parseFloat(style.paddingLeft) - Math.max(38, parseFloat(style.paddingRight));
+        check([...control.options].every(option => ctx.measureText(option.text).width <= space),
+          'room for ' + control.name + ' and arrow at ' + width);
+      }
+    }
+    frame.width = 390;
+    fill('#piece-ensemble', 'duet-piano');
+    check(visible('[data-piece]').length === 1 && visible('[data-title]')[0].textContent.includes('Summer'),
+      'explicit duet with piano takes precedence over quartet metadata');
+    toggle.click();
+    check(visible('.selected-filters')[0]?.textContent === get('#piece-ensemble').selectedOptions[0].text, 'collapsed filter names the active ensemble');
+    toggle.click();
+    const match = visible('.matches')[0];
+    check(match.getBoundingClientRect().top >= visible('.meta')[0].getBoundingClientRect().bottom &&
+      !visible('[data-ensembles]').length, 'show matching edition below the composer and count');
+    fill('#piece-search', 'quartet');
+    check(!visible('[data-piece]').length, 'duet with piano is not indexed as a quartet');
+    get('#piece-empty button').click();
+    check(get('#piece-notation').value === '', 'invalid URL');
+    frame.width = 1440;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    check(folds.every(details => details.open), 'all ensembles open at desktop width');
+    const tagHeights = visible('[data-edition]').map(tag => tag.offsetHeight);
+    check(tagHeights.length === 75 && Math.max(...tagHeights) - Math.min(...tagHeights) < 2, 'catalog tags keep their intrinsic height');
+    frame.width = 390;
+    fill('#piece-search', 'saens');
+    check(visible('[data-piece]').length === 1, 'accent folding');
+    get('[data-clear-filter]').click();
+    for (const option of get('#piece-ensemble').options) {
+      fill('#piece-ensemble', option.value);
+      for (const notation of get('#piece-notation').options) {
+        fill('#piece-notation', notation.value);
+        const expected = [...doc().querySelectorAll('[data-piece]')].filter(card =>
+          [...card.querySelectorAll('[data-edition]')].some(({ dataset }) =>
+            (!option.value || dataset.ensemble === option.value) && (!notation.value || dataset.notation === notation.value)));
+        const shown = visible('[data-piece]');
+        check(shown.length === expected.length && shown.every(card => expected.includes(card)),
+          'ensemble and notation on the same edition ' + option.value + ' ' + notation.value);
+      }
+    }
+    fill('#piece-ensemble', '');
+    for (const option of get('#piece-notation').options) {
+      fill('#piece-notation', option.value);
+      const pieces = visible('[data-piece]');
+      check(pieces.length && pieces.every(p => !option.value || p.dataset.notations.split(' ').includes(option.value)), 'notation ' + option.value);
+      check(option.value ? visible('.matches').length === pieces.length
+        && visible('[data-edition]').every(e => e.dataset.notation === option.value)
+        : new Set([...doc().querySelectorAll('[data-edition]')].map(a => a.hash)).size === 75 &&
+          folds.every(details => !details.open),
+        'edition links replace redundant notation labels');
+    }
+    fill('#piece-search', 'no-such-piece-123');
+    check(visible('#piece-empty').length && !visible('[data-piece]').length && get('[data-catalogue]').hidden, 'no pieces');
+    check(visible('[data-clear-filter]').length === 1 && visible('[data-clear-query]').length, 'clear keywords or all');
+    const notation = get('#piece-notation').value;
+    get('[data-clear-query]').click();
+    check(get('#piece-notation').value === notation && visible('[data-piece]').length > 0 && !get('#piece-search').value, 'keep notation');
+    fill('#piece-search', 'no-such-piece-123');
+    get('#piece-empty button').click();
+    check(doc().activeElement === get('#piece-search') && !get('#piece-notation').value, 'clear both filters');
+
+    await load(prefix + 'brief/');
+    const submit = () => get('form').requestSubmit();
+    submit();
+    check(doc().activeElement === get('[name=title]') && visible('.error').length === 2, 'required fields');
+    fill('[name=title]', 'Demo');
+    fill('[name=source]', 'demo.mscz');
+    get('[name=piano]').click();
+    fill('[name=ensemble]', 'quartet');
+    check(!visible('#piano-option').length && !get('[name=piano]').checked, 'no piano for quartet');
+    get('[name=staff]').click();
+    get('[name=jianpu]').click();
+    // The checkbox can be visible while the sticky header covers its legend.
+    get('[name=staff]').scrollIntoView({ block: 'start' });
+    submit();
+    check(visible('#notation-error').length && doc().activeElement === get('[name=staff]'), 'notation required');
+    check(get('legend').getBoundingClientRect().top >= Math.max(0, get('.site-header').getBoundingClientRect().bottom) &&
+      get('#notation-error').getBoundingClientRect().bottom <= frame.contentWindow.innerHeight, 'notation legend and error stay visible on refocus');
+    get('[name=jianpu]').click();
+    submit();
+    check(get('#output').value.includes('demo.mscz') && visible('#result').length, 'prompt generated');
+    check(doc().activeElement === get('#copy') && get('#copy').closest('li').nextElementSibling
+      .querySelector('a[download]').href.endsWith('/agent-kit.zip'), 'prompt and reference kit');
+    fill('[name=notes]', 'New request');
+    check(!visible('#result').length && !get('#output').value, 'stale prompt retired');
+    submit();
+    check(get('#output').value.includes('New request'), 'regeneration');
+
+    await load(prefix + 'jianpu/?format=both&passage=33-36');
+    check(visible('[data-passage-panel="33-36"]').length === 1 && get('[data-format-option="both"]').getAttribute('aria-pressed') === 'true', 'deep link');
+    for (const passage of ['9-12', '33-36']) {
+      get('[data-passage-option="' + passage + '"]').click();
+      await Promise.all([...get('[data-passage-panel="' + passage + '"]').querySelectorAll('img')].map(img => img.decode()));
+      const rows = visible('.duo .voice');
+      check(rows.length === 8 && rows.every(row => row.querySelectorAll('.strip').length === 2),
+        'two matching renders beside each of four voices in each pair');
+      const openPair = visible('.versions .duo .zoom-action');
+      openPair[1].click();
+      check(get('dialog').open && get('.duet').getAttribute('aria-pressed') === 'true' &&
+        get('.pan button[aria-current="true"]').textContent === String(parseInt(passage) + 2),
+        'pair heading opens the correct two-bar group');
+      get('dialog form button').click();
+      for (const [i, row] of rows.entries()) {
+        const strip = row.querySelectorAll('.strip')[i % 2];
+        const rect = strip.getBoundingClientRect();
+        strip.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: Math.floor(rect.right - 12) }));
+        const area = get('.detail-paper');
+        const voices = visible('.duo-reader .voice');
+        const larger = get('.max');
+        check(area.getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 138 && visible('.position').length === 1 &&
+          larger.offsetHeight >= 44 && larger.offsetWidth >= 40 && visible('.scale button').length === 3, 'two mobile rows leave space for the score and one three-step scale');
+        const normal = get('.spread .strip').clientWidth;
+        const inView = () => voices[i % 4].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1 &&
+          voices[i % 4].getBoundingClientRect().top >= area.getBoundingClientRect().top - 1;
+        check(larger.getAttribute('aria-pressed') === 'false' && area.scrollWidth > area.clientWidth * 1.8 && inView() &&
+          get('.more-parts').getClientRects().length, 'the default mobile comparison opens on the chosen part and names the others');
+        larger.click();
+        const large = get('.spread .strip').clientWidth;
+        check(voices.length === 4 && area.scrollHeight > area.clientHeight &&
+          voices[i % 4].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          'magnified comparison brings the chosen part into view at 390 by 844');
+        area.scrollTop = area.scrollHeight;
+        area.dispatchEvent(new Event('scroll'));
+        check(voices[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1,
+          'last part reachable in magnified comparison');
+        get('.zoom').click();
+        get('.fit').click();
+        const whole = visible('.paired-overview .strip')[0].clientWidth;
+        get('.zoom').click();
+        // A strip of the full passage holds four bars, of which the first pair takes about 48%.
+        check(large > normal * 1.12 && normal * .48 > whole * 1.25, 'each scale is clearly larger than the one before');
+        check(get('.pan button[aria-current="true"]').textContent === String(parseInt(passage) + (i < 4 ? 1 : 3)) &&
+          visible('.duo-reader .strip span').every(strip => frame.contentWindow.getComputedStyle(strip).backgroundImage.includes(passage)),
+          'selected measure and matching images in reader');
+        const chosen = get('.pan button[aria-current="true"]');
+        const notation = i < 4 ? 'numbered' : 'staff';
+        get('[data-solo="' + notation + '"]').click();
+        check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('dialog img').src.includes(notation) &&
+          chosen.getAttribute('aria-current') === 'true' && get('.notation [aria-pressed="true"]').dataset.solo === notation,
+          'return to either original with measure and persistent notation selection');
+        get('.duet').click();
+        check(visible('.duo-reader .voice').length === 4 && chosen.getAttribute('aria-current') === 'true',
+          'reopen comparison at same bar');
+        get('dialog form button').click();
+      }
+      // Reserve scrollbar space even on hosts with overlay scrollbars.
+      frame.width = 360;
+      frame.height = 568;
+      const gutterStyle = doc().createElement('style');
+      gutterStyle.textContent = '.detail-paper::-webkit-scrollbar {width:17px;height:12px} .detail-paper {scrollbar-gutter:stable}';
+      doc().head.append(gutterStyle);
+      rows[0].click();
+      get('.max').click();
+      const paperWithGutter = get('.detail-paper');
+      if (paperWithGutter.clientWidth === paperWithGutter.offsetWidth) paperWithGutter.style.borderRight = '17px solid transparent';
+      check(paperWithGutter.clientWidth <= 343, 'non-overlay scrollbar space reserved');
+      for (const [index, button] of visible('.pan button').entries()) {
+        button.click();
+        for (const id of ['numbered', 'staff']) {
+          const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
+          const edges = [0, ...linesFor(passage, id, true), 1];
+          const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
+          check(box.left + box.width * edges[index] >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
+            box.left + box.width * edges[index + 1] <= paperWithGutter.getBoundingClientRect().left + paperWithGutter.clientWidth + 1,
+            id + ' whole enlarged bar ' + button.textContent + ' with scrollbar');
+        }
+      }
+      get('[data-solo="numbered"]').click();
+      const largest = get('dialog img').clientWidth;
+      get('.zoom').click();
+      check(largest > get('dialog img').clientWidth * 1.2, 'max enlarges a single score on phones');
+      check(!get('dialog').hasAttribute('data-max') && visible('.scale button').length === 3 && !get('.max').disabled, 'every score offers the same three steps on phones');
+      get('dialog form button').click();
+      gutterStyle.remove();
+      paperWithGutter.style.borderRight = '';
+      frame.width = 390;
+      frame.height = 844;
+      if (passage === '9-12') {
+        const position = () => ['.comparison-bar a', '.segmented', '.passages'].map(selector => get(selector).getBoundingClientRect().left);
+        for (const width of [900, 950, 1024, 1100, 1440]) {
+          frame.width = width;
+          get('[data-format-option="numbered"]').click();
+          const initial = position();
+          get('[data-format-option="both"]').click();
+          check(position().every((x, i) => Math.abs(x - initial[i]) < 1), 'stable notation controls at ' + width);
+        }
+        frame.width = 390;
+      }
+      // A shared raw scroll percentage would put 51.5% in two different bars.
+      // Check both entry points, including the staff as the source of the click.
+      for (const strip of visible('.duo .voice')[0].querySelectorAll('.strip')) {
+        strip.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        const area = get('.detail-paper');
+        for (const [width, height] of [[320,568], [390,844], [500,900], [844,390], [1440,700], [1440,900]]) {
+          frame.width = width;
+          frame.height = height;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          check(get('.zoom').getAttribute('aria-pressed') === 'true', 'comparison preserves zoom after resizing');
+          for (const mode of ['numbered', 'staff', 'both']) {
+            get(mode === 'both' ? '.duet' : '[data-solo="' + mode + '"]').click();
+            const ruler = get(mode === 'both' ? '.spread .strip' : 'dialog img');
+            const inset = mode === 'both' ? ruler.offsetLeft : get('dialog .part-labels').offsetWidth
+              + parseFloat(frame.contentWindow.getComputedStyle(area).paddingLeft);
+            const sideBySide = get('.spread').getBoundingClientRect().width > 0;
+            const lanes = [...get('.spread .voice').querySelectorAll('.lane')].map(lane => lane.getBoundingClientRect());
+            const column = sideBySide ? lanes[0].right - area.getBoundingClientRect().left : 0;
+            const ratio = sideBySide ? lanes[0].width / lanes[1].width : 1;
+            const middle = ((column || area.clientWidth) + inset) / 2;
+            if (mode !== 'both' && width > 870) {
+              const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + mode + '"] img');
+              const edges = [0, ...image.dataset.lines.split(',').map(Number), 1];
+              for (const [index, button] of visible('.pan button').entries()) {
+                button.click();
+                const box = ruler.getBoundingClientRect(), view = area.getBoundingClientRect();
+                check(button.getAttribute('aria-current') === 'true' && box.left + box.width * edges[index] >= view.left + inset - 2 &&
+                  box.left + box.width * edges[index + 1] <= view.left + area.clientWidth + 2, mode + ' whole selected bar ' + index + ' at ' + width);
+              }
+            }
+            if (mode === 'both') {
+              for (const [index, button] of visible('.pan button').entries()) {
+                button.click();
+                for (const id of ['numbered', 'staff']) {
+                  const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
+                  const edges = [0, ...linesFor(passage, id, true), 1];
+                  const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
+                  const lane = lanes[Number(id === 'staff')];
+                  const from = sideBySide ? lane.left : get('.spread .part-name').getBoundingClientRect().right;
+                  const to = sideBySide ? lane.right : area.getBoundingClientRect().left + area.clientWidth;
+                  check(box.left + box.width * edges[index] >= from - 1 && box.left + box.width * edges[index + 1] <= to + 1,
+                    id + ' entire selected bar visible at ' + width + ' for ' + passage + ' index ' + index);
+                }
+              }
+            }
+            for (const left of [0, 2, ...[.26, .515, .75].map(f => ruler.clientWidth * f + ruler.offsetLeft - middle),
+              area.scrollWidth - area.clientWidth - 2, area.scrollWidth]) {
+              area.scrollLeft = left;
+              area.dispatchEvent(new Event('scroll'));
+              // The reading point of a wide single score follows the scroll position.
+              const travelled = area.scrollLeft / Math.max(1, area.scrollWidth - area.clientWidth);
+              const center = area.getBoundingClientRect().left + (mode !== 'both' && width > 870
+                ? inset + travelled * (area.clientWidth - inset) + (travelled ? -.5 : .5) : middle);
+              const sources = mode === 'both' ? ['numbered', 'staff'] : [mode];
+              const readings = sources.flatMap(id => {
+                const parts = mode === 'both' ? visible('.spread [data-source="' + id + '"] span') : [ruler];
+                const image = get('[data-passage-panel="' + passage + '"] [data-notation="' + id + '"] img');
+                const lines = linesFor(passage, id, mode === 'both');
+                return parts.map(part => {
+                  const box = part.getBoundingClientRect();
+                  const point = id === 'staff' && sideBySide ? lanes[1].left + (center - lanes[0].left) / ratio : center;
+                  // Within a pixel of a barline, either neighbour is right.
+                  return [-1, 1].map(slack => parseInt(passage) + lines.filter(line => box.left + line * box.width <= point + slack).length);
+                });
+              });
+              // With nothing to scroll, every bar is in view and the selection stays.
+              if (area.scrollWidth > area.clientWidth) check(readings.every(range => range.includes(Number(get('.pan button[aria-current="true"]').textContent))),
+                mode + ' matches active bar when panning ' + passage + ' at ' + width + ' and ' + left);
+            }
+          }
+        }
+        frame.width = 390;
+        frame.height = 844;
+        if (passage === '9-12') {
+          get('dialog form button').click();
+          continue;
+        }
+        get('.fit').click();
+        check(visible('.paired-overview .voice').length === 8, 'dual fit shows all pairs');
+        for (const lane of visible('.paired-overview .duo')[0].querySelectorAll('.voice')) {
+          const [upper, lower] = lane.querySelectorAll('.strip');
+          check(Math.abs(upper.getBoundingClientRect().bottom - lower.getBoundingClientRect().top) < 1, 'shading runs through both renders');
+        }
+        check(visible('.pan button').length === 4 && visible('.part-filter button').length === 5, 'comparison overview keeps its navigation and offers each part');
+        for (const button of visible('.part-filter button').slice(1)) {
+          button.click();
+          const rows = visible('.paired-overview .voice');
+          check(rows.length === 2 && rows.every(row => row.dataset.voice === button.dataset.part) &&
+            get('.paired-overview').scrollHeight === get('.paired-overview').clientHeight && button.getAttribute('aria-pressed') === 'true',
+            'one part shows all four bars without scrolling: ' + button.textContent);
+        }
+        visible('.pan button')[2].click();
+        visible('.paired-overview .voice')[1].click();
+        check(get('.pan [aria-current=true]').textContent === '35', 'zoom from a single part keeps its bar');
+        get('.fit').click();
+        visible('.part-filter button')[0].click();
+        check(visible('.paired-overview .voice').length === 8, 'all parts return');
+        visible('.pan button')[3].click();
+        check(get('.paired-overview').scrollTop > 0 && get('.pan [aria-current=true]').textContent === '36', 'jump to the last pair without changing scale');
+        // Tabbing from the last jump traverses the first pair before the
+        // second. Its automatic scroll must not replace the selected bar.
+        const parts = visible('.paired-overview .voice');
+        for (const part of parts.slice(0, 6)) {
+          part.focus();
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        check(get('.pan [aria-current=true]').textContent === '36', 'tabbing through earlier parts keeps the selected bar');
+        parts[5].click();
+        check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('.bar-marker').textContent === '36',
+          'keyboard zoom from the same pair keeps the selected last bar');
+        get('.fit').click();
+        const overview = get('.paired-overview');
+        const last = visible('.paired-overview .voice')[7];
+        last.focus();
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        overview.scrollTop = 0;
+        overview.dispatchEvent(new Event('scroll'));
+        check(doc().activeElement === last && get('.bar-marker').textContent === '33',
+          'scrolling back with a focused part selects the visible pair');
+        visible('.pan button')[3].click();
+        visible('.paired-overview .voice')[0].click();
+        check(get('.bar-marker').textContent === '33', 'keyboard zoom from a different pair starts at its first bar');
+        get('.fit').click();
+        frame.width = 1440;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        check(area.clientWidth === area.scrollWidth && area.clientHeight === area.scrollHeight,
+          'desktop comparison fits all four bars and parts');
+        for (const button of visible('.pan button')) {
+          button.click();
+          check(button.getAttribute('aria-current') === 'true' && get('.bar-marker').textContent === button.textContent,
+            'desktop reader highlights any bar without scrolling');
+        }
+        check(visible('.duo-reader .ruler').length === 1, 'one bar ruler serves both renders');
+        for (const id of ['numbered', 'staff']) {
+          const box = get('.duo-reader [data-source="' + id + '"]').getBoundingClientRect();
+          const ruler = visible('.duo-reader .ruler')[0];
+          check(linesFor('33-36', id, true).every((x, j) => Math.abs(box.left + box.width * x - ruler.children[j+1].getBoundingClientRect().right) < 1.5),
+            'barlines line up in both renders: ' + id);
+        }
+        const bottom = get('.duo-reader .voice[data-voice="3"] [data-source="staff"]');
+        const rect = bottom.getBoundingClientRect();
+        bottom.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: rect.left + .64 * rect.width }));
+        check(get('.duet').getAttribute('aria-pressed') === 'true' && get('.pan button[aria-current="true"]').textContent === '35' &&
+          get('.zoom').getAttribute('aria-pressed') === 'true' && bottom.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1, 'keep both scores when zooming the selected part');
+        get('.fit').click();
+        area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        check(get('.duet').getAttribute('aria-pressed') === 'true' && get('.zoom').getAttribute('aria-pressed') === 'true' &&
+          get('.pan button[aria-current="true"]').textContent === '35', 'Enter and pointer keep the same notation and measure');
+        get('[data-solo="staff"]').click();
+        get('.duet').click();
+        check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('.bar-marker').textContent === '35',
+          'desktop notation switch retains scale and bar');
+        const grid = visible('.spread .voice');
+        const [digits, staves] = grid[0].querySelectorAll('.strip');
+        check(digits.clientWidth > staves.clientWidth * 1.25, 'Jianpu is drawn larger than the staff side by side');
+        get('.max').click();
+        const chip = get('.more-parts');
+        // The last part was selected, so Max opened on it. Start from the top.
+        area.scrollTop = 0;
+        area.dispatchEvent(new Event('scroll'));
+        check(chip.getClientRects().length && chip.textContent.includes('Chord'), 'name the part below the view');
+        chip.click();
+        area.dispatchEvent(new Event('scroll'));
+        check(chip.dataset.direction === 'above' && chip.textContent.includes('C H. 1') &&
+          visible('.spread .part-name')[3].getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1, 'jump to the part below');
+        check(chip.getBoundingClientRect().top >= area.getBoundingClientRect().bottom - 1 &&
+          chip.getBoundingClientRect().bottom <= get('dialog').getBoundingClientRect().bottom + 1, 'the row for hidden parts never covers the score');
+        chip.click();
+        check(area.scrollTop === 0, 'return to the first part');
+        area.scrollTop = 0;
+        get('.zoom').click();
+        check(!chip.getClientRects().length && visible('.position').length === 1, 'no hint when every part is in view');
+        check(grid.length === 4 && grid.every((row, i) => {
+          const [a,b] = row.querySelectorAll('.strip');
+          const left = a.getBoundingClientRect(), right = b.getBoundingClientRect();
+          return right.left > left.left && Math.abs(left.top + left.height / 2 - right.top - right.height / 2) < 1 &&
+            (!i || grid[i - 1].offsetTop < row.offsetTop);
+        }) && area.scrollHeight === area.clientHeight && get('.staff-marker').textContent === '35',
+          'two synchronized columns align the four parts vertically and mark both bars');
+        get('[data-reading="parts"]').click();
+        const detailMap = get('.navigator .voice[data-voice="0"] .strip');
+        const mapRect = detailMap.getBoundingClientRect();
+        detailMap.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: mapRect.left + 10 }));
+        check(mapRect.width > 400 && area.scrollTop === 0 && get('.pan button[aria-current="true"]').textContent === '33',
+          'full passage alongside magnified comparison navigates back to the first part and measure');
+        const mapVoice = get('.navigator [data-voice="3"]');
+        mapVoice.focus();
+        mapVoice.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+        check(doc().activeElement === get('.pan button') && mapVoice.getAttribute('role') === 'button',
+          'keyboard selection of a part on the map returns focus to the current measure');
+        const mapped = area.scrollWidth;
+        get('.max').click();
+        check(area.scrollWidth > mapped * 1.2, 'max enlarges the score beside the map');
+        for (const [index, button] of visible('.pan button').entries()) {
+          button.click();
+          for (const id of ['numbered', 'staff']) {
+            const image = get('[data-passage-panel="33-36"] [data-notation="' + id + '"] img');
+            const edges = [0, ...linesFor('33-36', id, true), 1];
+            const box = get('.spread [data-source="' + id + '"] span').getBoundingClientRect();
+            check(box.left + box.width * edges[index] >= get('.spread .part-name').getBoundingClientRect().right - 1 &&
+              box.left + box.width * edges[index + 1] <= area.getBoundingClientRect().left + area.clientWidth + 1,
+              'whole bar beside the map at max ' + index + ' ' + id);
+          }
+        }
+        get('.zoom').click();
+        get('[data-reading="columns"]').click();
+        get('dialog form button').click();
+        frame.width = 390;
+      }
+    }
+    frame.width = 1440;
+    frame.height = 900;
+    check(visible('.duo .voice').length === 8 && visible('.duo')[1].getBoundingClientRect().left > visible('.duo')[0].getBoundingClientRect().right,
+      'desktop groups the same part vertically in each of two columns');
+    const columns = visible('.duo');
+    const leftParts = [...columns[0].querySelectorAll('.voice')];
+    check(leftParts.every((row, i) => Math.abs(row.getBoundingClientRect().top - columns[1].querySelectorAll('.voice')[i].getBoundingClientRect().top) < 1),
+      'matching voices share the same row in both halves');
+    frame.width = 390;
+    frame.height = 844;
+    get('.by-part input').click();
+    const switches = visible('.comparison-tools [role=group]');
+    check(switches.length === 2 && switches.every(group =>
+      parseFloat(frame.contentWindow.getComputedStyle(group).borderWidth) > 0 &&
+      [...group.children].every(button => button.offsetHeight >= 44)), 'both comparison switches have visible boundaries and full-height targets');
+    for (const passage of ['9-12', '33-36']) {
+      get('[data-passage-option="' + passage + '"]').click();
+      for (const mode of ['staff', 'numbered', 'both']) {
+        get('[data-format-option="' + mode + '"]').click();
+        const panels = visible('.version-panel');
+        check(panels.length === (mode === 'both' ? 2 : 1) && panels.every(p =>
+          p.parentElement.dataset.passagePanel === passage && (mode === 'both' || p.dataset.notation === mode)), passage + ' ' + mode);
+        const excerpts = visible('.excerpt');
+        check(excerpts.length === panels.length * 2 && excerpts.every((el, i) =>
+          el.parentElement.dataset.notation === panels[i % panels.length].dataset.notation &&
+          el.querySelector('.range').getClientRects().length), 'paired mobile bars ' + passage + ' ' + mode);
+      }
+    }
+    get('[data-passage-option="9-12"]').click();
+    const first = visible('.excerpt')[0];
+    await first.querySelector('img').decode();
+    first.click();
+    const crop = get('dialog img').getBoundingClientRect();
+    check(crop.left + crop.width * 335 / 1152 <= get('.detail-paper').getBoundingClientRect().right,
+      'first slur into bar 10 fits at initial zoom');
+    const map = get('.overview');
+    check(visible('.overview .pair-crop').length === 2 && map.clientHeight === map.scrollHeight &&
+      get('.detail-paper').scrollHeight === get('.detail-paper').clientHeight, 'portrait bar map and detail both fit');
+    get('.overview button:last-child').click();
+    check(get('.overview button:last-child').hasAttribute('data-located') && get('.bar-marker').textContent === '11',
+      'map jumps to and marks the chosen pair');
+    get('dialog form button').click();
+    get('[data-passage-option="33-36"]').click();
+    const pair = visible('.excerpt');
+    check(pair[1].getBoundingClientRect().bottom <= frame.contentWindow.innerHeight, 'first mobile pair in view');
+    await pair[1].querySelector('img').decode();
+    pair[3].click();
+    check(get('.detail-paper').scrollLeft > 0 && get('dialog img').src === pair[1].href, 'second half opens on the right');
+    get('dialog form button').click();
+    for (const [i, excerpt] of pair.entries()) {
+      const bounds = excerpt.querySelector('.first, .second').getBoundingClientRect();
+      excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: bounds.right - 12 }));
+      check(get('.pan button[aria-current="true"]').textContent === (i < 2 ? '34' : '36'), 'tap second bar in pair');
+      get('dialog form button').click();
+    }
+    frame.width = 1440;
+    check(visible('.arrangement button').length === 3, 'every desktop comparison layout is discoverable');
+    get('[data-layout="columns"]').click();
+    check(visible('.excerpt').length === 4, 'paired bars on wide screens');
+    check(pair[0].getBoundingClientRect().right < pair[1].getBoundingClientRect().left, 'side by side');
+    await pair[0].querySelector('img').decode();
+    for (const [i, excerpt] of pair.entries()) {
+      if (i === 0) frame.height = 470;
+      const rect = excerpt.querySelector(i % 2 ? '.first, .second' : '.aligned').getBoundingClientRect();
+      excerpt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1,
+        clientX: rect.right - 12, clientY: rect.bottom - 24 }));
+      check(visible('.pan button[aria-current="true"]')[0]?.textContent === (i < 2 ? '34' : '36'), 'desktop bar selection');
+      const paper = get('.detail-paper');
+      await get('.detail-paper img').decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      check(paper.scrollWidth > paper.clientWidth, 'desktop magnification');
+      const lastPart = () => visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= paper.getBoundingClientRect().bottom + 1;
+      if (i) {
+        check(paper.scrollHeight === paper.clientHeight && lastPart(), 'zoom keeps all four parts in view');
+        get('.max').click();
+        check(paper.scrollWidth > paper.clientWidth * 1.5 && lastPart(), 'max is larger and keeps the selected lower part in view');
+        get('.zoom').click();
+      }
+      if (i === 0) {
+        get('.max').click();
+        check(paper.scrollTop > 0 && lastPart(), 'max scrolls to the selected part in a short viewport');
+        frame.height = 930;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        check(paper.scrollTop === 0, 'resized Jianpu fits vertically');
+      }
+      get('[data-solo][aria-pressed="false"]').click();
+      const chord = visible('dialog .part-labels span')[3].getBoundingClientRect();
+      check(chord.bottom <= paper.getBoundingClientRect().bottom, 'keep the selected lower part when switching');
+      get('dialog form button').click();
+      frame.height = 844;
+    }
+    for (const [before, after] of [[620, 720], [1100, 500]]) {
+      frame.height = before;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      pair[1].click();
+      get('.max').click();
+      const scrollArea = get('.detail-paper');
+      check(scrollArea.hasAttribute('data-more'), 'right edge signals more music');
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      frame.height = after;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      check(visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= scrollArea.getBoundingClientRect().bottom,
+        'resize keeps the part reached by scrolling');
+      visible('.pan button')[3].click();
+      check(!scrollArea.hasAttribute('data-more'), 'last bar is not faded');
+      get('dialog form button').click();
+    }
+    frame.height = 844;
+    for (const passage of ['9-12', '33-36']) {
+      get('[data-passage-option="' + passage + '"]').click();
+      const halves = visible('.fragment');
+      for (const i of [0, 2]) {
+        const left = halves[i], right = halves[i + 1];
+        const rightParts = right.querySelectorAll('.part-labels span');
+        const bars = left.querySelector('.barlines');
+        const bounds = bars.getBoundingClientRect();
+        check(frame.contentWindow.getComputedStyle(bars).maskImage !== 'none' &&
+          bounds.top < rightParts[0].getBoundingClientRect().bottom &&
+          bounds.bottom > rightParts[3].getBoundingClientRect().top, 'barlines span all parts ' + passage + ' half ' + (i / 2 + 1));
+        check(right.querySelectorAll('.part-labels small').length === 4, 'clef beside each part');
+        check(Math.abs(left.clientWidth - right.clientWidth) < 2 &&
+          [...left.querySelectorAll('.part-labels span')].every((label, index) =>
+            Math.abs(label.getBoundingClientRect().top + label.offsetHeight / 2 -
+              rightParts[index].getBoundingClientRect().top - rightParts[index].offsetHeight / 2) < 1),
+          'equal columns and aligned parts ' + passage + ' half ' + (i / 2 + 1));
+      }
+    }
+    get('[data-layout="stack"]').click();
+    check(visible('.excerpt').length === 2, 'stacked view shows whole passages');
+    check(pair[0].getBoundingClientRect().bottom < pair[1].getBoundingClientRect().top, 'stacked comparison');
+    frame.width = 390;
+    get('[data-format-option="numbered"]').click();
+    const link = visible('.excerpt')[0];
+    await link.querySelector('img').decode();
+    link.focus();
+    link.click();
+    check(get('dialog').open && get('dialog img').src === link.href, 'enlarge current excerpt');
+    check(visible('.phone-piece b, .reading b')[0]?.textContent === get('#comparison-title').textContent, 'compact zoom identifies the piece');
+    check(visible('.phone-piece, .reading')[0].innerText.includes(prefix ? 'Meter 2/2' : '拍號 2/2'), 'identify the meter in the compact view');
+    frame.width = 320;
+    check(get('.reading').getBoundingClientRect().right <= get('.notation').getBoundingClientRect().left,
+      'title and notation switch share one row at 320px');
+    frame.width = 390;
+    check(get('.detail-paper').getBoundingClientRect().top - get('dialog').getBoundingClientRect().top < 165
+      && visible('.notation [aria-pressed="true"]')[0]?.textContent === (prefix ? 'Jianpu' : '簡譜'), 'compact mobile toolbar keeps notation visible');
+    const jumps = visible('.pan button');
+    function checkBarMarker(index) {
+      const image = get('.detail-paper img').getBoundingClientRect();
+      const paper = get('.detail-paper').getBoundingClientRect();
+      const marker = get('.bar-marker')?.getBoundingClientRect();
+      const staff = get('dialog').hasAttribute('data-clefs');
+      const lines = staff ? [0, 192, 377, 551, 747] : [0, 307, 608, 880, 1152];
+      const x = i => image.left + lines[i] * image.width / lines[4];
+      check(marker && Math.abs(marker.left - Math.max(paper.left + get('.detail-paper img').offsetLeft, x(index))) < 1
+        && Math.abs(marker.right - Math.min(paper.right, x(index + 1))) < 1 && marker.bottom <= paper.top + 1,
+        'selected measure marked above the original score');
+    }
+    checkBarMarker(0);
+    check(jumps.map(b => b.textContent).join() === '33,34,35,36', 'bar navigator');
+    jumps[2].click();
+    checkBarMarker(2);
+    check(visible('.bar-marker')[0]?.textContent.includes('35'), 'active measure named above the music');
+    check(get('.detail-paper').scrollLeft > 0 && jumps[2].getAttribute('aria-current') === 'true', 'jump to a bar');
+    check(!visible('dialog .part-labels small').length, 'Jianpu does not use staff clefs');
+    get('[data-solo][aria-pressed="false"]').click();
+    check(visible('dialog .part-labels small').length === 4 && visible('.notation [aria-pressed="true"]')[0]?.textContent === (prefix ? 'Staff' : '五線譜'),
+      'clefs and compact label follow zoom notation');
+    check(get('dialog img').src === pair[1].href && jumps[2].getAttribute('aria-current') === 'true', 'switch notation without losing bar');
+    checkBarMarker(2);
+    await get('dialog img').decode();
+    check(Math.abs(get('dialog .highlight').clientHeight - get('dialog img').clientHeight) < 2, 'the selected bar is tinted over all four parts after switching');
+    const controls = () => ['.scale', '.original', 'dialog form button'].flatMap(selector => {
+      const { x, y } = get(selector).getBoundingClientRect();
+      return [x, y];
+    });
+    // The page is on staff notation here. Its longest bar must fit at every scale.
+    get('.max').click();
+    for (const [index, button] of jumps.entries()) {
+      button.click();
+      const score = get('dialog img').getBoundingClientRect(), view = get('.detail-paper').getBoundingClientRect();
+      const edges = [0, 192, 377, 551, 747].map(x => score.left + x * score.width / 747);
+      check(edges[index] >= get('dialog .part-labels').getBoundingClientRect().right - 2 && edges[index + 1] <= view.right + 1, 'whole staff bar at the largest phone scale ' + index);
+    }
+    // A short phone hides the lowest staff at this scale, and the full excerpt hides the button.
+    const tall = frame.height;
+    frame.height = 667;
+    frame.contentWindow.dispatchEvent(new Event('resize'));
+    check(get('.more-parts').getClientRects().length, 'name the staff below a short phone view');
+    get('.fit').click();
+    check(!get('.more-parts').getClientRects().length, 'the full excerpt has no button to parts below');
+    get('.max').click();
+    frame.height = tall;
+    get('.zoom').click();
+    jumps[2].click();
+    jumps[2].click();
+    const toolbar = controls();
+    const row = [...get('.detail-bar').children].filter(item => item.getClientRects().length && item.id !== 'detail-title').map(item => item.getBoundingClientRect());
+    check(Math.max(...row.map(box => box.top)) < Math.min(...row.map(box => box.bottom)) && Math.max(...row.map(box => box.right)) <= frame.clientWidth, 'phone toolbar keeps one row');
+    get('.original summary').click();
+    const menuBox = get('.original div').getBoundingClientRect();
+    const images = visible('.original a');
+    check(images.length === 2 && images[0].href.includes('numbered') && images[1].href.includes('staff') &&
+      images.every(link => link.getBoundingClientRect().right <= menuBox.right && link.offsetHeight >= 44) && menuBox.left >= 0 && menuBox.right <= frame.clientWidth,
+      'menu names the original image of each notation');
+    get('.original summary').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check(!get('.original').open && get('dialog').open, 'Escape closes the menu before the window');
+    get('.fit').click();
+    check(controls().every((v, i) => Math.abs(v - toolbar[i]) < 1), 'phone controls stay put when fitting');
+    check(get('.fit').getAttribute('aria-pressed') === 'true' && get('[data-solo="staff"]').getAttribute('aria-pressed') === 'true', 'fit and notation states remain independent');
+    check(!visible('.bar-marker').length, 'no selection marker in the full excerpt');
+    const strips = visible('.overview .pair-crop');
+    check(strips.length === 2 && strips.every(strip => strip.clientWidth > 300 && strip.clientHeight > 300)
+      && get('.overview').scrollWidth === get('.overview').clientWidth, 'two full-width pairs in mobile staff overview');
+    check(visible('.overview .part-labels small').length === 8, 'clefs beside both pairs');
+    frame.width = 1440;
+    const everything = () => ['dialog', '.scale', '.original', 'dialog form button', '.notation', '.pan button'].flatMap(selector => {
+      const { left, top } = get(selector).getBoundingClientRect();
+      return [left, top];
+    });
+    for (const width of [900, 1100, 1440]) {
+      frame.width = width;
+      const fixed = everything();
+      for (const step of ['.zoom', '.duet', '.fit', '[data-solo="numbered"]', '.zoom', '[data-solo="staff"]', '.fit']) {
+        get(step).click();
+        check(everything().every((v, i) => Math.abs(v - fixed[i]) < 1), 'window and every control stay put after ' + step + ' at ' + width);
+      }
+    }
+    const desktopToolbar = controls();
+    get('[data-solo][aria-pressed="false"]').click();
+    check(controls().every((v, i) => Math.abs(v - desktopToolbar[i]) < 1), 'desktop controls stay put when switching notation');
+    get('.zoom').click();
+    check(controls().every((v, i) => Math.abs(v - desktopToolbar[i]) < 1), 'desktop controls stay put when zooming');
+    get('.fit').click();
+    get('[data-solo][aria-pressed="false"]').click();
+    check(visible('.detail-paper img').length && get('.detail-paper img').offsetWidth <= get('.detail-paper').clientWidth,
+      'fit to desktop width');
+    const fitImage = get('.detail-paper img');
+    const fitRect = fitImage.getBoundingClientRect();
+    fitImage.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1,
+      clientX: fitRect.left + fitRect.width * .62, clientY: fitRect.bottom - 30 }));
+    check(get('.zoom').getAttribute('aria-pressed') === 'true' && doc().activeElement === jumps[2] &&
+      visible('dialog .part-labels span')[3].getBoundingClientRect().bottom <= get('.detail-paper').getBoundingClientRect().bottom + 1,
+      'desktop fit magnifies the chosen bar and part');
+    get('.fit').click();
+    get('.detail-paper').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    check(doc().activeElement === jumps[2], 'keyboard zoom retains the measure');
+    get('.fit').click();
+    frame.width = 390;
+    get('.fit').click();
+    check(get('.fit').getAttribute('aria-pressed') === 'true' && visible('.pan button').length === 4, 'fit keeps all four bar controls');
+    get('.zoom').click();
+    check(get('.zoom').getAttribute('aria-pressed') === 'true' && get('.detail-paper').hasAttribute('data-previous'), 'zoom shows earlier content');
+    check(jumps[2].getAttribute('aria-current') === 'true', 'retain position after zoom');
+    get('.fit').click();
+    const fitToolbar = controls();
+    get('[data-solo][aria-pressed="false"]').click();
+    check(controls().every((v, i) => Math.abs(v - fitToolbar[i]) < 1), 'phone controls stay put when switching notation');
+    const lastPair = visible('.overview button')[1];
+    const lastRect = lastPair.querySelector('.pair-crop').getBoundingClientRect();
+    lastPair.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: lastRect.right - 15,
+      clientY: lastRect.top + lastRect.height / 2 }));
+    check(jumps[3].getAttribute('aria-current') === 'true' && doc().activeElement === jumps[3], 'zoom in on last bar from overview');
+    get('.fit').click();
+    visible('.overview button')[1].click();
+    check(jumps[3].getAttribute('aria-current') === 'true', 'keyboard activation of the same solo pair retains the last bar');
+    get('dialog form button').click();
+    check(!get('dialog').open && doc().activeElement === link, 'return focus');
+
+    // The strip follows a jump made in one scroll event.
+    link.click();
+    get('.zoom').click();
+    const strip = () => [...doc().querySelectorAll('.position i')].findIndex(bar => bar.hasAttribute('data-current'));
+    for (const end of [1, 0]) {
+      get('.detail-paper').scrollLeft = end * get('.detail-paper').scrollWidth;
+      get('.detail-paper').dispatchEvent(new Event('scroll'));
+      check(strip() === end * 3 && jumps[strip()].getAttribute('aria-current') === 'true', 'position strip agrees with the selected bar');
+    }
+    get('.original summary').click();
+    get('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
+    check(!get('.original').open && get('dialog').open, 'cancel closes the open menu first');
+    get('dialog form button').click();
+
+    const image = link.querySelector('img');
+    const retry = link.nextElementSibling.querySelector('button');
+    const original = link.href;
+    const fail = () => new Promise(resolve => image.addEventListener('error', resolve, { once: true }));
+    const failed = fail();
+    image.src = 'data:image/png,invalid';
+    await failed;
+    retry.focus();
+    link.href = 'data:image/png,invalid';
+    const again = fail();
+    retry.click();
+    await again;
+    check(doc().activeElement === retry && !visible('.zoom-hint').length, 'failed retry retains focus');
+    link.href = original;
+    retry.click();
+    await image.decode();
+    check(doc().activeElement === link && image.src !== original, 'fresh retry restores focus');
+    const recovered = visible('.excerpt');
+    check(recovered.length === 2 && recovered.every(part => part.href === image.src), 'open either recovered half in a new tab');
+  }
+  try {
+    // Add ?locale=zh or ?locale=en to run the two independent halves in separate tabs,
+    // and &only=keepsBar or &only=wholeNotes for one group of the score reader.
+    const params = new URLSearchParams(location.search);
+    const only = params.get('locale');
+    const locales = { zh: '', en: 'en/' };
+    const run = { keepsBar, wholeNotes }[params.get('only')] ?? exercise;
+    for (const prefix of only ? [locales[only]] : Object.values(locales)) await run(prefix);
+    report.textContent = failures.length ? failures.join('\n') : 'PASS · ' + checks + ' checks';
+  } catch (error) {
+    report.textContent = [...failures, frame.src, error.stack].join('\n');
+  }
+</script>

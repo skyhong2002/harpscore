@@ -1,0 +1,53 @@
+---
+// Search field, optional selects (default slot), result count and clear button.
+// Behaviour lives in lib/filter-list.ts.
+import { localize } from '../lib/i18n';
+
+interface Props {
+  inputId: string;
+  countId: string;
+  label: string;
+  placeholder: string;
+  /** Unfiltered count, already correct before any script runs. */
+  count: string;
+}
+
+const { t } = localize(Astro.currentLocale);
+const { inputId, countId, label, placeholder, count } = Astro.props;
+---
+<form class="filter-bar" role="search" aria-label={label} data-filter>
+  <div class="fields">
+    <div class="field search">
+      <label for={inputId}>{label}</label>
+      <input id={inputId} name="q" type="search" placeholder={placeholder} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+    </div>
+    <slot />
+  </div>
+  <div class="state">
+    <p id={countId} role="status">{count}</p>
+    <button type="button" data-clear-filter hidden>{t('清除篩選', 'Clear filters')}</button>
+  </div>
+</form>
+<noscript><p class="muted">{t('篩選需要 JavaScript。以下列出全部內容，可用瀏覽器的「在頁面中尋找」查詢。', 'Filtering needs JavaScript. Everything is listed below, so you can use your browser’s Find in Page instead.')}</p></noscript>
+
+<style>
+  .filter-bar { margin-top: 1.5rem; }
+  .fields { display: flex; flex-wrap: wrap; gap: .9rem; }
+  .fields :global(.field) { display: grid; gap: .4rem; min-width: 0; font-size: .91rem; font-weight: 650; }
+  .search { flex: 1 1 15rem; max-width: 34rem; }
+  .fields :global(:is(input, select)) {
+    font: 400 1rem/1.5 var(--sans); width: 100%; min-width: 0; min-height: 2.9rem; padding: .6rem .8rem;
+    border: 1px solid var(--control); border-radius: 8px; background-color: #fff; color: var(--ink); text-overflow: ellipsis;
+  }
+  @media (forced-colors: none) {
+    .fields :global(select) { padding-inline-end: 2.4rem; }
+  }
+  .fields :global(:is(input, select):focus-visible) { border-color: var(--accent); outline-offset: 1px; border-radius: 8px; }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  input::-webkit-search-cancel-button { appearance: none; }
+  .state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; min-height: 2.6rem; margin-top: .35rem; color: var(--muted); font-size: .9rem; }
+  .state p { margin: 0; font-variant-numeric: tabular-nums; }
+  button { font: 600 .9rem var(--sans); color: var(--accent); background: none; border: 0; border-radius: 6px; padding: .55rem .6rem; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  button:hover { color: var(--accent-ink); background: var(--accent-soft); }
+  @media (scripting: none) { .filter-bar { display: none; } }
+</style>

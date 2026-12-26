@@ -44,7 +44,7 @@ test('public catalog does not disclose local provenance paths or include raw imp
 test('notation comparison publishes both renders of each passage', () => {
   const assets = JSON.parse(readFileSync(new URL('../src/data/jianpu-demo.json', import.meta.url), 'utf8'));
   for (const passage of ['9-12', '33-36']) {
-    for (const notation of ['staff', 'numbered']) {
+    for (const notation of ['staff', 'numbered', 'paired']) {
       const name = `entertainer-${notation}-${passage}.webp`;
       const file = readFileSync(new URL(`../public/images/jianpu/${name}`, import.meta.url));
       assert.equal(createHash('sha256').update(file).digest('hex'), assets[name].sha256);

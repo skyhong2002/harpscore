@@ -8,5 +8,6 @@ __pycache__/
 *.mscz~
 *.mscx~
 plugins/*/last-run.json
+plugins/*/last-layout.txt
 plugins/*/renderer-geometry.json
 *.harpscore-tmp.*

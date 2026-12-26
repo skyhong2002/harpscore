@@ -1,0 +1,32 @@
+---
+// First-page score preview. Keeps its A4 frame and explains itself when the image fails.
+interface Props { src: string; alt: string; fallback: string; loading?: 'lazy' | 'eager' }
+
+const { src, alt, fallback, loading = 'lazy' } = Astro.props;
+---
+<span class="preview">
+  <img src={src} alt={alt} loading={loading} decoding="async" width="1000" height="1414" data-score-preview />
+  <span class="fallback" hidden>{fallback}</span>
+</span>
+
+<script>
+  for (const image of document.querySelectorAll<HTMLImageElement>('[data-score-preview]')) {
+    const fallback = image.nextElementSibling as HTMLElement;
+    const setFailed = (failed: boolean) => {
+      image.toggleAttribute('data-failed', failed);
+      fallback.hidden = !failed;
+    };
+    image.addEventListener('error', () => setFailed(true));
+    image.addEventListener('load', () => setFailed(false));
+    // The request may have failed before this script ran.
+    if (image.complete && !image.naturalWidth) setFailed(true);
+  }
+</script>
+
+<style>
+  .preview { display: block; position: relative; aspect-ratio: 210 / 297; }
+  img { width: 100%; height: 100%; object-fit: contain; object-position: top; color: var(--muted); font-size: .85rem; }
+  img[data-failed] { visibility: hidden; }
+  .fallback { position: absolute; inset: 0; display: grid; place-content: center; padding: 8%; text-align: center; font-size: .9rem; line-height: 1.6; color: var(--muted); background: var(--paper-deep); }
+  .fallback[hidden] { display: none; }
+</style>

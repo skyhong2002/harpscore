@@ -1,0 +1,35 @@
+---
+// Handbook chapter list, shared by the sidebar and the narrow-screen menu.
+import { localize } from '../../lib/i18n';
+import { docCopy, localizedChapters } from '../../lib/documentation';
+import { handbook } from '../../lib/site';
+import { siteTerms } from './terms';
+
+interface Props { current: string }
+
+const { locale, t, doc: chapter } = localize(Astro.currentLocale);
+const { current } = Astro.props;
+const sections = await handbook();
+const translations = await localizedChapters(locale);
+---
+{sections.map((section) => (
+  <section>
+    <h2>{t(section.label, section.labelEn)}</h2>
+    <ul role="list">
+      {section.docs.map((entry) => (
+        <li><a href={chapter(entry.id)} aria-current={entry.id === current ? 'page' : undefined}>{siteTerms(docCopy(entry, translations).title, locale)}</a></li>
+      ))}
+    </ul>
+  </section>
+))}
+
+<style>
+  h2 { font: 600 0.75rem var(--sans); letter-spacing: 0.12em; color: var(--muted); margin: 1.4rem 0 0.4rem; }
+  section:first-child h2 { margin-top: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  a { display: block; color: var(--muted); text-decoration: none; padding: 0.22rem 0.6rem; border-left: 2px solid transparent; line-height: 1.5; overflow-wrap: anywhere; }
+  a:hover { color: var(--ink); }
+  a:focus-visible { outline-offset: -2px; }
+  a[aria-current='page'] { color: var(--accent-ink); border-left-color: var(--accent); font-weight: 600; }
+  @media (max-width: 860px) { a { padding-block: 0.45rem; } }
+</style>
