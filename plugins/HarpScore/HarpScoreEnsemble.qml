@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import MuseScore 3.0
 import "jianpu-core.js" as Core
 
-// HarpScore: set each part to a harmonica-ensemble role. Changes instrument
-// (sound and range) and names only; notes, rhythms and velocities stay as
+// HarpScore: set each part to a harmonica-ensemble role. Sets instruments,
+// names and Chord rhythm notation; notes, rhythms and velocities stay as
 // they are. Run "HarpScore Jianpu" afterwards for the numbered edition.
 MuseScore {
     id: root
@@ -48,8 +48,7 @@ MuseScore {
         return names;
     }
 
-    // Count the parts that get another name or instrument, which cannot be seen
-    // while they are scrolled away. Apply writes the long name and clears the short one.
+    // Apply formats every Chord staff, even with its existing name and instrument.
     function newInstrument(i) {
         var part = partModel.get(i), role = roles[part.roleIndex];
         return role !== "keep" && part.instrument !== instrumentFor[role];
@@ -61,7 +60,7 @@ MuseScore {
     readonly property int changeCount: {
         var count = 0;
         for (var i = 0; i < partModel.count; i++)
-            if (renames(i) || newInstrument(i)) count++;
+            if (renames(i) || newInstrument(i) || roles[partModel.get(i).roleIndex] === "chord") count++;
         return count;
     }
 
@@ -149,8 +148,9 @@ MuseScore {
                                 // roleIndex keeps both bindings current.
                                 readonly property bool renamed: roleIndex >= 0 && root.renames(partRow.row)
                                 readonly property bool replaced: roleIndex >= 0 && root.newInstrument(partRow.row)
-                                visible: renamed || replaced
+                                visible: renamed || replaced || root.roles[roleIndex] === "chord"
                                 text: "→ " + (newName !== partRow.partName ? newName : replaced ? (root.chinese ? "更換樂器" : "New instrument")
+                                      : root.roles[roleIndex] === "chord" ? (root.chinese ? "節奏記譜" : "Rhythm notation")
                                       : root.chinese ? "整理聲部名稱" : "Tidy part name")
                                 textFormat: Text.PlainText
                                 Layout.fillWidth: true
@@ -190,8 +190,8 @@ MuseScore {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 font.bold: root.changeCount > 0
-                text: root.changeCount ? (root.chinese ? "將變更 " + root.changeCount + "／" + partModel.count + " 個聲部"
-                                                       : root.changeCount + " of " + partModel.count + " will change")
+                text: root.changeCount ? (root.chinese ? "將更新 " + root.changeCount + "／" + partModel.count + " 個聲部"
+                                                       : root.changeCount + " of " + partModel.count + " to update")
                       : root.chinese ? partModel.count + " 個聲部" : partModel.count === 1 ? "1 part" : partModel.count + " parts"
             }
             Button { text: root.chinese ? "取消" : "Cancel"; horizontalPadding: 12; onClicked: quit() }

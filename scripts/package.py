@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = ("guide", "rules", "engraving", "history")
 SKILL_FILES = ("SKILL.md", "AGENTS.md", "LICENSE", "VERSION")
 SKILL_DIRS = ("docs", "docs-en", "profiles", "layouts", "pieces", "tools", "plugins", "examples", "agents")
-EXCLUDED = {"dist", "node_modules", ".git", ".openai", "__pycache__", ".DS_Store"}
+EXCLUDED = {"dist", "node_modules", ".git", ".openai", "__pycache__", ".DS_Store",
+            "last-layout.txt", "last-run.json", "renderer-geometry.json"}
 OWNERSHIP = ".harpscore-package.json"
 
 

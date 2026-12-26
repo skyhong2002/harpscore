@@ -623,7 +623,7 @@ MuseScore {
         QTest.keyClick(self.view, Qt.Key_Space)
         self.assertTrue(self.qml("applyButton.enabled && received === null"))
 
-    def test_result_shows_copy_and_paste_together_and_conditional_undo(self):
+    def test_result_shows_copy_and_paste_together_and_recovery_copy(self):
         self.open_dialog()
         self.qml('pages.text = "3"; report.warnings.push("Review score", "Check the page"); applyButton.clicked()')
         QTest.qWait(30)
@@ -634,7 +634,7 @@ MuseScore {
         self.assertIn("Load last settings", self.qml("reuseHelp.text"))
         self.assertTrue(self.qml("reuseHelp.text.startsWith('To try again') && !checks.visible && !backButton.visible"))
         self.assertIn("applied. Check it before saving", self.qml("scoreStatus.text"))
-        self.assertIn("Undo before making other edits", self.qml("undoStep.text"))
+        self.assertIn("copy saved before rebuilding", self.qml("undoStep.text"))
         self.assertLessEqual(self.qml("undoStep.y + undoStep.height"), self.qml("results.availableHeight"))
 
     def test_failed_rebuild_names_requested_systems_and_overlay_checks(self):
@@ -650,7 +650,7 @@ MuseScore {
         self.assertIn("missing or duplicate Jianpu numbers", self.qml("overlayStep.text"))
         self.assertIn("moved measure", self.qml("reviewStep.text"))
         self.assertIn("gap above staff 4 in system 2", self.qml("reviewStep.text"))
-        self.assertIn("compare it with a saved copy. Undo only if", self.qml("undoStep.text"))
+        self.assertIn("compare with your pre-rebuild copy", self.qml("undoStep.text"))
         self.assertFalse(self.qml("applyButton.enabled"))
 
     def test_stopped_rebuild_that_left_the_score_alone_returns_to_the_same_form(self):
@@ -658,7 +658,7 @@ MuseScore {
         self.qml('pages.text = "4,5"; row.value = 2; move.currentIndex = 1; state = "a"; stateAfter = "a"; '
                  'report.errors.push("move would leave an empty system"); applyButton.clicked()')
         self.assertTrue(self.qml("unchanged && backButton.activeFocus && checks.visible && !reviewStep.visible && !reuseHelp.visible"))
-        self.assertIn("unchanged", self.qml("scoreStatus.text"))
+        self.assertIn("No differences found", self.qml("scoreStatus.text"))
         self.assertEqual(self.qml("closeButton.text"), "Close")
         reason = self.qml("outcome")
         QTest.keyClick(self.view, Qt.Key_Space)
@@ -738,7 +738,8 @@ MuseScore {
     def rows(self, sizes, fixed=True):
         first, rows = 1, []
         for size in sizes:
-            rows.append({"first": first, "last": first + size - 1, "single": size == 1})
+            rows.append({"first": first, "last": first + size - 1, "single": size == 1,
+                         "firstTick": (first - 1) * 480, "lastTick": (first + size - 2) * 480})
             first += size
         return json.dumps({"fixed": fixed, "rows": rows})
 
@@ -761,7 +762,7 @@ MuseScore {
         self.assertIn("measure 8, the last of system 2, to system 3", self.qml("requestSummary"))
         self.qml("for (var i = 0; i < 6 && !received; i++) applyButton.clicked()")
         # The rebuild checks that it moves the measure named in the summary.
-        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"moves": [[2, -1]], "measure": 8})
+        self.assertEqual(json.loads(self.qml("JSON.stringify(received)")), {"moves": [[2, -1]], "measureTick": 3360})
         self.qml("move.currentIndex = 0; row.value = 9")
         self.assertEqual(self.qml("systemHelp.text"), "The score now has 4 systems.")
 
@@ -841,21 +842,29 @@ MuseScore {
     def test_ensemble_counts_the_parts_that_change(self):
         self.open_dialog("HarpScoreEnsemble", 3, piano=(2,))
         # All stand-in parts are named Chromatic or Piano. The piano starts on Keep.
-        self.assertEqual(self.qml("summary.text"), "2 of 3 will change")
+        self.assertEqual(self.qml("summary.text"), "2 of 3 to update")
         self.qml('partModel.setProperty(0, "roleIndex", 0); partModel.setProperty(2, "roleIndex", 0)')
         self.assertEqual(self.qml("summary.text"), "3 parts")
         # Another instrument is a change even where the name stays the same.
         self.qml('partModel.setProperty(1, "name", "DB H."); partModel.setProperty(1, "roleIndex", 3)')
-        self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
+        self.assertEqual(self.qml("summary.text"), "1 of 3 to update")
         self.assertTrue(self.qml("newInstrument(1) && !newInstrument(0)"))
         # Apply also clears a short name, and writes a long name that was blank.
         self.qml('partModel.setProperty(1, "roleIndex", 0); partModel.setProperty(0, "roleIndex", 1); '
                  'partModel.setProperty(0, "name", "C H."); partModel.setProperty(0, "longName", "C H.")')
         self.assertEqual(self.qml("summary.text"), "3 parts")
         self.qml('partModel.setProperty(0, "shortName", "Ch.")')
-        self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
+        self.assertEqual(self.qml("summary.text"), "1 of 3 to update")
         self.qml('partModel.setProperty(0, "shortName", ""); partModel.setProperty(0, "longName", "")')
-        self.assertEqual(self.qml("summary.text"), "1 of 3 will change")
+        self.assertEqual(self.qml("summary.text"), "1 of 3 to update")
+
+    def test_chord_formatting_is_previewed_even_without_a_rename(self):
+        self.open_dialog("HarpScoreEnsemble", 1)
+        self.qml('partModel.set(0, {roleIndex: 2, name: "Chord", longName: "Chord", '
+                 'shortName: "", instrument: "concertina"})')
+        self.assertTrue(self.qml("!newInstrument(0) && !renames(0) && changeCount === 1"))
+        self.qml('partModel.setProperty(0, "roleIndex", 0)')
+        self.assertEqual(self.qml("changeCount"), 0)
 
     def test_the_confirm_link_never_changes_the_height_of_its_row(self):
         # A row that grew when the link appeared at the end of the form moved
@@ -953,6 +962,10 @@ MuseScore {
         self.view.engine().addImportPath(str(root))
         self.view.setSource(QUrl.fromLocalFile(str(root / "HarpScoreJianpu.qml")))
         self.assertIsNotNone(self.view.rootObject(), self.view.errors())
+        self.assertEqual(self.qml("localPath('file:///C:/My%20Plugins/last-layout.txt', true)"),
+                         "C:/My Plugins/last-layout.txt")
+        self.assertEqual(self.qml("localPath('file:///My%20Plugins/last-layout.txt', false)"),
+                         "/My Plugins/last-layout.txt")
         self.assertTrue(self.qml("requestFile.source.endsWith('/last-layout.txt')"))
         self.assertEqual(self.qml("savedRequest()"), "")
         self.assertTrue(self.qml("saveRequest('HarpScore layout v1\\nSystem 2')"))
@@ -1778,7 +1791,7 @@ MuseScore {
                  'report.errors.push("move would leave an empty system"); applyButton.clicked()')
         self.assertIn("第 3 大行", self.qml("outcome"))
         self.assertIn("失敗", self.qml("outcomeTitle.text"))
-        self.assertIn("最新一筆編輯", self.qml("undoStep.text"))
+        self.assertIn("重建前", self.qml("undoStep.text"))
         self.assertIn("副本比對", self.qml("undoStep.text"))
         self.assertTrue(self.qml("closeButton.activeFocus && !applyButton.enabled"))
         self.click_control("copyButton")

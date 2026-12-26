@@ -286,8 +286,11 @@ HarpScoreJianpu {
                        : (range.includes("–") ? "Now measures " : "Now measure ") + range + " · " + count + (count === 1 ? " system" : " systems") + note;
     }
     // The measure a move takes, when the rows are certain to stay as they are.
+    function moveSource(system, direction) {
+        return layoutRows.fixed ? layoutRows.rows[direction === 1 ? system : system - 1] : null;
+    }
     function movedMeasure(system, direction) {
-        var row = layoutRows.fixed ? layoutRows.rows[direction === 1 ? system : system - 1] : null;
+        var row = moveSource(system, direction);
         return !row ? 0 : direction === 1 ? row.first : row.last;
     }
 
@@ -1360,7 +1363,7 @@ HarpScoreJianpu {
                     font.bold: true
                     text: root.nothingApplied ? root.ui("The score was not changed.", "樂譜沒有變動。")
                           : !root.failed ? root.ui("The layout was applied. Check it before saving.", "版面已套用，請核對後再儲存。")
-                          : root.unchanged ? root.ui("The score is unchanged.", "樂譜沒有變動。")
+                          : root.unchanged ? root.ui("No differences found in the items checked.", "比對項目未發現變動。")
                           : root.scoreCheck === "changed" ? root.ui("The score has changed.", "樂譜已有變動。")
                           : root.ui("The score may have changed.", "樂譜可能已變動。")
                 }
@@ -1369,11 +1372,10 @@ HarpScoreJianpu {
                     visible: !root.nothingApplied
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: !root.failed ? root.ui("To go back, use Undo before making other edits.", "若要還原，請在其他編輯之前使用「復原」。")
-                          : root.unchanged ? root.ui("Your settings are kept.", "設定仍保留。")
-                          : root.width < 360 ? root.ui("Check a saved copy. Undo only if this was the last edit.", "請和副本比對。這次重建是最新編輯時，才可復原。")
-                          : root.ui("Close and compare it with a saved copy. Undo only if this rebuild is the latest edit.",
-                                    "請關閉視窗，和已儲存的副本比對。這次重建仍是最新一筆編輯時，才使用「復原」。")
+                    text: root.unchanged ? root.ui("Your settings are kept.", "設定仍保留。")
+                          : !root.failed ? root.ui("To revert fully, use the copy saved before rebuilding.", "如需完整還原，請使用重建前的副本。")
+                          : root.ui("Close and compare with your pre-rebuild copy. Use that copy to revert fully.",
+                                    "請關閉視窗，和重建前的副本比對。如需完整還原，請使用該副本。")
                 }
                 Button {
                     id: checks
@@ -1561,8 +1563,8 @@ HarpScoreJianpu {
                     var options = {};
                     if (root.counts) options.systems = root.counts.split(",").map(Number);
                     if (move.currentIndex) options.moves = [[row.value, move.currentIndex === 1 ? 1 : -1]];
-                    var named = move.currentIndex ? root.movedMeasure(row.value, move.currentIndex) : 0;
-                    if (named) options.measure = named;
+                    var sourceRow = move.currentIndex ? root.moveSource(row.value, move.currentIndex) : null;
+                    if (sourceRow) options.measureTick = move.currentIndex === 1 ? sourceRow.firstTick : sourceRow.lastTick;
                     if (gap.checked) options.gaps = [[row.value, staff.value, Number(distance.text)]];
                     var before = root.scoreState();
                     root.convertScore(options);

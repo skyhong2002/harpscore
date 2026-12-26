@@ -12,6 +12,7 @@ import "jianpu-core.js" as Core
 //   mscore in.mscz -o out.mscz --extension \
 //     "musescore://extensions/v1/harpscore/harpscorejianpu.qml"
 MuseScore {
+    id: root
     title: "HarpScore Jianpu: Convert / Rebuild"
     version: "0.3.4"
     description: "Convert harmonica staves to fixed-C numbered notation (jianpu) or rebuild the overlay after edits. Other staves stay unchanged."
@@ -22,9 +23,12 @@ MuseScore {
     // Fingerprint colour: renders black, identifies HarpScore overlays.
     readonly property string overlayColor: "#000001"
 
-    FileIO { id: reportFile; source: Qt.resolvedUrl("last-run.json").toString().replace(/^file:\/\//, "") }
-
-    FileIO { id: requestFile; source: Qt.resolvedUrl("last-layout.txt").toString().replace(/^file:\/\//, "") }
+    function localPath(url, windows) {
+        var file = decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
+        return windows ? file.replace(/^\/([A-Za-z]:)/, "$1") : file;
+    }
+    FileIO { id: reportFile; source: root.localPath(Qt.resolvedUrl("last-run.json"), Qt.platform.os === "windows") }
+    FileIO { id: requestFile; source: root.localPath(Qt.resolvedUrl("last-layout.txt"), Qt.platform.os === "windows") }
     // Layout values only, for reopening the dialog after a review. No score or part names.
     // write() reports a read-only or blocked file by returning false.
     function saveRequest(text) {
@@ -2753,13 +2757,9 @@ MuseScore {
     // quartet and larger 6.1). Vertical spread stays off: staff editions
     // often enable it, and a short page would then stretch the one-line
     // numbered staves apart to fill the page.
-    function applyStyle(numberedStaves, chordAtBottom, fullQuintet, rebuild) {
-        var s = curScore.style;
+    function spacingValues(numberedStaves, chordAtBottom, fullQuintet, rebuild) {
         var dist = numberedStaves >= 4 ? 6.1 : 7.6;
         var dense = numberedStaves >= 4;
-        // A five-part numbered score can justify its systems up to the
-        // regular-page gap without stretching a partial last page to the footer.
-        if (fullQuintet && !rebuild) s.setValue("spatium", 1.2 * 1200 / 25.4);
         var values = {
             minMeasureWidth: curScore.metaTag("jianpuRowLayout") === "1" ? 19 : (fullQuintet ? 18.5 : 26), measureSpacing: 2.0, minNoteDistance: 0.55,
             barNoteDistance: 2.2, noteBarDistance: 2.5, spacingDensity: 1.5,
@@ -2784,6 +2784,15 @@ MuseScore {
             values.staffUpperBorder = 7;
             values.staffLowerBorder = 7;
         }
+        return values;
+    }
+
+    function applyStyle(numberedStaves, chordAtBottom, fullQuintet, rebuild) {
+        var s = curScore.style;
+        // A five-part numbered score can justify its systems up to the
+        // regular-page gap without stretching a partial last page to the footer.
+        if (fullQuintet && !rebuild) s.setValue("spatium", 1.2 * 1200 / 25.4);
+        var values = spacingValues(numberedStaves, chordAtBottom, fullQuintet, rebuild);
         for (var k in values) {
             try { s.setValue(k, values[k]); } catch (e) { warn("style " + k + ": " + e); }
         }
@@ -3548,9 +3557,8 @@ MuseScore {
         report.openingTarget = target;
     }
 
-    function printStyle() {
-        var style = curScore.style;
-        var settings = {
+    function printValues() {
+        return {
             titleFontFace: "Helvetica Neue", titleFontSize: 21, titleFontStyle: 1,
             subTitleFontFace: "Times New Roman", subTitleFontSize: 10.5, subTitleFontStyle: 2,
             composerFontFace: "Helvetica Neue", composerFontSize: 9.5,
@@ -3561,6 +3569,10 @@ MuseScore {
             oddFooterL: "", evenFooterL: "", oddFooterC: "$:copyright:", evenFooterC: "$:copyright:",
             oddFooterR: "$P / $n", evenFooterR: "$P / $n"
         };
+    }
+
+    function printStyle() {
+        var style = curScore.style, settings = printValues();
         for (var key in settings) style.setValue(key, settings[key]);
         var frame = curScore.firstMeasure.prev;
         if (!frame || frame.type !== Element.VBOX) return;
@@ -3611,9 +3623,9 @@ MuseScore {
         }
         var ends = musicSystems().map(function (row) { return index[row.lastMeasure.tick.ticks]; });
         // The dialog named a measure in its summary. Never move another one.
-        if (request.measure && moves.length) {
+        if (request.measureTick !== undefined && moves.length) {
             var end = ends[moves[0][0] - 1], moved = bars[moves[0][1] > 0 ? end + 1 : end];
-            if (!moved || moved.no + 1 !== request.measure)
+            if (!moved || moved.tick.ticks !== request.measureTick)
                 throw new Error("move names another measure after the rebuild");
         }
         var plan = Core.layoutRows(ends, moves, sizes);
@@ -3723,6 +3735,20 @@ MuseScore {
             function look(el) {
                 return [el.type, el.track, el.visible, String(el.color), el.offsetX, el.offsetY];
             }
+            var frame = curScore.firstMeasure.prev;
+            if (frame && frame.type === Element.VBOX) {
+                out.push("title", frame.boxHeight, frame.boxAutoSize, frame.bottomGap);
+                for (var f = 0; f < frame.elements.length; f++) {
+                    var label = frame.elements[f];
+                    out.push(look(label), label.text, label.fontFace, label.fontSize, label.fontStyle);
+                }
+            }
+            for (var idx = 0; idx < curScore.nstaves; idx++) {
+                var st = curScore.staves[idx], change = staffTypeChange(idx);
+                out.push("staff", st.staffUserdist, st.staffBarlineSpan, st.staffBarlineSpanFrom, st.staffBarlineSpanTo);
+                if (change) out.push("type", change.staffLines, change.staffInvisible, change.staffStemless,
+                                     change.staffShowLedgerlines, change.staffGenClef, change.staffGenKeysig, change.staffGenTimesig);
+            }
             for (var m = curScore.firstMeasure; m; m = m.nextMeasure) {
                 out.push("m", m.tick.ticks, m.ticks.ticks, m.userStretch);
                 for (var e = 0; e < m.elements.length; e++)
@@ -3733,6 +3759,7 @@ MuseScore {
                 }
                 for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
                     var marks = seg.annotations;
+                    out.push(seg.tick, seg.leadingSpace);
                     // Undo can restore marks on one beat in another storage order.
                     var beat = [];
                     for (var a = 0; a < marks.length; a++)
@@ -3755,8 +3782,10 @@ MuseScore {
             for (var p = 0; p < curScore.parts.length; p++)
                 out.push(curScore.parts[p].longName, curScore.parts[p].shortName, curScore.parts[p].show);
             out.push(readTags());
-            ["minMeasureWidth", "staffDistance", "minSystemDistance", "maxSystemDistance", "pageHeight", "pageWidth",
-             "spatium", "measureSpacing", "lastSystemFillLimit"].forEach(function (key) { out.push(String(curScore.style.value(key))); });
+            // Include first-conversion settings too. The dialog can run on a staff score.
+            var keys = Object.keys(spacingValues(1, false, false, false)).concat(
+                Object.keys(printValues()), ["pageHeight", "pageWidth", "spatium"]);
+            keys.forEach(function (key) { out.push(String(curScore.style.value(key))); });
             return JSON.stringify(out);
         } catch (e) {
             return null;
@@ -3776,6 +3805,7 @@ MuseScore {
             return {fixed: broken && curScore.metaTag("jianpuRowLayout") === "1",
                     rows: systems.map(function (row) {
                         return {first: row.firstMeasure.no + 1, last: row.lastMeasure.no + 1,
+                                firstTick: row.firstMeasure.tick.ticks, lastTick: row.lastMeasure.tick.ticks,
                                 single: row.firstMeasure.tick.ticks === row.lastMeasure.tick.ticks};
                     })};
         } catch (e) {

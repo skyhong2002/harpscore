@@ -31,15 +31,15 @@ Choose **↑ Add count after comma** to enter the next count or remove a trailin
 
 If **Minimum gap** reads `9.`, add a digit to make `9.5` or remove the decimal point to keep `9`. The hint turns red when you leave the field. Select the underlined message or **Fix gap** in the compact footer to resume typing after the decimal point. A gap must be positive, so complete `0.` with a value such as `0.5`.
 
-Check **On apply** before making changes. If the summary is below the visible area, choose **Review changes** to reach it. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
+Save a copy of the score before rebuilding. Check **On apply** before making changes. If the summary is below the visible area, choose **Review changes** to reach it. Use **Review more** for longer summaries. Choose **Apply and rebuild** after checking the last line.
 
 For **Completed with … warnings**, check the listed pages or parts. A short final page is normal. Expand **Other warnings** for additional issues.
 
-If you see **Rebuild stopped** and **The score is unchanged**, the plugin compared the notes, marks, breaks, gaps and Jianpu numbers before and after the attempt and found no difference. Choose **Back to settings** to return to the form. Your settings are kept and the reason appears beside the field it concerns. The same request would stop again, so change it to enable **Apply and rebuild**. The plugin never retries on its own. Expand **What was compared** for the scope of the check.
+If you see **Rebuild stopped** and **No differences found in the items checked**, the plugin compared the notes, marks, breaks, gaps and Jianpu numbers before and after the attempt and found no difference. Choose **Back to settings** to return to the form. Your settings are kept and the reason appears beside the field it concerns. The same request would stop again, so change it to enable **Apply and rebuild**. The plugin never retries on its own. Expand **What was compared** for the scope of the check.
 
 If you see **Rebuild failed**, the plugin found a change or could not complete the comparison, so it does not offer a way back. Close the dialog and compare the score with a copy saved before rebuilding. Expand **What to check** for the systems, gap, page breaks and Jianpu numbers to look at.
 
-Before using Undo, check whether you made any later edits. Use it only if this rebuild changed the score and is still the latest edit. If you cannot verify both conditions, keep the current version to avoid undoing other work. When a rebuild is **Completed** with warnings, the layout has been applied. To go back, use Undo before making other edits.
+A rebuild marked **Completed** with warnings has applied the layout. For a full revert, use the copy saved before rebuilding. MuseScore’s Undo can leave layout metadata behind. Save any later edits separately first.
 
 After a result with an error or warning, the plugin remembers the layout values you used. Review the score, reopen **Adjust Layout** and choose **Load last settings** to fill the form. Nothing is applied for you, and a move must be confirmed again. A rebuild without warnings leaves nothing to load. Only layout values are kept, never score or part names.
 

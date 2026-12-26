@@ -1103,6 +1103,36 @@ class PluginFiles(unittest.TestCase):
 
 
 class StoredTagTests(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node is needed to run the QML helpers")
+    def test_rebuild_compares_engraving_and_checks_measure_identity(self):
+        text = (CORE.parent / "HarpScoreJianpu.qml").read_text()
+        helpers = [re.search(r"    function " + name + r"\(.*?\n    }", text, re.S).group()
+                   for name in ("scoreState", "staffTypeChange", "spacingValues", "printValues", "prepareLayout")]
+        subprocess.run([NODE, "-e", "\n".join(helpers) + """
+            const assert = require("node:assert/strict"), Element = {VBOX: 1};
+            const seg = {annotations: [], elementAt() {}, leadingSpace: 0};
+            const frame = {type: 1, elements: [], bottomGap: 0};
+            const first = {no: 0, tick:{ticks:0}, ticks:{ticks:480}, prev:frame, elements:[],
+                           vspacerUp() {}, vspacerDown() {}, firstSegment:seg};
+            const staff = {staffUserdist:0}, style = {value(key) {return this[key] ?? 0}};
+            const curScore = {nstaves:1, firstMeasure:first, staves:[staff], spanners:[], parts:[],
+                              style, doLayout() {}, metaTag() {return ""}};
+            const readTags = () => [], before = scoreState();
+            assert.ok(before);
+            for (const [obj, key] of [[seg,"leadingSpace"], [frame,"bottomGap"],
+                                     [staff,"staffUserdist"], [style,"minNoteDistance"]]) {
+                obj[key] = 1;
+                assert.notEqual(scoreState(), before, key);
+                obj[key] = 0;
+            }
+            const printLayout = false, frac = x => x, musicSystems = () => [{lastMeasure:first}];
+            first.nextMeasure = {no:0, tick:{ticks:480}};
+            const Core = {layoutRows() {throw Error("reached planner")}};
+            const move = tick => prepareLayout({moves:[[1,1]], measureTick:tick}, false, true);
+            assert.throws(() => move(0), /another measure/);
+            assert.throws(() => move(480), /reached planner/);
+        """], check=True)
+
     def test_a_cancelled_rebuild_restores_every_tag_the_plugin_uses(self):
         # MuseScore keeps tags outside the undo history. One missing here would be
         # lost after a stopped rebuild while the dialog says nothing changed.
