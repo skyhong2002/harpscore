@@ -57,7 +57,7 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 | 插件 | 用途 |
 | --- | --- |
 | HarpScore Ensemble: Harmonica Parts | 為各聲部選擇 Chromatic、Chord、Bass 或 Keep。樂器名稱和 Chord 記譜方式見[重奏設定](#重奏設定)。 |
-| HarpScore: Bamboo Sounds | 替已儲存的口琴譜建立 Bamboo 音色副本（macOS）。 |
+| HarpScore: Sound Library | 替已儲存的口琴譜套用 HarpScore 音色庫（Windows x64、macOS）。 |
 | HarpScore: Staff + Pitch Numbers | 保留原生五線譜，在半音階、低音等有音高的口琴聲部上方加手寫體數字（J16b）。 |
 | HarpScore Jianpu: Convert / Rebuild | 把口琴聲部轉成簡譜覆層；已轉過的譜再執行會先刪除舊覆層再重建。鋼琴等其他聲部保持五線譜（J19）。 |
 | HarpScore Jianpu: Print Layout | 選用印刷版，套用標題和頁尾格式，依減時線與字形密度重排每行的小節寬度。 |
@@ -68,11 +68,11 @@ summary: 在 MuseScore 4.7 把口琴五線譜轉成固定 C 簡譜覆層，改�
 | HarpScore Jianpu: Tighten Chord Accidentals | 更新既有簡譜的和弦代號字距，使 ♯／♭ 貼近根音或斜線低音字母。 |
 | HarpScore Jianpu: Separate Octave Dots | 依實際字形分開既有簡譜的數字、減時線和上下加點，對齊疊寫數字、八度點、斷奏與重音的水平中心，並補足垂直淨空。 |
 
-## Bamboo Sounds
+## HarpScore 音色庫
 
-先儲存本機 .mscz，執行 **HarpScore: Bamboo Sounds**。當譜名唯一符合最近開啟清單的第一筆，外掛會直接套用並開啟副本。其他情形請按「選擇樂譜」，確認路徑後按「套用並開啟副本」。副本會在原資料夾加上「 - Bamboo」，已有副本就加流水號。只替換可辨識口琴音軌的輸入音源，保留原有音量、聲像、效果器、靜音和排版。未儲存的修改不會帶入。
+先儲存本機 .mscz，執行 **HarpScore: Sound Library**。當譜名唯一符合最近開啟清單的第一筆，外掛會直接套用並開啟副本。其他情形請按「選擇樂譜」，確認路徑後按「套用並開啟副本」。副本會在原資料夾加上「 - HarpScore」，已有副本就加流水號。只替換可辨識口琴音軌的輸入音源，保留原有音量、聲像、效果器、靜音和排版。未儲存的修改不會帶入。
 
-需要 macOS 的 /usr/bin/python3。Apple silicon 可從 [Bamboo 完整安裝包](https://github.com/skyhong2002/harpscore/releases/tag/bamboo-macos-v1) 一次安裝外掛與三套音色，授權同為 MIT。授權不含原始錄音及樂曲。手動安裝時，半音階使用 Documents/MuseScore4/SoundFonts 下的 Bamboo Plain.sf2，低音和和弦分別使用標準 VST3 目錄的 Bamboo Reed156 Bass 和 Bamboo Reed154 Chord。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
+Windows x64 請關閉 MuseScore，連按兩下 [HarpScore 音色庫安裝程式](https://github.com/skyhong2002/harpscore/releases/download/sounds-windows-v2/HarpScore-Windows-x64.exe)。內含 Python，使用預設資料夾。macOS 需要 /usr/bin/python3。Apple silicon 可從 [HarpScore 音色庫](https://github.com/skyhong2002/harpscore/releases/tag/sounds-macos-v2) 一次安裝外掛與三套音色，授權同為 MIT。授權不含原始錄音及樂曲。安裝時會自動無損解壓。安裝後重開 MuseScore，在混音器確認音源。一般 concertina 需以 Chord 或和弦標明用途。
 
 ## 五線譜＋數字標音
 
