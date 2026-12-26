@@ -24,7 +24,9 @@ MuseScore {
     readonly property string overlayColor: "#000001"
 
     function localPath(url, windows) {
-        var file = decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
+        // file:/// has an empty host. Keep both slashes in //server/share.
+        var path = url.toString().replace(/^file:/, "");
+        var file = decodeURIComponent(path.replace(/^\/\/\//, "/"));
         return windows ? file.replace(/^\/([A-Za-z]:)/, "$1") : file;
     }
     FileIO { id: reportFile; source: root.localPath(Qt.resolvedUrl("last-run.json"), Qt.platform.os === "windows") }

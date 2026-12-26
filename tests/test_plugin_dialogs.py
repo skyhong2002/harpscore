@@ -966,6 +966,8 @@ MuseScore {
                          "C:/My Plugins/last-layout.txt")
         self.assertEqual(self.qml("localPath('file:///My%20Plugins/last-layout.txt', false)"),
                          "/My Plugins/last-layout.txt")
+        self.assertEqual(self.qml("localPath('file://server/share/My%20Plugins/last-layout.txt', true)"),
+                         "//server/share/My Plugins/last-layout.txt")
         self.assertTrue(self.qml("requestFile.source.endsWith('/last-layout.txt')"))
         self.assertEqual(self.qml("savedRequest()"), "")
         self.assertTrue(self.qml("saveRequest('HarpScore layout v1\\nSystem 2')"))
